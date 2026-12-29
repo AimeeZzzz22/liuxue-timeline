@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#F2F5F4">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<title>动效：一张票，三处动作</title>
+<style>
+:root { --bg:#F2F5F4; --ink:#16211F; --muted:#4D5C59; --line:#E4EAE8; --ring:#9FB1AC; --primary:#13294B; --accent:#FF5F05; --soft:#E8EDF4;
+  --font:-apple-system,BlinkMacSystemFont,'PingFang SC','HarmonyOS Sans SC','Microsoft YaHei',system-ui,sans-serif; --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px); }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; }
+html { background:#0E1514; }
+body { margin:0; overflow:hidden; font-family:var(--font); font-size:15px; line-height:1.6; color:var(--ink); -webkit-font-smoothing:antialiased; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+button { font:inherit; color:inherit; border:0; background:none; padding:0; text-align:left; cursor:pointer; }
+h1,h2,p { margin:0; }
+.frame { position:relative; height:100%; max-width:480px; margin:0 auto; overflow:hidden; }
+
+/* ---------- 主屏 ---------- */
+.home { position:absolute; inset:0; background:var(--bg); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:calc(10px + var(--st)) 20px calc(28px + var(--sb)); display:flex; flex-direction:column; gap:12px; transform-origin:50% 0; will-change:transform; }
+.home > * { flex:none; }
+.tools { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.tools button, .tools a { min-height:34px; padding:0 12px; border-radius:999px; background:#E3E9E7; color:var(--muted); font-size:12px; font-weight:700; display:inline-flex; align-items:center; text-decoration:none; }
+.head { display:flex; justify-content:space-between; align-items:center; padding:6px 0 2px; }
+.head small { display:block; font-size:13px; color:var(--muted); }
+.head h1 { font-size:24px; font-weight:900; line-height:1.25; }
+.pill { display:flex; align-items:center; gap:8px; height:40px; padding:0 14px; border-radius:999px; background:#fff; font-size:13px; font-weight:800; color:var(--primary); box-shadow:0 1px 2px rgba(22,33,31,.06), 0 4px 12px -4px rgba(22,33,31,.10); }
+.pill i { width:10px; height:10px; border-radius:50%; background:var(--accent); }
+h2 { margin-top:10px; font-size:17px; font-weight:800; display:flex; justify-content:space-between; align-items:center; }
+.cnt { font-size:13px; font-weight:500; color:var(--muted); display:inline-flex; align-items:center; gap:4px; transition:color .3s; }
+.cnt.all { color:var(--primary); font-weight:800; }
+.card { background:#fff; border-radius:18px; box-shadow:0 1px 2px rgba(22,33,31,.05), 0 6px 16px -8px rgba(22,33,31,.12); }
+
+/* ---------- 票：整个产品里唯一"有实体"的东西 ---------- */
+.lift { perspective:900px; }
+.tk { position:relative; display:block; width:100%; border-radius:20px; transform-style:preserve-3d; will-change:transform;
+  box-shadow:0 1px 1px rgba(22,33,31,.06), calc(var(--shx,0) * 1px) calc(10px + var(--shy,0) * 1px) calc(22px + var(--lift,0) * 18px) calc(-8px + var(--lift,0) * 2px) rgba(22,33,31,calc(.20 + var(--lift,0) * .10)); }
+.tk-top { position:relative; overflow:hidden; padding:16px 18px 18px; border-radius:20px 20px 0 0; color:#1A1A1A; display:flex; flex-direction:column; gap:12px;
+  background:linear-gradient(168deg, color-mix(in srgb, var(--accent) 86%, #fff) 0%, var(--accent) 46%, color-mix(in srgb, var(--accent) 91%, #000) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38); }
+/* 一道光：平时看不见，票倾斜或刚出现时扫过 */
+.tk-top::after { content:''; position:absolute; inset:-20% -60%; pointer-events:none; opacity:var(--glow,0);
+  background:linear-gradient(105deg, transparent 42%, rgba(255,255,255,.34) 50%, transparent 58%); transform:translateX(calc(var(--sheen,0) * 1%)); }
+.kick { font-size:12px; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+.chip { padding:3px 10px; border-radius:999px; background:var(--primary); color:#fff; font-size:12px; font-weight:700; }
+.rt { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; }
+.rt div { display:flex; flex-direction:column; } .rt .r { align-items:flex-end; }
+.rt small { font-size:12px; font-weight:700; } .rt b { font-size:28px; font-weight:900; line-height:1.15; letter-spacing:.5px; }
+.rt svg { flex:1; max-width:120px; margin-bottom:9px; }
+.goal { font-size:14px; font-weight:500; }
+.tk-stub { position:relative; display:flex; gap:8px; padding:14px 18px 16px; border-radius:0 0 20px 20px; background:linear-gradient(#fff,#FBFCFC); border-top:2px dashed #D5DDDA; }
+.tk-stub::before,.tk-stub::after { content:''; position:absolute; top:-11px; width:20px; height:20px; border-radius:50%; background:var(--hole,var(--bg)); box-shadow:inset 0 1px 2px rgba(22,33,31,.14); }
+.tk-stub::before { left:-10px; } .tk-stub::after { right:-10px; }
+.tk-stub > div { flex:1; display:flex; flex-direction:column; gap:2px; }
+.tk-stub small { font-size:11px; color:var(--muted); }
+.tk-stub b { font-family:var(--mono); font-size:19px; font-weight:600; font-variant-numeric:tabular-nums; }
+.tk-stub b.txt { font-family:var(--font); font-size:15px; font-weight:700; line-height:1.9; }
+
+/* 数字滚动：每一位单独换，像 iOS 里变化的数字 */
+.roll { display:inline-flex; }
+.roll span { position:relative; display:inline-block; }
+.roll i { display:inline-block; font-style:normal; will-change:transform,filter; }
+.roll i.out { position:absolute; left:0; top:0; }
+
+/* ---------- 待办 ---------- */
+.todos { padding:2px 14px; transition:box-shadow .5s; }
+.todo { width:100%; min-height:52px; padding:8px 0; display:flex; align-items:center; gap:12px; }
+.todo + .todo { border-top:1px solid var(--line); }
+.box { flex:none; width:24px; height:24px; border-radius:8px; border:2px solid var(--ring); display:flex; align-items:center; justify-content:center; transition:background .14s, border-color .14s; will-change:transform; }
+.box path { stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset .12s ease-in; }
+.todo.on .box { background:var(--primary); border-color:var(--primary); }
+.todo.on .box path { stroke-dashoffset:0; transition:stroke-dashoffset .22s cubic-bezier(.3,.7,.2,1) .05s; }
+.todo .t { font-weight:500; line-height:1.45; transition:color .28s;
+  background:linear-gradient(currentColor,currentColor) no-repeat 0 54% / 0% 1.5px; transition:color .28s, background-size .32s cubic-bezier(.3,.7,.2,1); -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+.todo.on .t { color:var(--muted); background-size:100% 1.5px; }
+
+.sealrow { padding:12px 16px; display:none; align-items:center; gap:14px; }
+.sealrow.show { display:flex; }
+.sealrow b { display:block; font-size:15px; } .sealrow small { font-size:12px; color:var(--muted); }
+.cta { width:100%; min-height:54px; border-radius:17px; background:var(--primary); color:#fff; font-size:16px; font-weight:700; text-align:center; box-shadow:0 1px 1px rgba(19,41,75,.2), 0 8px 18px -8px rgba(19,41,75,.55); transition:transform .12s, opacity .2s; }
+.cta:active { transform:scale(.975); }
+.cta.ghost { background:none; color:var(--primary); box-shadow:none; min-height:46px; }
+
+/* ---------- 盖章面板 ---------- */
+.dim { position:absolute; inset:0; background:rgba(8,14,13,.42); opacity:0; pointer-events:none; }
+.sheet { position:absolute; left:0; right:0; bottom:0; height:min(88%, 700px); background:var(--bg); border-radius:28px 28px 0 0; transform:translateY(105%); will-change:transform; display:flex; flex-direction:column; align-items:center; padding:0 22px calc(18px + var(--sb)); box-shadow:0 -10px 40px rgba(8,14,13,.25); }
+.grab { width:100%; padding:10px 0 14px; display:flex; justify-content:center; touch-action:none; cursor:grab; }
+.grab i { width:38px; height:5px; border-radius:3px; background:#C5CFCB; }
+.cap { font-size:13px; font-weight:700; color:var(--muted); }
+.stage { flex:1; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; min-height:0; }
+.pw { width:min(300px, 100%); will-change:transform; }
+.pass { --hole:var(--bg); touch-action:none; cursor:grab; }
+.pass .tk-top { gap:6px; padding:18px 20px 26px; }
+.pass .big { font-size:34px; font-weight:900; line-height:1.2; letter-spacing:.5px; }
+.pass .tk-stub { flex-direction:column; gap:8px; padding:16px 20px 20px; }
+.pass .tk-stub > div { max-width:130px; }
+.seal { position:absolute; right:12px; bottom:58px; width:124px; height:124px; color:var(--primary); mix-blend-mode:multiply; opacity:0; pointer-events:none; will-change:transform,opacity,filter; }
+.ringfx { position:absolute; right:12px; bottom:58px; width:124px; height:124px; border-radius:50%; border:2px solid var(--primary); opacity:0; pointer-events:none; }
+.msg { height:62px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.msg b { font-size:20px; font-weight:900; } .msg span { font-size:13px; color:var(--muted); }
+.acts { width:100%; display:flex; flex-direction:column; gap:2px; }
+.ok { position:absolute; display:flex; flex-direction:column; align-items:center; gap:12px; opacity:0; pointer-events:none; }
+.ok path, .ok circle { stroke-dasharray:1; stroke-dashoffset:1; }
+.hap { position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; overflow:hidden; }
+@media (prefers-reduced-motion: reduce) { * { animation-duration:1ms !important; transition-duration:1ms !important; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="home" id="home"></div>
+  <div class="dim" id="dim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-label="盖章"></div>
+</div>
+<label class="hap" id="hapL"><input type="checkbox" switch id="hapI"></label>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- 印泥：边缘不整齐，局部没印上 -->
+  <filter id="ink" x="-8%" y="-8%" width="116%" height="116%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.045 0.7" numOctaves="2" seed="4" result="w"/>
+    <feColorMatrix in="w" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.9" result="m"/>
+    <feComposite in="SourceGraphic" in2="m" operator="in" result="worn"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="n"/>
+    <feDisplacementMap in="worn" in2="n" scale="1.8"/>
+  </filter>
+</defs></svg>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 弹簧：所有"有分量"的动作都用它，不用固定时长的缓动 ---------- */
+function springValues({ stiffness = 300, damping = 26, mass = 1, v0 = 0 } = {}) {
+  const out = []; let x = 0, v = v0; const dt = 1 / 240;
+  for (let i = 0; i < 240 * 3; i++) {
+    v += ((-stiffness * (x - 1) - damping * v) / mass) * dt; x += v * dt;
+    if (i % 4 === 3) out.push(x);
+    if (Math.abs(x - 1) < 0.0006 && Math.abs(v) < 0.006) break;
+  }
+  out.push(1); return out;
+}
+function spring(el, fn, opts = {}) {
+  const vals = springValues(opts);
+  return el.animate(vals.map(fn), { duration: (vals.length * 1000) / 60, fill: 'both', easing: 'linear', delay: opts.delay || 0 }).finished;
+}
+const tween = (el, frames, opts) => el.animate(frames, { fill: 'both', easing: 'ease-out', ...opts }).finished;
+const mix = (a, b, p) => a + (b - a) * p;
+
+/* ---------- 声音和震动：都很轻，手机静音时不响 ---------- */
+let AC = null, soundOn = true;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { AC = null; } } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function tone(f0, f1, dur, vol, type = 'sine', when = 0) {
+  const c = ac(); if (!c || !soundOn) return; const t = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function noise(dur, vol, f0, f1, q = 1) {
+  const c = ac(); if (!c || !soundOn) return; const t = c.currentTime, n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = 'bandpass'; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(c.destination); s.start(t);
+}
+const SFX = {
+  tick: () => tone(1900, 1300, 0.045, 0.05, 'triangle'),
+  untick: () => tone(900, 700, 0.04, 0.035, 'triangle'),
+  thump: () => { tone(150, 46, 0.19, 0.55); noise(0.05, 0.22, 900, 300, 0.7); },
+  whoosh: () => noise(0.34, 0.13, 500, 2600, 1.2),
+  chime: () => { tone(880, 880, 0.22, 0.05); tone(1318.5, 1318.5, 0.3, 0.045, 'sine', 0.09); },
+  sheet: () => noise(0.12, 0.03, 300, 900, 0.8)
+};
+function haptic(n = 1) {
+  if ('vibrate' in navigator) { navigator.vibrate(n > 1 ? [22, 40, 14] : 12); return; }
+  // iPhone 没有震动接口。旧一点的系统可以借开关控件触发一下，新系统上这个办法可能已经不管用。
+  try { for (let i = 0; i < n; i++) setTimeout(() => $('#hapL').click(), i * 70); } catch {}
+}
+
+/* ---------- 数字逐位滚动 ---------- */
+function roll(el, text, { fromBlank = false, stagger = 55 } = {}) {
+  const chars = [...String(text)], cells = $$(':scope > span', el);
+  if (cells.length !== chars.length) { el.innerHTML = chars.map(() => '<span><i></i></span>').join(''); return roll(el, text, { fromBlank: true, stagger }); }
+  chars.forEach((c, i) => {
+    const cell = cells[i], cur = $('i:not(.out)', cell);
+    if (!fromBlank && cur.textContent === c) return;
+    const up = fromBlank || Number(c) >= Number(cur.textContent || 0) ? 1 : -1;
+    if (cur.textContent && !REDUCED) { const o = cur.cloneNode(true); o.className = 'out'; cell.appendChild(o); tween(o, [{ transform: 'translateY(0)', filter: 'blur(0)', opacity: 1 }, { transform: `translateY(${-55 * up}%)`, filter: 'blur(3px)', opacity: 0 }], { duration: 170, easing: 'ease-in', delay: i * stagger }).then(() => o.remove()); }
+    cur.textContent = c;
+    if (!REDUCED) spring(cur, (p) => ({ transform: `translateY(${mix(70 * up, 0, p)}%)`, filter: `blur(${Math.max(0, mix(4, 0, p * 1.4))}px)`, opacity: Math.min(1, p * 2) }), { stiffness: 420, damping: 24, delay: i * stagger + 40 });
+  });
+}
+
+/* ---------- 票跟着手指倾斜，松手弹回 ---------- */
+function tiltable(el, { max = 6, press = 0.975, lift = 0 } = {}) {
+  const s = { rx: 0, ry: 0, sc: 1, vx: 0, vy: 0, vs: 0, tx: 0, ty: 0, ts: 1, raf: 0, last: 0 };
+  const paint = () => {
+    el.style.transform = `rotateX(${s.rx.toFixed(2)}deg) rotateY(${s.ry.toFixed(2)}deg) scale(${s.sc.toFixed(4)})`;
+    el.style.setProperty('--sheen', (s.ry / max) * 46); el.style.setProperty('--glow', Math.min(1, (Math.abs(s.ry) + Math.abs(s.rx)) / max));
+    el.style.setProperty('--shx', -s.ry * 1.6); el.style.setProperty('--shy', s.rx * 1.6); el.style.setProperty('--lift', lift + (Math.abs(s.ry) + Math.abs(s.rx)) / (max * 2));
+  };
+  const step = (t) => {
+    const dt = Math.min(0.032, (t - s.last) / 1000 || 0.016); s.last = t; const k = 300, c = 22;
+    s.vx += (-k * (s.rx - s.tx) - c * s.vx) * dt; s.rx += s.vx * dt;
+    s.vy += (-k * (s.ry - s.ty) - c * s.vy) * dt; s.ry += s.vy * dt;
+    s.vs += (-k * 1.4 * (s.sc - s.ts) - c * 1.2 * s.vs) * dt; s.sc += s.vs * dt;
+    paint();
+    const still = Math.abs(s.rx - s.tx) + Math.abs(s.ry - s.ty) + Math.abs(s.vx) + Math.abs(s.vy) < 0.02 && Math.abs(s.sc - s.ts) < 0.0005;
+    s.raf = still ? 0 : requestAnimationFrame(step);
+  };
+  const go = () => { if (!s.raf) { s.last = performance.now(); s.raf = requestAnimationFrame(step); } };
+  const aim = (e) => { const r = el.getBoundingClientRect(); const nx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1)), ny = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1)); s.ty = nx * max; s.tx = -ny * max * 0.8; };
+  let down = false;
+  el.addEventListener('pointerdown', (e) => { if (REDUCED) return; down = true; s.ts = press; aim(e); go(); });
+  el.addEventListener('pointermove', (e) => { if (down) { aim(e); go(); } });
+  const up = () => { if (!down) return; down = false; s.tx = s.ty = 0; s.ts = 1; go(); };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  return { nudge(rx, ry) { s.vx += rx; s.vy += ry; go(); } };
+}
+
+/* ---------- 画面 ---------- */
+const ARROW = '<svg height="14" viewBox="0 0 110 14" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h96" stroke-dasharray="5 5"/><path d="M96 2l8 5-8 5"/></svg>';
+function sealSVG(size, cls = '') {
+  return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 150 150"><g transform="rotate(-11 75 75)" fill="none" stroke="currentColor" filter="url(#ink)">
+  <circle cx="75" cy="75" r="69" stroke-width="5.500"/><circle cx="75" cy="75" r="60" stroke-width="1.600"/>
+  <text x="75" y="49" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="3" fill="currentColor" stroke="none">留学路线</text>
+  <text x="75" y="85" text-anchor="middle" font-size="25" font-weight="900" fill="currentColor" stroke="none">OPT 获批</text>
+  <text x="75" y="109" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" stroke="none" font-family="ui-monospace,Menlo,monospace">2026.12.29</text></g></svg>`;
+}
+const TODOS = ['向学校申请带 OPT 推荐的新 I-20', '30 天内递交 I-765 并缴费', '选好 OPT 的开始日期'];
+
+function renderHome() {
+  const home = $('#home');
+  home.innerHTML = `
+  <div class="tools"><button id="snd">声音：开</button><span style="display:flex;gap:6px"><button id="again">重来</button><a href="motion.html">之前的粗稿</a></span></div>
+  <div class="head rise"><div><small>下午好</small><h1>我的留学路线</h1></div><span class="pill"><i></i>UIUC</span></div>
+  <div class="lift rise"><button class="tk" id="tk" aria-label="当前这一站：申请 OPT">
+    <div class="tk-top"><div class="kick"><span>当前办理 · 第 5 站，共 8 站</span><span class="chip">办理中</span></div>
+      <div class="rt"><div><small>从</small><b>在读</b></div>${ARROW}<div class="r"><small>到</small><b>OPT</b></div></div>
+      <span class="goal">申请毕业后的工作许可</span></div>
+    <div class="tk-stub"><div><small>最晚递交</small><b>02.14</b></div><div><small>还剩</small><b><span class="roll" id="days"></span> 天</b></div><div><small>学校出件</small><b class="txt">10 工作日</b></div></div>
+  </button></div>
+  <h2 class="rise">接下来要做 <span class="cnt" id="cnt">完成 <span class="roll" id="done"></span> / 3</span></h2>
+  <div class="card todos rise" id="todos">${TODOS.map((t) => `<button class="todo" role="checkbox" aria-checked="false"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 12.500l4.500 4.500L19 7"/></svg></span><span><span class="t">${t}</span></span></button>`).join('')}</div>
+  <div class="card sealrow rise" id="sealrow"><span id="mini"></span><span><b>OPT 获批</b><small>12 月 29 日盖的章</small></span></div>
+  <button class="cta rise" id="open">有进展了，盖个章</button>`;
+
+  // 进入：从上到下依次落位，不是一起出现
+  if (!REDUCED) $$('.rise', home).forEach((el, i) => spring(el, (p) => ({ transform: `translateY(${mix(22, 0, p)}px)`, opacity: Math.min(1, p * 1.6) }), { stiffness: 210, damping: 24, delay: 60 + i * 55 }));
+  roll($('#done'), '0', { fromBlank: true });
+  setTimeout(() => roll($('#days'), '47', { fromBlank: true, stagger: 90 }), 380);
+  const tk = $('#tk'); tiltable(tk);
+  // 票落位之后，一道光扫过一次
+  if (!REDUCED) setTimeout(() => sweep(tk, 900), 620);
+
+  let n = 0;
+  $$('.todo', home).forEach((row) => {
+    const box = $('.box', row);
+    row.addEventListener('pointerdown', () => { if (!REDUCED) tween(box, [{ transform: 'scale(1)' }, { transform: 'scale(.82)' }], { duration: 90 }); });
+    const release = () => { if (!REDUCED) spring(box, (p) => ({ transform: `scale(${mix(0.82, 1, p)})` }), { stiffness: 520, damping: 15 }); };
+    row.addEventListener('pointerleave', release); row.addEventListener('pointercancel', release);
+    row.addEventListener('click', () => {
+      const on = !row.classList.contains('on'); row.classList.toggle('on', on); row.setAttribute('aria-checked', on); n += on ? 1 : -1;
+      release(); on ? SFX.tick() : SFX.untick(); haptic();
+      roll($('#done'), String(n)); $('#cnt').classList.toggle('all', n === 3);
+      if (n === 3 && on) { haptic(2); SFX.chime(); if (!REDUCED) { spring($('#cnt'), (p) => ({ transform: `scale(${mix(1.22, 1, p)})` }), { stiffness: 380, damping: 14 }); $('#todos').animate([{ boxShadow: '0 0 0 0 rgba(19,41,75,.28), 0 6px 16px -8px rgba(22,33,31,.12)' }, { boxShadow: '0 0 0 10px rgba(19,41,75,0), 0 6px 16px -8px rgba(22,33,31,.12)' }], { duration: 650, easing: 'ease-out' }); } }
+    });
+  });
+  $('#open').onclick = openSheet;
+  $('#again').onclick = () => { closeSheet(true); renderHome(); };
+  $('#snd').onclick = (e) => { soundOn = !soundOn; e.currentTarget.textContent = '声音：' + (soundOn ? '开' : '关'); if (soundOn) SFX.tick(); };
+}
+function sweep(el, dur) { const t0 = performance.now(); const f = (t) => { const p = Math.min(1, (t - t0) / dur); el.style.setProperty('--sheen', mix(-60, 60, p * p * (3 - 2 * p))); el.style.setProperty('--glow', Math.sin(p * Math.PI)); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
+/* ---------- 盖章面板 ---------- */
+let sheetOpen = false, stamped = false;
+function setSheet(p) { // p：0 关，1 全开。面板、遮罩、后面的主屏三样东西始终同步
+  $('#sheet').style.transform = `translateY(${mix(105, 0, p)}%)`;
+  $('#dim').style.opacity = Math.max(0, Math.min(1, p));
+  const k = Math.max(0, Math.min(1, p));
+  $('#home').style.transform = `translateY(${mix(0, 12, k)}px) scale(${mix(1, 0.935, k)})`;
+  $('#home').style.borderRadius = mix(0, 22, k) + 'px';
+}
+function animSheet(from, to, v0 = 0) {
+  if (REDUCED) { setSheet(to); return Promise.resolve(); }
+  return new Promise((res) => { let x = from, v = v0, last = performance.now(); const k = 240, c = 27;
+    const f = (t) => { const dt = Math.min(0.032, (t - last) / 1000); last = t; v += (-k * (x - to) - c * v) * dt; x += v * dt; setSheet(x);
+      if (Math.abs(x - to) < 0.001 && Math.abs(v) < 0.01) { setSheet(to); res(); } else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+}
+function openSheet() {
+  if (sheetOpen) return; sheetOpen = true; stamped = false; SFX.sheet();
+  const sh = $('#sheet');
+  sh.innerHTML = `<div class="grab" id="grab"><i></i></div><span class="cap">申请 OPT · 第 5 站</span>
+  <div class="stage"><div class="pw lift" id="pw"><div class="tk pass" id="pass">
+      <div class="tk-top"><div class="kick"><span>留学路线 · UIUC</span><span class="chip">第 5 站</span></div><span class="big">OPT 获批</span><span class="goal">毕业后可以合法工作一年</span></div>
+      <div class="tk-stub"><div><small>日期</small><b>2026.12.29</b></div><div><small>下一步</small><b class="txt">等 EAD 工卡</b></div></div>
+      <div class="ringfx" id="ringfx"></div>${sealSVG(124, 'seal')}
+    </div></div>
+    <div class="ok" id="ok"><svg width="76" height="76" viewBox="0 0 76 76" fill="none" stroke="#13294B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle pathLength="1" cx="38" cy="38" r="33" transform="rotate(-90 38 38)"/><path pathLength="1" d="M24 39l10 10 19-21"/></svg><div class="msg"><b>已经告诉爸妈</b><span>他们会收到这张票，上面写着这意味着什么</span></div></div>
+    <div class="msg" id="msg"><b>这一步办成了吗</b><span>盖了章，它会留在你的路线上</span></div></div>
+  <div class="acts" id="acts"><button class="cta" id="act">盖章</button><button class="cta ghost" id="later">先不盖</button></div>`;
+  $('#dim').style.pointerEvents = 'auto';
+  animSheet(0, 1);
+  const tilt = tiltable($('#pass'), { max: 9, press: 0.985, lift: 0.25 });
+  $('#act').onclick = () => (stamped ? tellParents() : stamp(tilt));
+  $('#later').onclick = () => closeSheet();
+  $('#dim').onclick = () => closeSheet();
+  // 往下拖把面板收起来：跟手，往上拖有阻力，松手时看速度和距离
+  const grab = $('#grab'); let y0 = null, ly = 0, lt = 0, vy = 0, p = 1;
+  grab.onpointerdown = (e) => { y0 = e.clientY; ly = y0; lt = e.timeStamp; vy = 0; grab.setPointerCapture(e.pointerId); };
+  grab.onpointermove = (e) => { if (y0 === null) return; const h = sh.offsetHeight, dy = e.clientY - y0; p = dy >= 0 ? 1 - dy / (h * 1.05) : 1 + Math.pow(-dy, 0.7) / (h * 1.05); setSheet(p); const dt = e.timeStamp - lt; if (dt > 0) vy = (e.clientY - ly) / dt; ly = e.clientY; lt = e.timeStamp; };
+  const end = () => { if (y0 === null) return; y0 = null; const h = sh.offsetHeight, v0 = (-vy * 1000) / (h * 1.05); if (p < 0.72 || vy > 0.7) finishClose(p, v0); else animSheet(p, 1, v0); };
+  grab.onpointerup = end; grab.onpointercancel = end;
+}
+function finishClose(from = 1, v0 = 0) {
+  sheetOpen = false; $('#dim').style.pointerEvents = 'none';
+  return animSheet(from, 0, v0).then(() => { $('#home').style.transform = ''; $('#home').style.borderRadius = ''; if (stamped) landOnHome(); });
+}
+function closeSheet(instant) { if (!sheetOpen) return; if (instant) { sheetOpen = false; setSheet(0); $('#dim').style.pointerEvents = 'none'; $('#home').style.transform = ''; return; } finishClose(); }
+
+async function stamp(tilt) {
+  const seal = $('.seal'), pw = $('#pw'), act = $('#act'), later = $('#later');
+  act.disabled = true; later.style.visibility = 'hidden';
+  if (REDUCED) { seal.style.opacity = 1; } else {
+    // 落下：越来越快，没有回弹，到位就停。重的东西是这样落的。
+    await tween(seal, [{ transform: 'translate(18px,-150px) scale(2.3) rotate(-16deg)', opacity: 0, filter: 'blur(7px)' }, { opacity: 0.55, filter: 'blur(4px)', offset: 0.45 }, { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1, filter: 'blur(0)' }], { duration: 250, easing: 'cubic-bezier(.55,0,1,.5)' });
+  }
+  SFX.thump(); haptic(2);
+  if (!REDUCED) {
+    // 砸到的那一下：票被压下去一点再弹回来，章自己微微压扁；只有一圈很淡的墨晕
+    spring(pw, (p) => ({ transform: `translateY(${mix(9, 0, p)}px) scale(${mix(0.972, 1, p)})` }), { stiffness: 520, damping: 13 });
+    tilt.nudge(46, -64);
+    spring(seal, (p) => ({ transform: `scale(${mix(0.93, 1, p)})`, opacity: 1, filter: 'blur(0)' }), { stiffness: 600, damping: 16 });
+    tween($('#ringfx'), [{ transform: 'scale(.96)', opacity: 0.32 }, { transform: 'scale(1.42)', opacity: 0 }], { duration: 480 });
+    setTimeout(() => sweep($('#pass'), 800), 220);
+  }
+  stamped = true;
+  await wait(260);
+  swapMsg($('#msg'), '盖好了', '按住这张票可以晃一晃看');
+  act.disabled = false; act.textContent = '告诉爸妈'; later.textContent = '只留给自己'; later.style.visibility = '';
+  if (!REDUCED) [act, later].forEach((b, i) => spring(b, (p) => ({ transform: `translateY(${mix(10, 0, p)}px)`, opacity: Math.min(1, p * 1.5) }), { stiffness: 300, damping: 24, delay: i * 50 }));
+}
+function swapMsg(el, title, sub) {
+  if (REDUCED) { el.innerHTML = `<b>${title}</b><span>${sub}</span>`; return; }
+  tween(el, [{ opacity: 1, transform: 'translateY(0)', filter: 'blur(0)' }, { opacity: 0, transform: 'translateY(-8px)', filter: 'blur(3px)' }], { duration: 140, easing: 'ease-in' }).then(() => { el.innerHTML = `<b>${title}</b><span>${sub}</span>`; spring(el, (p) => ({ opacity: Math.min(1, p * 1.6), transform: `translateY(${mix(10, 0, p)}px)`, filter: `blur(${Math.max(0, mix(3, 0, p * 1.5))}px)` }), { stiffness: 320, damping: 24 }); });
+}
+async function tellParents() {
+  const pw = $('#pw'), act = $('#act'), later = $('#later'), ok = $('#ok');
+  act.disabled = true; later.style.visibility = 'hidden';
+  tween($('#msg'), [{ opacity: 1 }, { opacity: 0 }], { duration: 120 });
+  if (!REDUCED) {
+    // 先抬起来一点，再送出去：像把东西递出去之前先拿起来
+    await tween(pw, [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(8px) scale(1.035)' }], { duration: 170, easing: 'cubic-bezier(.3,.7,.3,1)' });
+    SFX.whoosh();
+    await tween(pw, [{ transform: 'translateY(8px) scale(1.035) rotate(0deg)', opacity: 1 }, { transform: 'translateY(-125vh) scale(.86) rotate(-5deg)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.5,0,.75,.2)' });
+  }
+  pw.style.visibility = 'hidden'; $('#msg').style.display = 'none';
+  ok.style.opacity = 1; SFX.chime(); haptic();
+  if (!REDUCED) { tween($('circle', ok), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' }); tween($('path', ok), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 240, delay: 330, easing: 'cubic-bezier(.3,.7,.2,1)' }); spring($('svg', ok), (p) => ({ transform: `scale(${mix(0.8, 1, p)})` }), { stiffness: 300, damping: 15 }); spring($('.msg', ok), (p) => ({ opacity: Math.min(1, p * 1.5), transform: `translateY(${mix(12, 0, p)}px)` }), { stiffness: 280, damping: 24, delay: 260 }); }
+  else $$('circle,path', ok).forEach((e) => (e.style.strokeDashoffset = 0));
+  act.disabled = false; act.textContent = '完成'; act.onclick = () => closeSheet();
+}
+function landOnHome() {
+  const row = $('#sealrow'); if (row.classList.contains('show')) return;
+  $('#mini').innerHTML = sealSVG(52); $('#mini svg').style.color = 'var(--primary)'; row.classList.add('show'); $('#open').textContent = '再盖一个章';
+  // 章回到路线上：这一行撑开，小章弹出来
+  if (!REDUCED) { spring(row, (p) => ({ opacity: Math.min(1, p * 1.5), transform: `translateY(${mix(-10, 0, p)}px) scale(${mix(0.96, 1, p)})` }), { stiffness: 300, damping: 22 }); spring($('#mini svg'), (p) => ({ transform: `scale(${mix(0.3, 1, p)}) rotate(${mix(-30, 0, p)}deg)` }), { stiffness: 380, damping: 14, delay: 90 }); }
+  row.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' });
+}
+
+if (CSS.registerProperty) { try { CSS.registerProperty({ name: '--sheen', syntax: '<number>', inherits: true, initialValue: '0' }); } catch {} }
+renderHome();
+</script>
+</body>
+</html>
