@@ -14,6 +14,8 @@ export function Navigator({ root, render }: { root: ReactNode; render: (r: Route
   const [stack, setStack] = useState<Entry[]>([]);
   const seq = useRef(1);
   const animateNextPop = useRef(false);
+  // 手势返回时系统已经播过动画了：这时下面那层要立刻回到原位，不能再滑一次，否则看起来就是"抖一下"
+  const [instant, setInstant] = useState(false);
 
   useEffect(() => {
     // 刷新后页面栈是空的，把历史里的深度也归零
@@ -22,6 +24,7 @@ export function Navigator({ root, render }: { root: ReactNode; render: (r: Route
       const depth = (e.state && typeof e.state.depth === 'number' ? e.state.depth : 0) as number;
       const animate = animateNextPop.current;
       animateNextPop.current = false;
+      setInstant(!animate);
       setStack((cur) => {
         const live = cur.filter((x) => !x.leaving);
         if (depth >= live.length) return cur;
@@ -35,6 +38,7 @@ export function Navigator({ root, render }: { root: ReactNode; render: (r: Route
   }, []);
 
   const push = useCallback((route: Route) => {
+    setInstant(false);
     setStack((cur) => {
       const live = cur.filter((x) => !x.leaving);
       history.pushState({ depth: live.length + 1 }, '');
@@ -44,6 +48,7 @@ export function Navigator({ root, render }: { root: ReactNode; render: (r: Route
 
   const back = useCallback(() => {
     animateNextPop.current = true;
+    setInstant(false);
     history.back();
   }, []);
 
@@ -55,13 +60,13 @@ export function Navigator({ root, render }: { root: ReactNode; render: (r: Route
 
   return (
     <Ctx.Provider value={{ push, back }}>
-      <div className={'layer layer-root' + (covered ? ' is-covered' : '')} aria-hidden={covered}>{root}</div>
+      <div className={'layer layer-root' + (covered ? ' is-covered' : '') + (instant ? ' is-instant' : '')} aria-hidden={covered}>{root}</div>
       {stack.map((e, i) => {
         const above = stack.slice(i + 1).some((x) => !x.leaving);
         return (
           <div
             key={e.key}
-            className={'layer layer-push' + (e.leaving ? ' is-leaving' : '') + (above ? ' is-covered' : '')}
+            className={'layer layer-push' + (e.leaving ? ' is-leaving' : '') + (above ? ' is-covered' : '') + (instant ? ' is-instant' : '')}
             aria-hidden={above}
             onAnimationEnd={(ev) => {
               if (e.leaving && ev.target === ev.currentTarget) removeLeaving(e.key);

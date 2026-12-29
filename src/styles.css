@@ -14,6 +14,7 @@
   --font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, Consolas, monospace;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --slide: 300ms;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -63,14 +64,22 @@ a { color: inherit; }
   display: flex;
   flex-direction: column;
   background: var(--bg);
-  transition: transform 320ms var(--ease), filter 320ms var(--ease);
-  will-change: transform;
+  /* 每一层始终留在 GPU 上、停在整数像素。之前用百分比位移会停在半个像素上，
+     回到原位时文字要重新对齐，看起来就是"抖一下、字挪了位置"。 */
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--slide) var(--ease);
+  backface-visibility: hidden;
 }
-.layer.is-covered { transform: translateX(-24%); filter: brightness(0.94); pointer-events: none; }
-.layer-push { animation: slide-in 320ms var(--ease) both; box-shadow: -12px 0 32px rgba(22, 33, 31, 0.12); }
-.layer-push.is-leaving { animation: slide-out 260ms cubic-bezier(0.4, 0, 0.8, 0.4) both; pointer-events: none; }
-@keyframes slide-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
-@keyframes slide-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
+/* 被盖住的那层变暗：用一层半透明遮罩，不用 filter（filter 会让整层文字重新绘制） */
+.layer::after { content: ''; position: absolute; inset: 0; background: #16211F; opacity: 0; pointer-events: none; transition: opacity var(--slide) var(--ease); }
+.layer.is-covered { transform: translate3d(-80px, 0, 0); pointer-events: none; }
+.layer.is-covered::after { opacity: 0.06; }
+/* 进入和离开用同一个时长和曲线，这样上下两层始终同步移动 */
+.layer-push { animation: slide-in var(--slide) var(--ease); box-shadow: -8px 0 24px rgba(22, 33, 31, 0.10); }
+.layer.is-instant, .layer.is-instant::after { transition: none; }
+.layer-push.is-leaving { animation: slide-out var(--slide) var(--ease) forwards; pointer-events: none; }
+@keyframes slide-in { from { transform: translate3d(100%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes slide-out { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(100%, 0, 0); } }
 
 .tab-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .screen { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -220,7 +229,7 @@ section { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .tab.is-on { color: var(--primary); font-weight: 800; }
 
 @media (prefers-reduced-motion: reduce) {
-  .layer, .pressable, .box { transition: none; }
+  .layer, .layer::after, .pressable, .box { transition: none; }
   .layer-push, .layer-push.is-leaving { animation-duration: 1ms; }
 }
 
