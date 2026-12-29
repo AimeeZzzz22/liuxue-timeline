@@ -2,13 +2,17 @@
 // 同时写进浏览器历史，这样安卓的返回键和 iOS 的边缘右滑都能用。
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
-export type Route = { name: 'route' } | { name: 'detail'; id: number } | { name: 'setup' } | { name: 'share' } | { name: 'parent' } | { name: 'stamp'; id: number } | { name: 'card'; station: number; key: string };
+export type Route = { name: 'route' } | { name: 'detail'; id: number } | { name: 'setup' } | { name: 'share' } | { name: 'parent' } | { name: 'card'; station: number; key: string };
 
 interface Entry { key: number; route: Route; leaving: boolean }
 interface Nav { push: (r: Route) => void; back: () => void }
 
 const Ctx = createContext<Nav>({ push: () => {}, back: () => {} });
 export const useNav = () => useContext(Ctx);
+
+/** 根页面（带底部导航的那一层）现在是不是被别的页面盖住了 */
+const CoveredCtx = createContext(false);
+export const useRootCovered = () => useContext(CoveredCtx);
 
 export function Navigator({ root, render }: { root: ReactNode; render: (r: Route) => ReactNode }) {
   const [stack, setStack] = useState<Entry[]>([]);
@@ -60,7 +64,7 @@ export function Navigator({ root, render }: { root: ReactNode; render: (r: Route
 
   return (
     <Ctx.Provider value={{ push, back }}>
-      <div className={'layer layer-root' + (covered ? ' is-covered' : '') + (instant ? ' is-instant' : '')} aria-hidden={covered}>{root}</div>
+      <div className={'layer layer-root' + (covered ? ' is-covered' : '') + (instant ? ' is-instant' : '')} aria-hidden={covered}><CoveredCtx.Provider value={covered}>{root}</CoveredCtx.Provider></div>
       {stack.map((e, i) => {
         const above = stack.slice(i + 1).some((x) => !x.leaving);
         return (

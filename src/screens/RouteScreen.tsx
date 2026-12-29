@@ -1,4 +1,5 @@
 import { Check, Chevron } from '../components/Icons';
+import { RollNumber } from '../components/Motion';
 import { Header } from '../components/Parts';
 import { schoolById } from '../content/schools';
 import { fmtYM, todayLocal } from '../lib/dates';
@@ -26,18 +27,18 @@ export function RouteScreen() {
         </div>
 
         <ol className="route">
-          {list.map((x) => {
+          {list.map((x, i) => {
             const st = stateOf(p, x.id);
             const cd = st === 'now' ? countdownFor(p, x.id, today) : null;
             const open = () => nav.push({ name: 'detail', id: x.id });
             return (
-              <li key={x.id} className={'is-' + st}>
+              <li key={x.id} className={'is-' + st} style={{ '--i': i } as React.CSSProperties}>
                 <span className="dot">{st === 'done' && <Check />}</span>
                 {st === 'now' ? (
                   <button className="now-card pressable" onClick={open}>
                     <span>
                       <b>{x.name}</b>
-                      <small>办理中{cd ? (cd.overdue ? ' · 已超过截止日' : ` · 还剩 ${cd.daysLeft} 天`) : ''}</small>
+                      <small>办理中{cd ? (cd.overdue ? ' · 已超过截止日' : <> · 还剩 <RollNumber value={cd.daysLeft} stagger={90} /> 天</>) : ''}</small>
                     </span>
                     <Chevron />
                   </button>

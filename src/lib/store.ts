@@ -19,6 +19,8 @@ export interface Profile {
   share: { all: boolean; items: Record<string, boolean> };
   /** 盖过的章，按时间顺序 */
   stamps: { station: number; key: string; date: string }[];
+  /** 是否开声音 */
+  sound: boolean;
   /** true 表示还在用示例数据，没有做过首次设置 */
   demo: boolean;
 }
@@ -34,6 +36,7 @@ export const DEMO: Profile = {
   checked: { '5-0': true },
   share: { all: false, items: { deadlines: true } },
   stamps: [],
+  sound: true,
   demo: true
 };
 
@@ -63,7 +66,7 @@ export function update(patch: Partial<Profile>): void {
 
 /** 换回示例数据（给别人演示时用） */
 export function resetToDemo(): void {
-  state = DEMO;
+  state = { ...DEMO, sound: state.sound };
   try {
     localStorage.removeItem(KEY);
   } catch {

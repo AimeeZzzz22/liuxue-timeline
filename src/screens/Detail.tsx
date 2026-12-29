@@ -1,4 +1,7 @@
+import { useEffect, useRef, useState } from 'react';
+import { RollNumber } from '../components/Motion';
 import { Header, PolicyTag, Source, Todos } from '../components/Parts';
+import { useSheet } from '../components/Sheet';
 import { UNCOVERED_NOTE, schoolById } from '../content/schools';
 import { VERIFIED_ON, stationById } from '../content/stations';
 import { fmtCN, fmtMD, i765Deadline, optWindow, todayLocal } from '../lib/dates';
@@ -7,7 +10,9 @@ import { MILESTONES, milestone } from '../content/milestones';
 import { Seal } from '../components/Seal';
 import { buildICS, saveICS, type CalEvent } from '../lib/ics';
 import { update, useProfile } from '../lib/store';
+import { REDUCED, mix, spring } from '../lib/motion';
 import { useNav } from '../nav';
+import { StampSheet, type StampResult } from './StampSheet';
 
 const STATE_LABEL = { done: '已完成', now: '办理中', next: '还没到' } as const;
 
@@ -22,6 +27,21 @@ export function Detail({ id }: { id: number }) {
   const cd = st === 'now' ? countdownFor(p, id, today) : null;
   const note = school.notes[id];
   const nav = useNav();
+  const sheet = useSheet();
+  // 刚盖的章：面板收起之后，它在这一页弹出来
+  const [fresh, setFresh] = useState<string | null>(null);
+  const freshEl = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!fresh || !freshEl.current) return;
+    const el = freshEl.current;
+    el.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' });
+    if (!REDUCED) spring(el, (q) => ({ transform: `scale(${mix(0.3, 1, q)}) rotate(${mix(-30, 0, q)}deg)`, opacity: Math.min(1, q * 2) }), { stiffness: 380, damping: 14, delay: 60 });
+  }, [fresh]);
+  const openStamp = () => sheet.open(<StampSheet id={id} />, (r) => {
+    const res = (r ?? {}) as StampResult;
+    if (res.key) setFresh(res.key);
+    if (res.key && res.preview) nav.push({ name: 'card', station: id, key: res.key });
+  });
   const stamps = p.stamps.filter((x) => x.station === id);
   const canStamp = st === 'now' && (MILESTONES[id] ?? []).length > 0;
 
@@ -43,7 +63,7 @@ export function Detail({ id }: { id: number }) {
         {cd && (
           <div className="deadline is-now">
             <div><small>最晚递交</small><b className="num">{fmtMD(cd.date)}</b></div>
-            <div><small>{cd.overdue ? '已超过' : '还剩'}</small><b className="num">{Math.abs(cd.daysLeft)} 天</b></div>
+            <div><small>{cd.overdue ? '已超过' : '还剩'}</small><b className="num"><RollNumber value={Math.abs(cd.daysLeft)} stagger={90} /> 天</b></div>
           </div>
         )}
 
@@ -80,7 +100,7 @@ export function Detail({ id }: { id: number }) {
             <div className="seal-row">
               {stamps.map((x) => {
                 const m = milestone(x.station, x.key);
-                return m ? <button key={x.key} className="pressable" onClick={() => nav.push({ name: 'card', station: x.station, key: x.key })} aria-label={`${m.seal}，看爸妈收到的卡片`}><Seal text={m.seal} date={x.date} size={92} /></button> : null;
+                return m ? <button key={x.key} ref={x.key === fresh ? freshEl : undefined} className="pressable" onClick={() => nav.push({ name: 'card', station: x.station, key: x.key })} aria-label={`${m.seal}，看爸妈收到的卡片`}><Seal text={m.seal} date={x.date} size={92} /></button> : null;
               })}
             </div>
           </div>
@@ -90,7 +110,7 @@ export function Detail({ id }: { id: number }) {
       </div>
       {canStamp && (
         <div className="footer">
-          <button className="primary pressable" onClick={() => nav.push({ name: 'stamp', id })}>有进展了，盖个章</button>
+          <button className="primary pressable" onClick={openStamp}>有进展了，盖个章</button>
         </div>
       )}
     </div>

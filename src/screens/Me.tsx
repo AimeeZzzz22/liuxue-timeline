@@ -1,7 +1,9 @@
 import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { fmtCN } from '../lib/dates';
-import { resetToDemo, useProfile } from '../lib/store';
+import { Switch } from '../components/Switch';
+import { SFX, setSoundOn } from '../lib/sound';
+import { resetToDemo, update, useProfile } from '../lib/store';
 import { useNav } from '../nav';
 
 export function Me() {
@@ -28,6 +30,13 @@ export function Me() {
 
         <button className="primary pressable" onClick={() => nav.push({ name: 'setup' })}>{p.demo ? '填我自己的信息' : '修改'}</button>
         {!p.demo && <button className="text-btn pressable" onClick={resetToDemo}>换回示例数据</button>}
+
+        <div className="card rows">
+          <button className="kv pressable" role="switch" aria-checked={p.sound} onClick={() => { const on = !p.sound; update({ sound: on }); setSoundOn(on); if (on) SFX.tick(); }}>
+            <span className="ink two"><b>声音</b><small>勾选、盖章时很轻的提示音；手机静音时不响</small></span>
+            <Switch on={p.sound} />
+          </button>
+        </div>
 
         <p className="footnote">你填的内容现在只保存在这台手机上，不会上传。登录和分享给爸妈在下一批加入。</p>
       </div>

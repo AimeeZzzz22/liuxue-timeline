@@ -54,8 +54,10 @@ a { color: inherit; }
   max-width: 480px;
   margin: 0 auto;
   overflow: hidden;
-  background: var(--bg);
+  /* 面板升起时，后面的页面会缩小，露出这层深色 */
+  background: #0E1514;
 }
+.stack { position: absolute; inset: 0; overflow: hidden; background: var(--bg); transform-origin: 50% 0; will-change: transform; }
 
 /* ---------- 页面层和切换动画 ---------- */
 .layer {
@@ -107,7 +109,7 @@ a { color: inherit; }
 .num { font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; }
 .danger { color: #A3231A; }
 
-.card { background: var(--card); border-radius: 18px; box-shadow: 0 1px 3px rgba(22, 33, 31, 0.08); }
+.card { background: var(--card); border-radius: 18px; box-shadow: 0 1px 2px rgba(22, 33, 31, 0.05), 0 6px 16px -8px rgba(22, 33, 31, 0.12); }
 .card.pad { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
 .card-title { font-size: 13px; font-weight: 700; color: var(--muted); }
 
@@ -169,12 +171,9 @@ section { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 
 /* ---------- 待办 ---------- */
 .todos { padding: 2px 14px; display: flex; flex-direction: column; }
-.todo { width: 100%; min-height: 48px; padding: 8px 0; display: flex; align-items: center; gap: 12px; }
+.todo { width: 100%; min-height: 52px; padding: 8px 0; display: flex; align-items: center; gap: 12px; }
 .todo + .todo { border-top: 1px solid var(--line); }
-.box { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--ring); display: flex; align-items: center; justify-content: center; color: #FFFFFF; transition: background 160ms ease, border-color 160ms ease; }
-.box.is-on { background: var(--primary); border-color: var(--primary); }
 .todo-text { flex: 1; font-size: 15px; font-weight: 500; line-height: 1.45; }
-.todo-text.is-done { color: var(--muted); font-weight: 400; text-decoration: line-through; }
 
 /* ---------- 主屏上的三站预览 ---------- */
 .mini-route { display: flex; flex-direction: column; }
@@ -326,14 +325,7 @@ input[type='date'] { min-height: 48px; padding: 0 12px; border-radius: 12px; bor
 /* 孩子没分享截止日期时，票面没有下半截，四个角都是圆的 */
 .ticket-top:last-child { border-radius: 20px; }
 
-/* ---------- 盖章 ---------- */
-.seal { flex: none; color: var(--primary); }
-.seal.is-ghost { color: #B5C2BE; }
-/* 落章：从大到小砸下来，稍微过头再回弹，做完有"盖上了"的感觉 */
-.seal.is-fresh { animation: stamp-in 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both; transform-origin: 50% 50%; }
-@keyframes stamp-in { 0% { transform: scale(2.2) rotate(8deg); opacity: 0; } 55% { transform: scale(0.94) rotate(0deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
-.seal-stage { padding: 22px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; overflow: hidden; }
-.seal-stage.is-done { background: var(--soft); box-shadow: none; }
+/* ---------- 盖章（新的样式在文件末尾"质感和动效"一节） ---------- */
 .seal-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .seal-row button { border-radius: 50%; }
 .center { text-align: center; }
@@ -351,6 +343,83 @@ input[type='date'] { min-height: 48px; padding: 0 12px; border-radius: 12px; bor
 .ticket-stub.col .soft-title:not(:first-child) { margin-top: 10px; }
 .reply { padding: 14px 16px; font-size: 16px; }
 
+
+/* ==================== 质感和动效 ====================
+   规则：整个界面只有"票"是有实体的东西，其他都安静。详见 src/lib/motion.ts。 */
+
+/* ---------- 票：渐变、顶部高光、两层阴影；倾斜时光和影子跟着变 ---------- */
+.lift { perspective: 900px; }
+.ticket { position: relative; transform-style: preserve-3d; will-change: transform;
+  box-shadow: 0 1px 1px rgba(22, 33, 31, 0.06), calc(var(--shx, 0) * 1px) calc(10px + var(--shy, 0) * 1px) calc(22px + var(--lift, 0) * 18px) calc(-8px + var(--lift, 0) * 2px) rgba(22, 33, 31, calc(0.20 + var(--lift, 0) * 0.10)); }
+.ticket-top { position: relative; overflow: hidden;
+  background: linear-gradient(168deg, color-mix(in srgb, var(--accent) 86%, #fff) 0%, var(--accent) 46%, color-mix(in srgb, var(--accent) 91%, #000) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38); }
+/* 一道光：平时看不见，票倾斜或刚出现时扫过 */
+.ticket-top::after { content: ''; position: absolute; inset: -20% -60%; pointer-events: none; opacity: var(--glow, 0);
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.34) 50%, transparent 58%); transform: translateX(calc(var(--sheen, 0) * 1%)); }
+.ticket-stub { background: linear-gradient(#FFFFFF, #FBFCFC); }
+.ticket-stub::before, .ticket-stub::after { box-shadow: inset 0 1px 2px rgba(22, 33, 31, 0.14); }
+.deadline { background: linear-gradient(168deg, color-mix(in srgb, var(--accent) 86%, #fff) 0%, var(--accent) 46%, color-mix(in srgb, var(--accent) 91%, #000) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 8px 18px -10px rgba(22, 33, 31, 0.35); }
+.now-card { background: linear-gradient(168deg, color-mix(in srgb, var(--accent) 86%, #fff) 0%, var(--accent) 46%, color-mix(in srgb, var(--accent) 91%, #000) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 8px 18px -10px rgba(22, 33, 31, 0.35); }
+.primary { box-shadow: 0 1px 1px color-mix(in srgb, var(--primary) 20%, transparent), 0 8px 18px -8px color-mix(in srgb, var(--primary) 55%, transparent); }
+.primary:disabled { box-shadow: none; }
+.school-pill { box-shadow: 0 1px 2px rgba(22, 33, 31, 0.06), 0 4px 12px -4px rgba(22, 33, 31, 0.10); }
+
+/* ---------- 数字逐位滚动 ---------- */
+.roll { display: inline-flex; }
+.roll > span { position: relative; display: inline-block; }
+.roll i { display: inline-block; font-style: normal; will-change: transform, filter; }
+.roll i.out { position: absolute; left: 0; top: 0; }
+.count { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; transition: color 300ms; font-variant-numeric: tabular-nums; }
+.count.is-all { color: var(--primary); font-weight: 800; }
+
+/* ---------- 待办：勾画出来，一条线从左推到右 ---------- */
+.box { flex: none; width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--ring); display: flex; align-items: center; justify-content: center; transition: background 140ms, border-color 140ms; will-change: transform; }
+.box path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 120ms ease-in; }
+.todo.is-on .box { background: var(--primary); border-color: var(--primary); }
+.todo.is-on .box path { stroke-dashoffset: 0; transition: stroke-dashoffset 220ms cubic-bezier(0.3, 0.7, 0.2, 1) 50ms; }
+.todo-text .t { background: linear-gradient(currentColor, currentColor) no-repeat 0 54% / 0% 1.5px; transition: color 280ms, background-size 320ms cubic-bezier(0.3, 0.7, 0.2, 1); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.todo.is-on .t { color: var(--muted); background-size: 100% 1.5px; }
+
+/* ---------- 章 ---------- */
+.seal { flex: none; color: var(--primary); }
+.seal.on-ticket { mix-blend-mode: multiply; will-change: transform, opacity, filter; }
+.seal.landing { opacity: 0; }
+
+/* ---------- 完整路线：一行一行落位，线往下画 ---------- */
+.layer-push .route li { animation: row-in 460ms cubic-bezier(0.2, 0.9, 0.3, 1.12) both; animation-delay: calc(var(--i, 0) * 45ms + 140ms); }
+.layer-push .route li::after { transform-origin: 50% 0; animation: line-in 320ms cubic-bezier(0.3, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms + 260ms); }
+@keyframes row-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes line-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* ---------- 从底部升起的面板 ---------- */
+.dim { position: absolute; inset: 0; background: rgba(8, 14, 13, 0.42); opacity: 0; pointer-events: none; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; height: min(88%, 700px); background: var(--bg); border-radius: 28px 28px 0 0; transform: translateY(105%); will-change: transform; display: flex; flex-direction: column; align-items: center; padding: 0 22px calc(18px + var(--safe-bottom)); box-shadow: 0 -10px 40px rgba(8, 14, 13, 0.25); }
+.grab { flex: none; width: 100%; padding: 10px 0 14px; display: flex; justify-content: center; touch-action: none; cursor: grab; }
+.grab i { width: 38px; height: 5px; border-radius: 3px; background: #C5CFCB; }
+.cap { font-size: 13px; font-weight: 700; color: var(--muted); }
+.stage { flex: 1; width: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.pw { width: min(300px, 100%); will-change: transform; }
+.pass { touch-action: none; cursor: grab; }
+.pass .ticket-top { gap: 6px; padding: 18px 20px 26px; }
+.pass .big { font-size: 34px; font-weight: 900; line-height: 1.2; letter-spacing: 0.5px; }
+.pass .ticket-stub { flex-direction: column; gap: 8px; padding: 16px 20px 20px; }
+.pass .ticket-stub > span { flex: none; max-width: 150px; }
+.pass .ticket-stub b.num { font-size: 19px; }
+.pass .seal { position: absolute; right: 12px; bottom: 58px; opacity: 0; pointer-events: none; }
+.ringfx { position: absolute; right: 12px; bottom: 58px; width: 124px; height: 124px; border-radius: 50%; border: 2px solid var(--primary); opacity: 0; pointer-events: none; }
+.opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.opts button { min-height: 40px; padding: 0 14px; border-radius: 999px; background: #FFFFFF; border: 2px solid #CBD6D2; font-size: 14px; font-weight: 700; }
+.opts .is-on { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+.msg { flex: none; min-height: 58px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.msg b { font-size: 20px; font-weight: 900; }
+.msg span { font-size: 13px; color: var(--muted); }
+.acts { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ok { color: var(--primary); }
+.ok circle, .ok path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+
 @media (prefers-reduced-motion: reduce) {
-  .seal.is-fresh { animation: none; }
+  .layer-push .route li, .layer-push .route li::after { animation: none; }
+  .ok circle, .ok path { stroke-dashoffset: 0; }
+  .box path, .todo-text .t { transition: none; }
 }

@@ -15,6 +15,17 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- 印泥的质感：边缘不整齐，局部没印上 -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <filter id="ink" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045 0.7" numOctaves="2" seed="4" result="w" />
+        <feColorMatrix in="w" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -7 4.9" result="m" />
+        <feComposite in="SourceGraphic" in2="m" operator="in" result="worn" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="n" />
+        <feDisplacementMap in="worn" in2="n" scale="1.8" />
+      </filter>
+    </defs></svg>
+    <label id="haptic-label" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none" aria-hidden="true"><input type="checkbox" switch tabindex="-1" /></label>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
