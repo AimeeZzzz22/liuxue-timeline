@@ -25,6 +25,9 @@ export function Family() {
           <button className="nav-row pressable" onClick={() => nav.push({ name: 'parent' })}>
             <span><b>预览爸妈看到的样子</b><small>按你现在的分享设置</small></span><Chevron />
           </button>
+          <button className="nav-row pressable" onClick={() => nav.push({ name: 'welcome' })}>
+            <span><b>预览爸妈第一次打开</b><small>他们点开邀请后看到的第一屏</small></span><Chevron />
+          </button>
         </div>
 
         <div className="soft-card">

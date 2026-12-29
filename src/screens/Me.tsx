@@ -4,6 +4,7 @@ import { fmtCN } from '../lib/dates';
 import { Switch } from '../components/Switch';
 import { SFX, setSoundOn } from '../lib/sound';
 import { resetToDemo, update, useProfile } from '../lib/store';
+import { Chevron } from '../components/Icons';
 import { useNav } from '../nav';
 
 export function Me() {
@@ -30,6 +31,12 @@ export function Me() {
 
         <button className="primary pressable" onClick={() => nav.push({ name: 'setup' })}>{p.demo ? '填我自己的信息' : '修改'}</button>
         {!p.demo && <button className="text-btn pressable" onClick={resetToDemo}>换回示例数据</button>}
+
+        <div className="card list">
+          <button className="nav-row pressable" onClick={() => nav.push({ name: 'remind' })}>
+            <span><b>提醒</b><small>接下来哪天会提醒你，加到手机日历</small></span><Chevron />
+          </button>
+        </div>
 
         <div className="card rows">
           <button className="kv pressable" role="switch" aria-checked={p.sound} onClick={() => { const on = !p.sound; update({ sound: on }); setSoundOn(on); if (on) SFX.tick(); }}>

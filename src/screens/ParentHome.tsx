@@ -9,7 +9,10 @@ import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { fmtShortCN, todayLocal } from '../lib/dates';
 import { countdownFor, doneCount, stateOf, visibleStations } from '../lib/progress';
+import { milestone } from '../content/milestones';
 import { isShared, useProfile } from '../lib/store';
+import { useNav } from '../nav';
+import { Chevron } from '../components/Icons';
 
 export function ParentHome() {
   const p = useProfile();
@@ -21,6 +24,8 @@ export function ParentHome() {
   const showDeadlines = isShared(p, 'deadlines');
   const cd = showDeadlines ? countdownFor(p, s.id, today) : null;
   const schoolNote = school.parentNotes[s.id];
+  const nav = useNav();
+  const news = [...p.stamps].reverse().slice(0, 3);
   const root = useRef<HTMLDivElement>(null), ticket = useRef<HTMLDivElement>(null);
   useTilt(ticket);
   useEffect(() => {
@@ -79,6 +84,27 @@ export function ParentHome() {
         </div>
 
         {schoolNote && <div className="soft-card rise"><span>{schoolNote}</span></div>}
+
+        <div className="two-btn rise">
+          <button className="primary pressable" onClick={() => nav.push({ name: 'ask' })}>有疑问，问一问</button>
+          <button className="outline pressable" onClick={() => nav.push({ name: 'rumors' })}>最近流传的说法</button>
+        </div>
+
+        {news.length > 0 && (
+          <section className="rise">
+            <div className="section-head"><h2>孩子的好消息</h2></div>
+            <div className="card list">
+              {news.map((x) => {
+                const ms = milestone(x.station, x.key);
+                return ms ? (
+                  <button key={x.station + x.key} className="nav-row pressable" onClick={() => nav.push({ name: 'card', station: x.station, key: x.key })}>
+                    <span><b>{ms.parent.title}</b><small>{fmtShortCN(x.date)}</small></span><Chevron />
+                  </button>
+                ) : null;
+              })}
+            </div>
+          </section>
+        )}
 
         <section className="rise">
           <div className="section-head"><h2>整条路线</h2></div>

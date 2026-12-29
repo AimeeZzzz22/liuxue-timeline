@@ -5,15 +5,19 @@ import { schoolById } from './content/schools';
 import { setSoundOn } from './lib/sound';
 import { useProfile } from './lib/store';
 import { Navigator, type Route } from './nav';
+import { Ask } from './screens/Ask';
 import { Detail } from './screens/Detail';
 import { Family } from './screens/Family';
 import { Home } from './screens/Home';
+import { Remind } from './screens/Remind';
 import { RouteScreen } from './screens/RouteScreen';
+import { Rumors } from './screens/Rumors';
 import { Me } from './screens/Me';
 import { ParentHome } from './screens/ParentHome';
 import { Setup } from './screens/Setup';
 import { ParentCard } from './screens/ParentCard';
 import { Share } from './screens/Share';
+import { Welcome } from './screens/Welcome';
 
 type Tab = 'route' | 'family' | 'me';
 
@@ -50,6 +54,10 @@ function render(r: Route) {
   if (r.name === 'share') return <Share />;
   if (r.name === 'parent') return <ParentHome />;
   if (r.name === 'card') return <ParentCard station={r.station} k={r.key} />;
+  if (r.name === 'ask') return <Ask />;
+  if (r.name === 'rumors') return <Rumors />;
+  if (r.name === 'welcome') return <Welcome />;
+  if (r.name === 'remind') return <Remind />;
   return <Detail id={r.id} />;
 }
 

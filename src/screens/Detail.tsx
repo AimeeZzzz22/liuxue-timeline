@@ -4,11 +4,12 @@ import { Header, PolicyTag, Source, Todos } from '../components/Parts';
 import { useSheet } from '../components/Sheet';
 import { UNCOVERED_NOTE, schoolById } from '../content/schools';
 import { VERIFIED_ON, stationById } from '../content/stations';
-import { fmtCN, fmtMD, i765Deadline, optWindow, todayLocal } from '../lib/dates';
+import { fmtMD, todayLocal } from '../lib/dates';
 import { countdownFor, stateOf, visibleStations } from '../lib/progress';
 import { MILESTONES, milestone } from '../content/milestones';
 import { Seal } from '../components/Seal';
-import { buildICS, saveICS, type CalEvent } from '../lib/ics';
+import { buildICS, saveICS } from '../lib/ics';
+import { calendarEvents } from '../lib/reminders';
 import { update, useProfile } from '../lib/store';
 import { REDUCED, mix, spring } from '../lib/motion';
 import { useNav } from '../nav';
@@ -45,16 +46,7 @@ export function Detail({ id }: { id: number }) {
   const stamps = p.stamps.filter((x) => x.station === id);
   const canStamp = st === 'now' && (MILESTONES[id] ?? []).length > 0;
 
-  const addToCalendar = () => {
-    const events: CalEvent[] = [];
-    const latest = optWindow(p.programEnd).latest;
-    events.push({ uid: 'opt-latest', date: latest, title: 'OPT 最晚递交日', note: `I-765 最晚要在 ${fmtCN(latest)} 递交（项目结束后 60 天内）。以 USCIS 和学校的要求为准。`, remindDaysBefore: [30, 7] });
-    if (p.i20Issued) {
-      const d = i765Deadline(p.i20Issued);
-      events.push({ uid: 'i765-30d', date: d, title: 'I-765 的 30 天期限', note: `新 I-20 签发后 30 天内要递交 I-765，也就是 ${fmtCN(d)} 之前。`, remindDaysBefore: [10, 3] });
-    }
-    void saveICS(buildICS(events, today), 'opt-deadlines.ics');
-  };
+  const addToCalendar = () => void saveICS(buildICS(calendarEvents(p), today), 'opt-deadlines.ics');
 
   return (
     <div className="screen">
