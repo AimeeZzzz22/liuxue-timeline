@@ -1,0 +1,70 @@
+// 用户自己的数据，目前只存在这台手机上（localStorage）。
+// 批次 2 加上登录和分享之后，这里会换成同步到服务器；界面不直接读 localStorage，只通过这个文件。
+import { useSyncExternalStore } from 'react';
+
+export interface Profile {
+  school: string;
+  /** I-20 第一页的 Program End Date */
+  programEnd: string;
+  stem: boolean;
+  /** 现在走到第几站 */
+  current: number;
+  /** 学校签发带 OPT 推荐的新 I-20 的日期；还没拿到就不填 */
+  i20Issued?: string;
+  /** 已走完的站是什么时候完成的，'YYYY-MM' */
+  doneWhen: Record<number, string>;
+  /** 待办是否勾选，键是 '站点id-序号' */
+  checked: Record<string, boolean>;
+  /** true 表示还在用示例数据，没有做过首次设置 */
+  demo: boolean;
+}
+
+// 示例数据：2026 年 12 月毕业的 UIUC 本科生，正在申请 OPT。首次设置做好后会被用户自己的数据替换。
+export const DEMO: Profile = {
+  school: 'uiuc',
+  programEnd: '2026-12-16',
+  stem: true,
+  current: 5,
+  i20Issued: '2026-12-21',
+  doneWhen: { 1: '2023-07', 2: '2023-08', 4: '2026-06' },
+  checked: { '5-0': true },
+  demo: true
+};
+
+const KEY = 'liuxue-timeline/profile/v1';
+const listeners = new Set<() => void>();
+let state: Profile = load();
+
+function load(): Profile {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...DEMO, ...(JSON.parse(raw) as Partial<Profile>) };
+  } catch {
+    // 隐私模式下 localStorage 可能不可用，这时只在内存里保存
+  }
+  return DEMO;
+}
+
+export function update(patch: Partial<Profile>): void {
+  state = { ...state, ...patch };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // 同上
+  }
+  listeners.forEach((l) => l());
+}
+
+export function toggleTodo(key: string): void {
+  update({ checked: { ...state.checked, [key]: !state.checked[key] } });
+}
+
+export function useProfile(): Profile {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => state
+  );
+}

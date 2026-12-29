@@ -1,0 +1,52 @@
+import { Header, PolicyTag, Source, Todos } from '../components/Parts';
+import { UNCOVERED_NOTE, schoolById } from '../content/schools';
+import { VERIFIED_ON, stationById } from '../content/stations';
+import { fmtMD, todayLocal } from '../lib/dates';
+import { countdownFor, stateOf, visibleStations } from '../lib/progress';
+import { useProfile } from '../lib/store';
+
+const STATE_LABEL = { done: '已完成', now: '办理中', next: '还没到' } as const;
+
+export function Detail({ id }: { id: number }) {
+  const p = useProfile();
+  const today = todayLocal();
+  const s = stationById(id);
+  const school = schoolById(p.school);
+  const list = visibleStations(p);
+  const pos = list.findIndex((x) => x.id === id);
+  const st = stateOf(p, id);
+  const cd = st === 'now' ? countdownFor(p, id, today) : null;
+  const note = school.notes[id];
+
+  return (
+    <div className="screen">
+      <Header title={s.name} sub={`第 ${pos + 1} 站，共 ${list.length} 站 · ${STATE_LABEL[st]}`} />
+      <div className="scroll">
+        {cd && (
+          <div className="deadline is-now">
+            <div><small>最晚递交</small><b className="num">{fmtMD(cd.date)}</b></div>
+            <div><small>{cd.overdue ? '已超过' : '还剩'}</small><b className="num">{Math.abs(cd.daysLeft)} 天</b></div>
+          </div>
+        )}
+
+        <Todos p={p} s={s} today={today} locked={st === 'done'} />
+
+        <div className="card pad">
+          <span className="card-title">全美通用的规则</span>
+          <span className="rule">{s.deadline}。</span>
+          <Source name={s.source.name} url={s.source.url} on={VERIFIED_ON} />
+        </div>
+
+        <div className="soft-card">
+          <span className="soft-title">{school.covered ? `${school.short} 的要求` : '你学校的要求'}</span>
+          <span>{school.covered ? (note ? note.text : '这一站没有学校另外的要求，按全美通用的规则办。') : UNCOVERED_NOTE}</span>
+          {school.covered && note && <Source name={school.officeName} url={note.url} on={school.verifiedOn} />}
+        </div>
+
+        <PolicyTag s={s} />
+
+        <p className="footnote">这里的内容是整理好的说明，不是法律意见。具体情况以学校国际学生办公室和官方页面为准。</p>
+      </div>
+    </div>
+  );
+}

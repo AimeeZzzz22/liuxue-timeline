@@ -1,0 +1,76 @@
+// 页面切换。新页面从右边滑进来，返回时滑出去，和手机 app 的习惯一致。
+// 同时写进浏览器历史，这样安卓的返回键和 iOS 的边缘右滑都能用。
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+
+export type Route = { name: 'route' } | { name: 'detail'; id: number };
+
+interface Entry { key: number; route: Route; leaving: boolean }
+interface Nav { push: (r: Route) => void; back: () => void }
+
+const Ctx = createContext<Nav>({ push: () => {}, back: () => {} });
+export const useNav = () => useContext(Ctx);
+
+export function Navigator({ root, render }: { root: ReactNode; render: (r: Route) => ReactNode }) {
+  const [stack, setStack] = useState<Entry[]>([]);
+  const seq = useRef(1);
+  const animateNextPop = useRef(false);
+
+  useEffect(() => {
+    // 刷新后页面栈是空的，把历史里的深度也归零
+    history.replaceState({ depth: 0 }, '');
+    const onPop = (e: PopStateEvent) => {
+      const depth = (e.state && typeof e.state.depth === 'number' ? e.state.depth : 0) as number;
+      const animate = animateNextPop.current;
+      animateNextPop.current = false;
+      setStack((cur) => {
+        const live = cur.filter((x) => !x.leaving);
+        if (depth >= live.length) return cur;
+        // 手势返回时系统自己有动画，这里直接移除，免得动两次
+        if (!animate) return live.slice(0, depth);
+        return live.map((x, i) => (i >= depth ? { ...x, leaving: true } : x));
+      });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const push = useCallback((route: Route) => {
+    setStack((cur) => {
+      const live = cur.filter((x) => !x.leaving);
+      history.pushState({ depth: live.length + 1 }, '');
+      return [...live, { key: seq.current++, route, leaving: false }];
+    });
+  }, []);
+
+  const back = useCallback(() => {
+    animateNextPop.current = true;
+    history.back();
+  }, []);
+
+  const removeLeaving = useCallback((key: number) => {
+    setStack((cur) => cur.filter((x) => x.key !== key));
+  }, []);
+
+  const covered = stack.some((x) => !x.leaving);
+
+  return (
+    <Ctx.Provider value={{ push, back }}>
+      <div className={'layer layer-root' + (covered ? ' is-covered' : '')} aria-hidden={covered}>{root}</div>
+      {stack.map((e, i) => {
+        const above = stack.slice(i + 1).some((x) => !x.leaving);
+        return (
+          <div
+            key={e.key}
+            className={'layer layer-push' + (e.leaving ? ' is-leaving' : '') + (above ? ' is-covered' : '')}
+            aria-hidden={above}
+            onAnimationEnd={(ev) => {
+              if (e.leaving && ev.target === ev.currentTarget) removeLeaving(e.key);
+            }}
+          >
+            {render(e.route)}
+          </div>
+        );
+      })}
+    </Ctx.Provider>
+  );
+}

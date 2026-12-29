@@ -1,0 +1,46 @@
+// 学校层：每所学校自己的要求。目前只收录 UIUC。
+// 颜色是按学校公开的品牌色取的近似值，没有使用任何学校的标志。
+import { VERIFIED_ON } from './stations';
+
+export interface Theme { primary: string; accent: string; soft: string }
+
+export interface School {
+  id: string;
+  short: string;
+  theme: Theme;
+  covered: boolean;
+  /** 学校出新 I-20 最多需要几个工作日；没收录的学校不填 */
+  i20BusinessDays?: number;
+  officeName: string;
+  /** 每一站的学校要求和来源页面，按站点 id 索引 */
+  notes: Record<number, { text: string; url: string }>;
+  verifiedOn: string;
+}
+
+const ISSS = 'https://isss.illinois.edu/students/';
+
+export const SCHOOLS: Record<string, School> = {
+  uiuc: {
+    id: 'uiuc', short: 'UIUC', covered: true, i20BusinessDays: 10, officeName: 'ISSS 官网', verifiedOn: VERIFIED_ON,
+    theme: { primary: '#13294B', accent: '#FF5F05', soft: '#E8EDF4' },
+    notes: {
+      2: { text: '各类申请都在 iSTART 系统里提交，一般最多需要 10 个工作日。到校后在 iSTART 登记美国地址。', url: ISSS + 'student-forms/' },
+      3: { text: '本科每学期至少 12 学分，只有一门网课（最多 3 学分）可以计入。旅行签字在 iSTART 申请，电子版会发到邮箱。', url: ISSS + 'f1j1-nonimmstatus/' },
+      4: { text: '要先连续读满秋、春两个学期。先找学业导师，再在 iSTART 申请，导师批准后约 10 个工作日。学期中一般只能兼职。2026 年规则有过变动，申请前先向 ISSS 确认。', url: ISSS + 'employment/f1-cpt/' },
+      5: { text: '在 iSTART 提交 OPT I-20 申请，由学业导师确认。新 I-20 签发后 30 天内 USCIS 必须收到申请。不需要工作 offer。', url: ISSS + 'employment/f1-opt/' },
+      6: { text: 'OPT 期间旅行签字的有效期是 6 个月，不是 12 个月。雇主信息要向 ISSS 报告。', url: ISSS + 'f1j1-travel/missed-endorsements/' },
+      7: { text: '专业的 CIP 代码印在 I-20 第一页，对照 STEM 清单确认。工作须有薪、每周至少 20 小时，不能自雇。', url: ISSS + 'employment/f1-opt-stem/' }
+    }
+  },
+  other: {
+    id: 'other', short: '其他学校', covered: false, officeName: '学校国际学生办公室', verifiedOn: VERIFIED_ON,
+    theme: { primary: '#0B5C4F', accent: '#FFD166', soft: '#E1EFEA' },
+    notes: {}
+  }
+};
+
+export const UNCOVERED_NOTE = '这所学校还没有收录，目前只显示全美通用的规则。学校的具体要求请以国际学生办公室为准。';
+
+export function schoolById(id: string): School {
+  return SCHOOLS[id] ?? SCHOOLS.other;
+}

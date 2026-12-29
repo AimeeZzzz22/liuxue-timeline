@@ -1,0 +1,47 @@
+// 把"用户数据 + 知识库"算成界面要显示的东西。界面里不做任何日期判断。
+import { STATIONS, type Station } from '../content/stations';
+import { daysBetween, earlier, i765Deadline, optWindow } from './dates';
+import type { Profile } from './store';
+
+export type StationState = 'done' | 'now' | 'next';
+
+export function visibleStations(p: Profile): Station[] {
+  return STATIONS.filter((s) => p.stem || s.id !== 7);
+}
+
+export function stateOf(p: Profile, id: number): StationState {
+  return id < p.current ? 'done' : id === p.current ? 'now' : 'next';
+}
+
+export interface Countdown {
+  /** 最后期限 */
+  date: string;
+  daysLeft: number;
+  overdue: boolean;
+}
+
+/** 这一站有没有能算出具体日期的截止日。目前只有申请 OPT 这一站有。 */
+export function countdownFor(p: Profile, id: number, today: string): Countdown | null {
+  if (id !== 5) return null;
+  const date = optWindow(p.programEnd).latest;
+  const daysLeft = daysBetween(today, date);
+  return { date, daysLeft, overdue: daysLeft < 0 };
+}
+
+/** 单条待办上的小标签，比如"还剩 22 天" */
+export function todoChip(p: Profile, id: number, index: number, today: string): string | null {
+  if (id === 5 && index === 1 && p.i20Issued) {
+    const d = earlier(i765Deadline(p.i20Issued), optWindow(p.programEnd).latest);
+    const left = daysBetween(today, d);
+    return left < 0 ? '已过期' : left === 0 ? '今天截止' : `还剩 ${left} 天`;
+  }
+  return null;
+}
+
+export function todoKey(id: number, index: number): string {
+  return `${id}-${index}`;
+}
+
+export function doneCount(p: Profile, s: Station): number {
+  return s.todos.filter((_, i) => p.checked[todoKey(s.id, i)]).length;
+}

@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { addDays, daysBetween, earlier, i765Deadline, optWindow, todayLocal } from './dates';
+
+describe('日期计算', () => {
+  it('OPT 窗口：结束日前 90 天到后 60 天', () => {
+    expect(optWindow('2027-05-15')).toEqual({ earliest: '2027-02-14', latest: '2027-07-14' });
+    expect(optWindow('2026-12-16')).toEqual({ earliest: '2026-09-17', latest: '2027-02-14' });
+  });
+  it('I-765 要在新 I-20 签发后 30 天内递交', () => {
+    expect(i765Deadline('2026-12-21')).toBe('2027-01-20');
+  });
+  it('跨年、跨闰年都算对', () => {
+    expect(addDays('2026-12-29', 3)).toBe('2027-01-01');
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
+    expect(addDays('2027-02-28', 1)).toBe('2027-03-01');
+  });
+  it('还剩几天', () => {
+    expect(daysBetween('2026-12-29', '2027-02-14')).toBe(47);
+    expect(daysBetween('2026-12-29', '2027-01-20')).toBe(22);
+    expect(daysBetween('2027-02-15', '2027-02-14')).toBe(-1);
+  });
+  it('取更早的截止日', () => {
+    expect(earlier('2027-01-20', '2027-02-14')).toBe('2027-01-20');
+  });
+  it('今天按手机当地日期', () => {
+    expect(todayLocal(new Date(2026, 11, 29, 23, 30))).toBe('2026-12-29');
+  });
+});
