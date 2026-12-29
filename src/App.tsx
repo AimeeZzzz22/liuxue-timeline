@@ -6,6 +6,8 @@ import { Navigator, type Route } from './nav';
 import { Detail } from './screens/Detail';
 import { Home } from './screens/Home';
 import { RouteScreen } from './screens/RouteScreen';
+import { Me } from './screens/Me';
+import { Setup } from './screens/Setup';
 import { Soon } from './screens/Soon';
 
 type Tab = 'route' | 'family' | 'me';
@@ -23,7 +25,7 @@ function Root() {
       <div className="tab-body">
         {tab === 'route' && <Home />}
         {tab === 'family' && <Soon title="家人" lines={['下一批会加上：邀请爸妈、决定他们能看到什么。', '爸妈不用下载 app，在微信里点开链接就能看。']} />}
-        {tab === 'me' && <Soon title="我的" lines={['下一批会加上：填你自己的学校、毕业日期和专业。', '现在显示的是示例数据：2026 年 12 月毕业的 UIUC 本科生。']} />}
+        {tab === 'me' && <Me />}
       </div>
       <nav className="tabs" aria-label="主导航">
         {TABS.map((t) => (
@@ -38,7 +40,9 @@ function Root() {
 }
 
 function render(r: Route) {
-  return r.name === 'route' ? <RouteScreen /> : <Detail id={r.id} />;
+  if (r.name === 'route') return <RouteScreen />;
+  if (r.name === 'setup') return <Setup />;
+  return <Detail id={r.id} />;
 }
 
 export function App() {

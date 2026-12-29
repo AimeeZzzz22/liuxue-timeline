@@ -1,4 +1,4 @@
-import { Arrow } from '../components/Icons';
+import { Arrow, Chevron } from '../components/Icons';
 import { Section, Source, Todos } from '../components/Parts';
 import { UNCOVERED_NOTE, schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
@@ -87,7 +87,12 @@ export function Home() {
           {school.covered && note && <Source name={school.officeName} url={note.url} on={school.verifiedOn} />}
         </div>
 
-        {p.demo && <p className="footnote">现在显示的是示例数据。下一批更新后，可以填你自己的学校和日期。</p>}
+        {p.demo && (
+          <button className="demo-card pressable" onClick={() => nav.push({ name: 'setup' })}>
+            <span><b>现在显示的是示例数据</b><small>填上你的学校和毕业日期，换成你自己的路线</small></span>
+            <Chevron />
+          </button>
+        )}
       </div>
     </div>
   );

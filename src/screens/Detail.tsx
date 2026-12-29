@@ -3,7 +3,7 @@ import { UNCOVERED_NOTE, schoolById } from '../content/schools';
 import { VERIFIED_ON, stationById } from '../content/stations';
 import { fmtMD, todayLocal } from '../lib/dates';
 import { countdownFor, stateOf, visibleStations } from '../lib/progress';
-import { useProfile } from '../lib/store';
+import { update, useProfile } from '../lib/store';
 
 const STATE_LABEL = { done: '已完成', now: '办理中', next: '还没到' } as const;
 
@@ -30,6 +30,13 @@ export function Detail({ id }: { id: number }) {
         )}
 
         <Todos p={p} s={s} today={today} locked={st === 'done'} />
+
+        {id === 5 && st === 'now' && p.checked['5-0'] && (
+          <label className="card field col">
+            <span><b>新 I-20 是哪天签发的</b><small>填了之后，我们帮你算 I-765 的 30 天期限</small></span>
+            <input type="date" value={p.i20Issued ?? ''} max={today} onChange={(e) => update({ i20Issued: e.target.value || undefined })} />
+          </label>
+        )}
 
         <div className="card pad">
           <span className="card-title">全美通用的规则</span>

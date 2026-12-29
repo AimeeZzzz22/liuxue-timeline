@@ -45,3 +45,11 @@ export function todoKey(id: number, index: number): string {
 export function doneCount(p: Profile, s: Station): number {
   return s.todos.filter((_, i) => p.checked[todoKey(s.id, i)]).length;
 }
+
+/** 首次设置时，按日期猜用户大概走到哪一站，作为默认选项；用户可以自己改 */
+export function inferCurrent(programEnd: string, today: string): number {
+  const w = optWindow(programEnd);
+  if (daysBetween(today, w.earliest) > 0) return 3;
+  if (daysBetween(today, w.latest) >= 0) return 5;
+  return 6;
+}

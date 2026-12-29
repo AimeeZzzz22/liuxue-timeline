@@ -55,6 +55,17 @@ export function update(patch: Partial<Profile>): void {
   listeners.forEach((l) => l());
 }
 
+/** 换回示例数据（给别人演示时用） */
+export function resetToDemo(): void {
+  state = DEMO;
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // 同上
+  }
+  listeners.forEach((l) => l());
+}
+
 export function toggleTodo(key: string): void {
   update({ checked: { ...state.checked, [key]: !state.checked[key] } });
 }

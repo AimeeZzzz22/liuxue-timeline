@@ -26,3 +26,18 @@ describe('日期计算', () => {
     expect(todayLocal(new Date(2026, 11, 29, 23, 30))).toBe('2026-12-29');
   });
 });
+
+import { inferCurrent } from './progress';
+
+describe('首次设置时猜当前站', () => {
+  it('离 OPT 窗口还早：在读', () => {
+    expect(inferCurrent('2027-12-18', '2026-12-29')).toBe(3);
+  });
+  it('在 OPT 窗口里：申请 OPT', () => {
+    expect(inferCurrent('2027-03-01', '2026-12-29')).toBe(5);
+    expect(inferCurrent('2026-12-16', '2026-12-29')).toBe(5);
+  });
+  it('窗口已经过了：OPT 第一年', () => {
+    expect(inferCurrent('2026-05-16', '2026-12-29')).toBe(6);
+  });
+});
