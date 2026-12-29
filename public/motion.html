@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>动效方向对比（粗稿）</title>
+<style>
+:root { --bg:#F2F5F4; --ink:#16211F; --muted:#4D5C59; --line:#E4EAE8; --ring:#9FB1AC; --primary:#13294B; --accent:#FF5F05; --soft:#E8EDF4;
+  --font:-apple-system,BlinkMacSystemFont,'PingFang SC','HarmonyOS Sans SC','Microsoft YaHei',system-ui,sans-serif; --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html { background:#DDE3E1; }
+body { margin:0; font-family:var(--font); font-size:15px; line-height:1.6; color:var(--ink); -webkit-user-select:none; user-select:none; touch-action:manipulation; }
+button { font:inherit; color:inherit; border:0; background:none; padding:0; text-align:left; cursor:pointer; }
+.app { max-width:480px; min-height:100vh; margin:0 auto; background:var(--bg); padding:calc(12px + env(safe-area-inset-top,0px)) 20px calc(32px + env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; gap:12px; overflow:hidden; }
+.pick { position:sticky; top:0; z-index:20; margin:0 -20px; padding:8px 20px; background:var(--bg); display:flex; flex-direction:column; gap:8px; }
+.seg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.seg button { min-height:44px; border-radius:12px; border:2px solid #CBD6D2; background:#fff; font-weight:700; font-size:14px; text-align:center; }
+.seg .on { background:var(--primary); border-color:var(--primary); color:#fff; }
+.about { font-size:13px; color:var(--muted); min-height:42px; }
+.replay { align-self:flex-start; min-height:36px; padding:0 14px; border-radius:999px; background:var(--soft); color:var(--primary); font-size:13px; font-weight:700; }
+h2 { margin:10px 0 0; font-size:17px; font-weight:800; display:flex; justify-content:space-between; align-items:center; }
+h2 small { font-size:13px; font-weight:400; color:var(--muted); }
+.card { background:#fff; border-radius:18px; box-shadow:0 1px 3px rgba(22,33,31,.08); }
+
+/* 票 */
+.tk { border-radius:20px; box-shadow:0 2px 8px rgba(22,33,31,.1); }
+.tk-top { padding:16px 18px 18px; border-radius:20px 20px 0 0; background:var(--accent); color:#1A1A1A; display:flex; flex-direction:column; gap:12px; }
+.kick { font-size:12px; font-weight:700; display:flex; justify-content:space-between; align-items:center; }
+.chip { padding:3px 10px; border-radius:999px; background:var(--primary); color:#fff; font-size:12px; font-weight:700; }
+.rt { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; }
+.rt div { display:flex; flex-direction:column; } .rt .r { align-items:flex-end; }
+.rt small { font-size:12px; font-weight:700; } .rt b { font-size:28px; font-weight:900; line-height:1.15; }
+.rt svg { flex:1; max-width:120px; margin-bottom:9px; overflow:visible; }
+.goal { font-size:14px; font-weight:500; }
+.tk-stub { position:relative; display:flex; gap:8px; padding:14px 18px 16px; border-radius:0 0 20px 20px; background:#fff; border-top:2px dashed #D5DDDA; }
+.tk-stub::before,.tk-stub::after { content:''; position:absolute; top:-11px; width:20px; height:20px; border-radius:50%; background:var(--bg); }
+.tk-stub::before { left:-10px; } .tk-stub::after { right:-10px; }
+.tk-stub div { flex:1; display:flex; flex-direction:column; gap:2px; }
+.tk-stub small { font-size:11px; color:var(--muted); }
+.tk-stub b { font-family:var(--mono); font-size:19px; font-weight:600; }
+
+/* 待办 */
+.todos { padding:2px 14px; }
+.todo { position:relative; width:100%; min-height:52px; display:flex; align-items:center; gap:12px; }
+.todo + .todo { border-top:1px solid var(--line); }
+.box { position:relative; flex:none; width:24px; height:24px; border-radius:7px; border:2px solid var(--ring); display:flex; align-items:center; justify-content:center; }
+.txt { position:relative; flex:1; font-weight:500; }
+.todo.done .txt { color:var(--muted); }
+
+/* 盖章区 */
+.stage { position:relative; padding:18px 16px 16px; display:flex; flex-direction:column; align-items:center; gap:12px; overflow:hidden; }
+.go { width:100%; min-height:52px; border-radius:16px; background:var(--primary); color:#fff; font-size:16px; font-weight:700; text-align:center; }
+.go:disabled { background:#C5CFCB; color:var(--muted); }
+.hint { font-size:13px; color:var(--muted); text-align:center; min-height:21px; }
+.seal { color:var(--primary); }
+
+/* ============ A 检票口 ============ */
+.v-a .slot { height:8px; margin:0 14px -6px; border-radius:4px; background:#16211F; position:relative; z-index:2; box-shadow:0 2px 0 rgba(255,255,255,.6); }
+.v-a .box { border-radius:50%; }
+.v-a .todo.done .box { border-color:transparent; background:var(--bg); box-shadow:inset 0 2px 3px rgba(22,33,31,.35); }
+.v-a .tag { font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:1px; padding:2px 6px; border:2px solid var(--primary); border-radius:4px; color:var(--primary); transform:rotate(-6deg); opacity:0; }
+.v-a .todo.done .tag { opacity:1; }
+.v-a .chad { position:absolute; left:0; top:14px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.25); pointer-events:none; }
+.v-a .mini { width:100%; border-radius:16px; }
+.v-a .mini-top { height:190px; border-radius:16px 16px 0 0; background:var(--soft); display:flex; align-items:center; justify-content:center; position:relative; }
+.v-a .mini-stub { position:relative; padding:12px 16px; border-radius:0 0 16px 16px; background:var(--accent); color:#1A1A1A; font-weight:700; font-size:14px; display:flex; justify-content:space-between; touch-action:none; border-top:2px dashed rgba(255,255,255,.8); }
+.v-a .tool { position:absolute; left:50%; top:0; width:120px; margin-left:-60px; display:flex; flex-direction:column; align-items:center; pointer-events:none; z-index:3; opacity:0; }
+.v-a .tool i { width:34px; height:70px; border-radius:17px 17px 6px 6px; background:#7A4A2A; }
+.v-a .tool u { width:120px; height:26px; border-radius:6px; background:#3A2415; }
+.v-a .ripple { position:absolute; width:150px; height:150px; border-radius:50%; border:3px solid var(--primary); opacity:0; pointer-events:none; }
+
+/* ============ B 候机大厅 ============ */
+.v-b .tk-stub { background:#16211F; border-top-color:#4D5C59; }
+.v-b .tk-stub small { color:#B5C2BE; }
+.flaps { display:inline-flex; gap:3px; }
+.flap { position:relative; width:26px; height:36px; border-radius:5px; background:#0B1211; color:#FFD166; font-family:var(--mono); font-size:21px; font-weight:700; display:flex; align-items:center; justify-content:center; perspective:120px; overflow:hidden; }
+.flap::after { content:''; position:absolute; left:0; right:0; top:50%; height:1px; background:#000; opacity:.8; }
+.flap.zh { font-family:var(--font); font-size:18px; width:30px; }
+.flap .f { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:#0B1211; backface-visibility:hidden; }
+.v-b .tag .flap { width:24px; height:30px; font-size:14px; }
+.v-b .todo.done .tag .flap { color:#7CE0A3; }
+.v-b .todo.done .box { background:var(--primary); border-color:var(--primary); }
+.v-b .board { width:100%; padding:16px 12px; border-radius:14px; background:#16211F; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.v-b .board .lamp { align-self:flex-start; font-size:12px; font-weight:700; color:#B5C2BE; display:flex; align-items:center; gap:6px; }
+.v-b .board .lamp i { width:8px; height:8px; border-radius:50%; background:#4D5C59; }
+.v-b .board.lit .lamp i { background:#7CE0A3; box-shadow:0 0 8px #7CE0A3; }
+.v-b .board.lit .lamp { color:#7CE0A3; }
+
+/* ============ C 手账 ============ */
+.t { position:relative; display:inline-block; }
+.v-c .box svg, .v-c .t svg { position:absolute; overflow:visible; pointer-events:none; }
+.v-c .box svg { inset:-4px; } .v-c .t svg { left:-4px; top:0; width:calc(100% + 8px); height:100%; }
+.v-c .pad { position:relative; width:190px; height:190px; border-radius:50%; background:var(--soft); display:flex; align-items:center; justify-content:center; touch-action:none; }
+.v-c .pad .prog { position:absolute; inset:-6px; border-radius:50%; background:conic-gradient(var(--accent) calc(var(--p,0) * 1turn), transparent 0); -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask:radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
+.v-c .pad .ghost { color:#B5C2BE; }
+.v-c .pad .seal, .v-c .pad .ghost { position:absolute; }
+.v-c .speck { position:absolute; left:50%; top:50%; width:5px; height:5px; border-radius:50%; background:var(--primary); pointer-events:none; }
+.v-c .plane { offset-rotate:auto; }
+
+@media (prefers-reduced-motion: reduce) { * { animation-duration:1ms !important; transition-duration:1ms !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="pick">
+    <div class="seg" role="tablist">
+      <button data-v="a" class="on">A 检票口</button>
+      <button data-v="b">B 候机大厅</button>
+      <button data-v="c">C 手账</button>
+    </div>
+    <div class="about" id="about"></div>
+    <button class="replay" id="replay">从头再看一遍</button>
+  </div>
+  <div id="root"></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 让章的边缘不整齐，像真的印泥 -->
+    <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/>
+    </filter>
+    <filter id="ink2" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.9" numOctaves="2" seed="3" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -6 4.2" result="m"/>
+      <feComposite in="SourceGraphic" in2="m" operator="in" result="worn"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n2"/>
+      <feDisplacementMap in="worn" in2="n2" scale="2"/>
+    </filter>
+  </defs>
+</svg>
+
+<script>
+const ABOUT = {
+  a: 'A 检票口：一切都像在过闸机。票从出票口打印出来，待办是打孔，盖章是印章砸下来，再亲手撕下存根寄给爸妈。',
+  b: 'B 候机大厅：机场的翻牌显示屏。数字和状态一格一格翻出来，盖章变成大屏逐字翻出“OPT 获批”。',
+  c: 'C 手账：纸、笔、印泥。航线自己画出来，待办是手写的勾和划线，盖章要按住、用力，松手才落印。'
+};
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const buzz = (n) => { if ('vibrate' in navigator) navigator.vibrate(n); };
+function anim(el, frames, opts) { return el.animate(frames, { fill: 'both', easing: 'ease-out', ...opts }).finished; }
+
+function sealSVG(cls, size, filter) {
+  return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 150 150"><g transform="rotate(-9 75 75)" fill="none" stroke="currentColor" ${filter ? `filter="url(#${filter})"` : ''}>
+  <circle cx="75" cy="75" r="70" stroke-width="5"/><circle cx="75" cy="75" r="61" stroke-width="1.5"/>
+  <text x="75" y="48" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="3" fill="currentColor" stroke="none">留学路线</text>
+  <text x="75" y="84" text-anchor="middle" font-size="24" font-weight="900" fill="currentColor" stroke="none">OPT 获批</text>
+  <text x="75" y="108" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor" stroke="none" font-family="monospace">2026.12.29</text></g></svg>`;
+}
+
+function base(v) {
+  const stub = v === 'b'
+    ? `<div><small>最晚递交</small><span class="flaps" data-flap="02.14"></span></div><div><small>还剩（天）</small><span class="flaps" data-flap="47"></span></div>`
+    : `<div><small>最晚递交</small><b>02.14</b></div><div><small>还剩</small><b><span class="num">47</span> 天</b></div>`;
+  const todos = ['向学校申请带 OPT 推荐的新 I-20', '30 天内递交 I-765 并缴费', '选好 OPT 的开始日期'].map((t) =>
+    `<button class="todo"><span class="box"></span><span class="txt"><span class="t">${t}</span></span>${v === 'a' ? '<span class="tag">已检</span>' : v === 'b' ? '<span class="tag"><span class="flaps" data-flap="待办" data-zh="1"></span></span>' : ''}</button>`).join('');
+  const stage = v === 'a'
+    ? `<div class="mini"><div class="mini-top"><div class="ripple"></div><div class="slot-seal"></div><div class="tool"><i></i><u></u></div></div><div class="mini-stub"><span>给爸妈的那一联</span><span>↓ 往下撕</span></div></div>`
+    : v === 'b'
+    ? `<div class="board"><span class="lamp"><i></i>到达通知</span><span class="flaps" data-flap="      " data-zh="1" id="l1"></span><span class="flaps" data-flap="      " data-zh="1" id="l2"></span></div>`
+    : `<div class="pad"><div class="prog"></div>${sealSVG('ghost', 150)}</div>`;
+  return `<div class="v-${v}">
+    ${v === 'a' ? '<div class="slot"></div>' : ''}
+    <div class="tk"><div class="tk-top"><div class="kick"><span>当前办理 · 第 5 站，共 8 站</span><span class="chip">办理中</span></div>
+      <div class="rt"><div><small>从</small><b>在读</b></div>
+        <svg height="16" viewBox="0 0 110 16" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="dash" d="M2 8h96" stroke-dasharray="5 5"/><path class="head" d="M96 3l8 5-8 5"/>${v === 'c' ? '<path class="plane" d="M-7 -5l14 5-14 5 3-5z" fill="#1A1A1A" stroke="none"/>' : ''}</svg>
+        <div class="r"><small>到</small><b>OPT</b></div></div>
+      <span class="goal">申请毕业后的工作许可</span></div>
+      <div class="tk-stub">${stub}</div></div>
+    <h2>接下来要做 <small class="cnt">完成 0 / 3</small></h2>
+    <div class="card todos">${todos}</div>
+    <h2>有进展了</h2>
+    <div class="card stage">${stage}<span class="hint"></span>${v === 'c' ? '' : '<button class="go">盖章：OPT 获批</button>'}</div>
+  </div>`;
+}
+
+/* ---------- 翻牌 ---------- */
+const GLYPH = '0123456789ABCDEFGHJKLMNPRSTUVWXYZ';
+const ZH = '签证报到在读实习申请工作延期抽中';
+function mkFlaps(el) {
+  const text = el.dataset.flap;
+  el.innerHTML = [...text].map((c) => `<span class="flap${el.dataset.zh ? ' zh' : ''}"><span class="f">${c === ' ' ? '' : ''}</span></span>`).join('');
+}
+async function flipCell(cell, to, steps, zh) {
+  const f = cell.firstElementChild;
+  for (let i = 0; i <= steps; i++) {
+    const ch = i === steps ? to : (zh ? ZH : GLYPH)[Math.floor(Math.random() * (zh ? ZH : GLYPH).length)];
+    await anim(f, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-90deg)' }], { duration: 45, easing: 'ease-in' });
+    f.textContent = ch === ' ' ? '' : ch;
+    await anim(f, [{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { duration: 55 });
+  }
+}
+function flipTo(el, text, { stagger = 70, steps = 5 } = {}) {
+  const cells = $$('.flap', el);
+  return Promise.all([...text].map((c, i) => wait(i * stagger).then(() => flipCell(cells[i], c, steps + (i % 3), !!el.dataset.zh && c !== '.' && isNaN(c)))));
+}
+
+/* ---------- 三个方向各自的行为 ---------- */
+const V = {
+  a: {
+    enter(root) {
+      const tk = $('.tk', root);
+      // 像打印机一格一格吐出来
+      anim(tk, [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-14px)' }, { clipPath: 'inset(0 0 0% 0)', transform: 'translateY(0)' }], { duration: 900, easing: 'steps(14, end)' });
+      anim($('.slot', root), [{ transform: 'scaleY(1)' }, { transform: 'scaleY(1.6)' }, { transform: 'scaleY(1)' }], { duration: 900, easing: 'steps(14, end)' });
+    },
+    check(row) {
+      row.classList.add('done');
+      buzz(12);
+      anim(row, [{ transform: 'translateY(0)' }, { transform: 'translateY(3px)' }, { transform: 'translateY(0)' }], { duration: 140 });
+      const chad = document.createElement('span');
+      chad.className = 'chad';
+      row.appendChild(chad);
+      const dx = 14 + Math.random() * 18;
+      anim(chad, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${dx * 0.6}px,-10px) rotate(120deg)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,90px) rotate(420deg)`, opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.3,0,.8,.6)' }).then(() => chad.remove());
+      anim($('.tag', row), [{ transform: 'rotate(-6deg) scale(2)', opacity: 0 }, { transform: 'rotate(-6deg) scale(1)', opacity: 1 }], { duration: 160, delay: 60, easing: 'cubic-bezier(.2,1.6,.4,1)' });
+    },
+    async stamp(root) {
+      const top = $('.mini-top', root), tool = $('.tool', root), hint = $('.hint', root), go = $('.go', root), stub = $('.mini-stub', root);
+      go.disabled = true;
+      // 印章抬起、加速砸下
+      await anim(tool, [{ transform: 'translateY(-150px)', opacity: 1 }, { transform: 'translateY(-170px)', opacity: 1, offset: 0.35, easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: 'translateY(34px)', opacity: 1 }], { duration: 420, easing: 'ease-out' });
+      buzz([25, 30, 15]);
+      $('.slot-seal', root).innerHTML = sealSVG('seal', 150, 'ink');
+      // 砸下去那一下：印章压扁、整张票震一下、墨圈散开
+      anim(tool, [{ transform: 'translateY(34px) scaleY(1)' }, { transform: 'translateY(40px) scaleY(.86)' }, { transform: 'translateY(34px) scaleY(1)' }], { duration: 140 });
+      anim($('.stage', root), [{ transform: 'translate(0,0)' }, { transform: 'translate(0,7px)' }, { transform: 'translate(-3px,-3px)' }, { transform: 'translate(2px,2px)' }, { transform: 'translate(0,0)' }], { duration: 260 });
+      anim($('.ripple', root), [{ transform: 'scale(.7)', opacity: 0.7 }, { transform: 'scale(1.7)', opacity: 0 }], { duration: 520 });
+      anim(top, [{ background: '#D4DCEA' }, { background: '#E8EDF4' }], { duration: 500 });
+      await wait(260);
+      await anim(tool, [{ transform: 'translateY(34px)', opacity: 1 }, { transform: 'translateY(-170px)', opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.3,0,.2,1)' });
+      hint.textContent = '把下面这一联往下撕，寄给爸妈';
+      anim(stub, [{ transform: 'translateY(0)' }, { transform: 'translateY(5px)' }, { transform: 'translateY(0)' }], { duration: 500, iterations: 2 });
+      // 撕存根：跟手，过了阈值才撕开，没过就弹回去
+      let y0 = null, dy = 0;
+      const move = (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); const r = dy < 46 ? dy * 0.35 : 16 + (dy - 46); stub.style.transform = `translateY(${r}px) rotate(${Math.min(8, r / 14)}deg)`; if (dy >= 46 && !stub.dataset.torn) { stub.dataset.torn = '1'; buzz(10); stub.style.borderTopColor = 'transparent'; stub.style.clipPath = 'polygon(0 6px,4% 0,8% 6px,12% 0,16% 6px,20% 0,24% 6px,28% 0,32% 6px,36% 0,40% 6px,44% 0,48% 6px,52% 0,56% 6px,60% 0,64% 6px,68% 0,72% 6px,76% 0,80% 6px,84% 0,88% 6px,92% 0,96% 6px,100% 0,100% 100%,0 100%)'; } };
+      const up = async () => {
+        if (y0 === null) return; y0 = null;
+        if (stub.dataset.torn) {
+          stub.onpointerdown = null;
+          await anim(stub, [{ transform: stub.style.transform, opacity: 1 }, { transform: 'translateY(260px) rotate(14deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.4,0,1,.6)' });
+          hint.textContent = '已寄给爸妈 ✓';
+          anim(hint, [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.2,1.6,.4,1)' });
+        } else {
+          await anim(stub, [{ transform: stub.style.transform }, { transform: 'translateY(0) rotate(0)' }], { duration: 260, easing: 'cubic-bezier(.2,1.6,.4,1)' });
+          stub.style.transform = '';
+        }
+      };
+      stub.onpointerdown = (e) => { y0 = e.clientY; stub.setPointerCapture(e.pointerId); };
+      stub.onpointermove = move; stub.onpointerup = up; stub.onpointercancel = up;
+    }
+  },
+
+  b: {
+    enter(root) {
+      $$('.flaps', root).forEach(mkFlaps);
+      $$('.tk-stub .flaps', root).forEach((el, i) => wait(200 + i * 250).then(() => flipTo(el, el.dataset.flap, { steps: 6 })));
+      $$('.todo .flaps', root).forEach((el, i) => wait(500 + i * 120).then(() => flipTo(el, '待办', { steps: 2 })));
+    },
+    check(row, root) {
+      buzz(8);
+      flipTo($('.flaps', row), '完成', { steps: 3, stagger: 90 }).then(() => row.classList.add('done'));
+    },
+    async stamp(root) {
+      const go = $('.go', root), board = $('.board', root);
+      go.disabled = true;
+      await flipTo($('#l1', root), 'OPT 获批', { steps: 7, stagger: 110 });
+      buzz([20, 40, 20]);
+      board.classList.add('lit');
+      anim(board, [{ boxShadow: '0 0 0 0 rgba(124,224,163,.7)' }, { boxShadow: '0 0 0 14px rgba(124,224,163,0)' }], { duration: 600 });
+      $$('#l1 .flap', root).forEach((c, i) => anim(c, [{ color: '#FFD166' }, { color: '#FFFFFF' }, { color: '#7CE0A3' }], { duration: 420, delay: i * 40 }));
+      await wait(300);
+      await flipTo($('#l2', root), '已通知爸妈 ', { steps: 3, stagger: 70 });
+      $('.hint', root).textContent = '章会留在你的路线上';
+    }
+  },
+
+  c: {
+    enter(root) {
+      const tk = $('.tk', root), dash = $('.dash', root), head = $('.head', root), plane = $('.plane', root), num = $('.num', root);
+      anim(tk, [{ transform: 'rotate(-2.5deg) translateY(18px)', opacity: 0 }, { transform: 'rotate(0) translateY(0)', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,1.3,.4,1)' });
+      // 航线像用笔画出来，小飞机跟着飞过去
+      anim(dash, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 900, delay: 350, easing: 'ease-in-out' });
+      anim(head, [{ opacity: 0, transform: 'translateX(-6px)' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 200, delay: 1150 });
+      plane.style.offsetPath = "path('M2 8 Q 50 -14 96 8')";
+      anim(plane, [{ offsetDistance: '0%', opacity: 1 }, { offsetDistance: '100%', opacity: 1, offset: 0.9 }, { offsetDistance: '100%', opacity: 0 }], { duration: 1000, delay: 350, easing: 'ease-in-out' });
+      const t0 = performance.now() + 450;
+      const tick = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / 800)); num.textContent = Math.round(47 * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+      num.textContent = '0'; requestAnimationFrame(tick);
+    },
+    check(row) {
+      row.classList.add('done');
+      buzz(8);
+      const w = $('.t', row).offsetWidth + 8;
+      $('.box', row).insertAdjacentHTML('beforeend', '<svg viewBox="0 0 32 32" fill="none" stroke="#13294B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="M7 17c2 2 4 5 6 7 3-7 8-14 14-19"/></svg>');
+      $('.t', row).insertAdjacentHTML('beforeend', `<svg viewBox="0 0 ${w} 24" preserveAspectRatio="none" fill="none" stroke="#4D5C59" stroke-width="1.8" stroke-linecap="round"><path pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="M2 13 C ${w * 0.25} 9, ${w * 0.5} 16, ${w * 0.75} 11 S ${w - 6} 13, ${w - 2} 11"/></svg>`);
+      anim($('.box path', row), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 260, easing: 'cubic-bezier(.5,0,.3,1)' });
+      anim($('.t path', row), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 380, delay: 200, easing: 'cubic-bezier(.5,0,.2,1)' });
+      anim($('.box', row), [{ transform: 'rotate(0)' }, { transform: 'rotate(-8deg)' }, { transform: 'rotate(0)' }], { duration: 260 });
+    },
+    stamp(root) {
+      const pad = $('.pad', root), hint = $('.hint', root), prog = $('.prog', root);
+      hint.textContent = '按住这里，用力盖下去';
+      const NEED = 650; let t0 = 0, raf = 0, done = false;
+      const frame = (t) => { const p = Math.min(1, (t - t0) / NEED); prog.style.setProperty('--p', p); pad.style.transform = `scale(${1 - p * 0.07})`; if (p >= 1 && !pad.dataset.full) { pad.dataset.full = '1'; buzz(12); hint.textContent = '松手'; } raf = requestAnimationFrame(frame); };
+      const down = (e) => { if (done) return; pad.setPointerCapture(e.pointerId); delete pad.dataset.full; t0 = performance.now(); raf = requestAnimationFrame(frame); };
+      const up = async () => {
+        if (done || !t0) return; cancelAnimationFrame(raf); t0 = 0;
+        const from = pad.style.transform || 'scale(1)';
+        if (!pad.dataset.full) { prog.style.setProperty('--p', 0); hint.textContent = '再按久一点'; anim(pad, [{ transform: from }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.2,1.8,.4,1)' }); pad.style.transform = ''; return; }
+        done = true; buzz([30, 20, 10]);
+        prog.style.setProperty('--p', 0);
+        $('.ghost', root).remove();
+        const rot = (Math.random() * 10 - 5).toFixed(1);
+        pad.insertAdjacentHTML('beforeend', sealSVG('seal', 150, 'ink2'));
+        const seal = $('.seal', pad);
+        // 印泥先糊后清：模糊收拢，像墨渗进纸里
+        anim(seal, [{ transform: `rotate(${rot}deg) scale(1.12)`, filter: 'blur(5px)', opacity: 0.2 }, { transform: `rotate(${rot}deg) scale(1)`, filter: 'blur(0)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1)' });
+        anim(pad, [{ transform: from }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.2,1.6,.4,1)' }); pad.style.transform = '';
+        anim(pad, [{ boxShadow: 'inset 0 6px 14px rgba(19,41,75,.35)' }, { boxShadow: 'inset 0 0 0 rgba(19,41,75,0)' }], { duration: 600 });
+        for (let i = 0; i < 9; i++) {
+          const s = document.createElement('span'); s.className = 'speck'; pad.appendChild(s);
+          const a = Math.random() * Math.PI * 2, d = 84 + Math.random() * 34, sz = 0.5 + Math.random() * 0.9;
+          anim(s, [{ transform: 'translate(0,0) scale(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(${sz})`, opacity: 0.85 }], { duration: 300, easing: 'cubic-bezier(.1,.8,.3,1)' });
+        }
+        hint.textContent = '盖好了，章会留在你的路线上';
+      };
+      pad.onpointerdown = down; pad.onpointerup = up; pad.onpointercancel = up;
+    }
+  }
+};
+
+let cur = 'a';
+function show(v) {
+  cur = v;
+  $$('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  $('#about').textContent = ABOUT[v];
+  const root = $('#root');
+  root.innerHTML = base(v);
+  let n = 0;
+  $$('.todo', root).forEach((row) => row.onclick = () => { if (row.dataset.d) return; row.dataset.d = '1'; n++; $('.cnt', root).textContent = `完成 ${n} / 3`; V[v].check(row, root); });
+  const go = $('.go', root);
+  if (go) go.onclick = () => V[v].stamp(root);
+  V[v].enter(root);
+  if (v === 'c') V.c.stamp(root);
+  window.scrollTo(0, 0);
+}
+$$('.seg button').forEach((b) => b.onclick = () => show(b.dataset.v));
+$('#replay').onclick = () => show(cur);
+show(new URLSearchParams(location.search).get('v') || 'a');
+</script>
+</body>
+</html>

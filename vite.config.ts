@@ -27,7 +27,8 @@ export default defineConfig({
           { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'] }
+      // motion.html 是独立的动效对比页，不能被当成 app 的页面拦截
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'], navigateFallbackDenylist: [/motion\.html/] }
     })
   ]
 });
