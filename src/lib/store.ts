@@ -1,6 +1,6 @@
 // 用户自己的数据，目前只存在这台手机上（localStorage）。
 // 批次 2 加上登录和分享之后，这里会换成同步到服务器；界面不直接读 localStorage，只通过这个文件。
-import { useSyncExternalStore } from 'react';
+import { createContext, useContext, useSyncExternalStore } from 'react';
 
 export interface Profile {
   school: string;
@@ -18,7 +18,9 @@ export interface Profile {
   /** 分享设置：all 是完全同步；items 是一项一项选。关掉的内容在爸妈那边直接不出现，也没有任何提示 */
   share: { all: boolean; items: Record<string, boolean> };
   /** 盖过的章，按时间顺序 */
-  stamps: { station: number; key: string; date: string }[];
+  stamps: { station: number; key: string; date: string; told?: boolean }[];
+  /** 上一次把链接发给爸妈是哪天 */
+  lastShared?: string;
   /** 是否开声音 */
   sound: boolean;
   /** true 表示还在用示例数据，没有做过首次设置 */
@@ -96,4 +98,17 @@ export function useProfile(): Profile {
     },
     () => state
   );
+}
+
+/** 父母版的页面读哪一份资料。爸妈打开链接时，这里放的是链接里的内容；孩子自己预览时是空的，读孩子自己的资料 */
+export const ViewProfile = createContext<Profile | null>(null);
+
+export function useViewProfile(): Profile {
+  const own = useProfile();
+  return useContext(ViewProfile) ?? own;
+}
+
+/** 现在是孩子在预览，还是爸妈真的打开了链接 */
+export function useIsPreview(): boolean {
+  return useContext(ViewProfile) === null;
 }

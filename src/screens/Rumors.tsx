@@ -6,14 +6,15 @@ import { RUMORS, RUMORS_VERIFIED_ON, type Rumor } from '../content/rumors';
 import { fmtShortCN } from '../lib/dates';
 import { rise } from '../lib/motion';
 import { SFX } from '../lib/sound';
-import { useProfile } from '../lib/store';
+import { useIsPreview, useViewProfile } from '../lib/store';
 
 function shareText(r: Rumor): string {
   return `“${r.claim}”\n结论：${r.label}\n${r.fact}\n对孩子的影响：${r.impact}\n来源：${r.source}（核对于 ${fmtShortCN(RUMORS_VERIFIED_ON)}）`;
 }
 
 export function Rumors() {
-  const p = useProfile();
+  const p = useViewProfile();
+  const preview = useIsPreview();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
@@ -40,7 +41,7 @@ export function Rumors() {
 
   return (
     <div className="screen parent">
-      <Header title="最近流传的说法" sub="爸妈版预览 · 看到文章拿不准，先来对一对" />
+      <Header title="最近流传的说法" sub={(preview ? '爸妈版预览 · ' : '') + '看到文章拿不准，先来对一对'} />
       <div className="scroll" ref={root}>
         <label className="search rise">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5L21 21" /></svg>

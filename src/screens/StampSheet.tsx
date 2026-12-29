@@ -1,6 +1,6 @@
 // 盖章面板。一张票，章落在票上。
-// FAMILY_LIVE：邀请爸妈上线之前，不能假装"已经告诉爸妈"，所以盖完之后只提供预览。上线后改成 true，会启用"告诉爸妈"那一步（票送出去、画对勾）。
-import { useRef, useState } from 'react';
+// 盖完可以"告诉爸妈"：把这张票的链接交给手机的分享菜单（见 lib/snapshot.ts）。真的发出去了，票才会送走、画对勾。
+import { useEffect, useRef, useState } from 'react';
 import { useTilt } from '../components/Motion';
 import { Seal } from '../components/Seal';
 import { useSheet } from '../components/Sheet';
@@ -11,9 +11,8 @@ import { fmtYM, todayLocal } from '../lib/dates';
 import { REDUCED, landSeal, mix, spring, sweep, tween } from '../lib/motion';
 import { visibleStations } from '../lib/progress';
 import { SFX, haptic } from '../lib/sound';
+import { buildSnapshot, shareLink, shareUrl } from '../lib/snapshot';
 import { update, useProfile } from '../lib/store';
-
-const FAMILY_LIVE = false;
 
 export interface StampResult { key?: string; preview?: boolean }
 
@@ -29,13 +28,30 @@ export function StampSheet({ id }: { id: number }) {
   const taken = useRef(new Set(p.stamps.filter((x) => x.station === id).map((x) => x.key))).current;
   const free = options.filter((m) => !taken.has(m.key));
   const [sel, setSel] = useState(free[0]?.key ?? '');
-  const [phase, setPhase] = useState<'pick' | 'done' | 'sent'>('pick');
+  const [phase, setPhase] = useState<'pick' | 'done' | 'sent' | 'copied' | 'next'>('pick');
   const [busy, setBusy] = useState(false);
+  // 票已经送出去了：之后这一屏不再显示票，显示对勾
+  const [flown, setFlown] = useState(false);
   const m = options.find((x) => x.key === sel);
 
   const pass = useRef<HTMLDivElement>(null), pw = useRef<HTMLDivElement>(null), seal = useRef<SVGSVGElement>(null), ring = useRef<HTMLDivElement>(null);
   const msg = useRef<HTMLDivElement>(null), acts = useRef<HTMLDivElement>(null), big = useRef<HTMLSpanElement>(null), ok = useRef<HTMLDivElement>(null);
   const tilt = useTilt(pass, { max: 9, press: 0.985, lift: 0.25 });
+
+  // 界面换到新的一步之后，文字和按钮依次进场；票送出去之后画对勾
+  useEffect(() => {
+    if (phase === 'pick' || REDUCED) return;
+    if (msg.current) spring(msg.current, (q) => ({ opacity: Math.min(1, q * 1.6), transform: `translateY(${mix(10, 0, q)}px)`, filter: `blur(${Math.max(0, mix(3, 0, q * 1.5))}px)` }), { stiffness: 320, damping: 24 });
+    if (acts.current) [...acts.current.children].forEach((b, i) => spring(b, (q) => ({ transform: `translateY(${mix(10, 0, q)}px)`, opacity: Math.min(1, q * 1.5) }), { stiffness: 300, damping: 24, delay: i * 50 }));
+  }, [phase]);
+  useEffect(() => {
+    const el = ok.current;
+    if (!flown || !el) return;
+    if (REDUCED) { el.querySelectorAll<SVGElement>('circle,path').forEach((x) => { x.style.strokeDashoffset = '0'; }); return; }
+    tween(el.querySelector('circle')!, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' });
+    tween(el.querySelector('path')!, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 240, delay: 330, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    spring(el.querySelector('svg')!, (q) => ({ transform: `scale(${mix(0.8, 1, q)})` }), { stiffness: 300, damping: 15 });
+  }, [flown]);
 
   const pick = (key: string) => {
     if (key === sel || busy) return;
@@ -57,33 +73,28 @@ export function StampSheet({ id }: { id: number }) {
     if (msg.current && !REDUCED) await tween(msg.current, [{ opacity: 1, transform: 'translateY(0)', filter: 'blur(0)' }, { opacity: 0, transform: 'translateY(-8px)', filter: 'blur(3px)' }], { duration: 140, easing: 'ease-in', hold: false }).finished;
     setPhase('done');
     setBusy(false);
-    requestAnimationFrame(() => {
-      if (REDUCED) return;
-      if (msg.current) spring(msg.current, (q) => ({ opacity: Math.min(1, q * 1.6), transform: `translateY(${mix(10, 0, q)}px)`, filter: `blur(${Math.max(0, mix(3, 0, q * 1.5))}px)` }), { stiffness: 320, damping: 24 });
-      if (acts.current) [...acts.current.children].forEach((b, i) => spring(b, (q) => ({ transform: `translateY(${mix(10, 0, q)}px)`, opacity: Math.min(1, q * 1.5) }), { stiffness: 300, damping: 24, delay: i * 50 }));
-    });
   };
 
-  // 告诉爸妈：票先抬起来一点，再送出去，然后画出对勾。等邀请爸妈上线后启用。
+  // 告诉爸妈：先把链接交给分享菜单。真的发出去了，票才抬起来、送走，然后画出对勾。
   const tell = async () => {
-    if (!pw.current) return;
+    if (!m || !pw.current) return;
     setBusy(true);
+    const stamps = p.stamps.some((x) => x.station === id && x.key === m.key) ? p.stamps : [...p.stamps, { station: id, key: m.key, date: today }];
+    const url = shareUrl(buildSnapshot({ ...p, stamps }, today, { station: id, key: m.key }), 'c');
+    const r = await shareLink({ title: m.parent.title, text: `${m.label}，点开看看这是什么意思。`, url });
+    if (r === 'cancelled' || r === 'failed') { setBusy(false); return; }
+    update({ stamps: stamps.map((x) => (x.station === id && x.key === m.key ? { ...x, told: true } : x)), lastShared: today });
+    if (r === 'copied') { setPhase('copied'); setBusy(false); SFX.tick(); return; }
     if (!REDUCED) {
       await tween(pw.current, [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(8px) scale(1.035)' }], { duration: 170, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished;
       SFX.whoosh();
       await tween(pw.current, [{ transform: 'translateY(8px) scale(1.035) rotate(0deg)' }, { transform: 'translateY(-125vh) scale(.86) rotate(-5deg)' }], { duration: 420, easing: 'cubic-bezier(.5,0,.75,.2)' }).finished;
     }
+    setFlown(true);
     setPhase('sent');
     setBusy(false);
     SFX.chime();
     haptic();
-    requestAnimationFrame(() => {
-      const el = ok.current;
-      if (!el || REDUCED) return;
-      tween(el.querySelector('circle')!, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' });
-      tween(el.querySelector('path')!, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 240, delay: 330, easing: 'cubic-bezier(.3,.7,.2,1)' });
-      spring(el.querySelector('svg')!, (q) => ({ transform: `scale(${mix(0.8, 1, q)})` }), { stiffness: 300, damping: 15 });
-    });
   };
 
   const moveOn = () => {
@@ -91,19 +102,23 @@ export function StampSheet({ id }: { id: number }) {
     update({ current: next.id, doneWhen: { ...p.doneWhen, [id]: fmtYM(today).replace('.', '-') } });
     sheet.close();
   };
-  const preview = () => { if (m) sheet.setResult({ key: m.key, preview: true } satisfies StampResult); sheet.close(); };
+  const canMoveOn = !!(m?.completes && next);
+  // 告诉完爸妈，或者选了只留给自己之后：这一站走完了就问要不要进入下一站，否则收起
+  const afterTell = () => { if (canMoveOn) setPhase('next'); else sheet.close(); };
 
   const TEXT = {
     pick: ['这一步办成了吗', '盖了章，它会留在你的路线上'],
-    done: m?.completes && next ? ['这一站走完了', `可以进入下一站：${next.name}`] : ['盖好了', '按住这张票可以晃一晃看'],
-    sent: ['已经告诉爸妈', '他们会收到这张票，上面写着这意味着什么']
+    done: ['盖好了', '按住这张票可以晃一晃看'],
+    sent: ['已经发给爸妈', '他们点开链接，就能看到这张票和它的意思'],
+    copied: ['链接已复制', '去微信粘贴给爸妈，他们点开就能看到这张票'],
+    next: ['这一站走完了', `可以进入下一站：${next?.name ?? ''}`]
   }[phase];
 
   return (
     <>
       <span className="cap">{station.name} · 第 {pos + 1} 站</span>
       <div className="stage">
-        {phase !== 'sent' && (
+        {!flown && (
           <div className="pw lift" ref={pw}>
             <div className="ticket pass" ref={pass}>
               <div className="ticket-top">
@@ -120,7 +135,7 @@ export function StampSheet({ id }: { id: number }) {
             </div>
           </div>
         )}
-        {phase === 'sent' && (
+        {flown && (
           <div className="ok" ref={ok}>
             <svg width="76" height="76" viewBox="0 0 76 76" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><circle pathLength="1" cx="38" cy="38" r="33" transform="rotate(-90 38 38)" /><path pathLength="1" d="M24 39l10 10 19-21" /></svg>
           </div>
@@ -134,12 +149,9 @@ export function StampSheet({ id }: { id: number }) {
       </div>
       <div className="acts" ref={acts}>
         {phase === 'pick' && <><button className="primary pressable" disabled={!m || busy} onClick={stamp}>盖章</button><button className="text-btn pressable" style={{ visibility: busy ? 'hidden' : 'visible' }} onClick={() => sheet.close()}>先不盖</button></>}
-        {phase === 'done' && (m?.completes && next
-          ? <><button className="primary pressable" onClick={moveOn}>进入下一站</button><button className="text-btn pressable" onClick={() => sheet.close()}>先留在这一站</button></>
-          : FAMILY_LIVE
-            ? <><button className="primary pressable" disabled={busy} onClick={tell}>告诉爸妈</button><button className="text-btn pressable" onClick={() => sheet.close()}>只留给自己</button></>
-            : <><button className="primary pressable" onClick={() => sheet.close()}>完成</button><button className="text-btn pressable" onClick={preview}>看看爸妈会收到什么</button></>)}
-        {phase === 'sent' && <button className="primary pressable" onClick={() => sheet.close()}>完成</button>}
+        {phase === 'done' && <><button className="primary pressable" disabled={busy} onClick={tell}>告诉爸妈</button><button className="text-btn pressable" style={{ visibility: busy ? 'hidden' : 'visible' }} onClick={afterTell}>只留给自己</button></>}
+        {(phase === 'sent' || phase === 'copied') && <button className="primary pressable" onClick={afterTell}>{canMoveOn ? '下一步' : '完成'}</button>}
+        {phase === 'next' && <><button className="primary pressable" onClick={moveOn}>进入下一站</button><button className="text-btn pressable" onClick={() => sheet.close()}>先留在这一站</button></>}
       </div>
     </>
   );

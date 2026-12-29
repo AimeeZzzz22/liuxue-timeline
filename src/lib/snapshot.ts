@@ -1,0 +1,150 @@
+// 不用服务器的分享：把孩子选择分享的内容装进链接里，爸妈点开链接就能看到父母版。
+//
+// 要知道的限制（界面上也写明了）：
+// - 链接里的内容是发送那一刻的，之后有变化要再发一次。截止日的"还剩几天"是打开时现算的，所以一直是准的。
+// - 拿到链接的人都能看到里面的内容，也没法收回。所以只包含孩子在分享设置里打开的项目，而且提醒只发给爸妈。
+// - 内容放在网址的 # 后面，浏览器不会把这一段发给服务器。
+// 等有了服务器，这里换成真正的账号和同步；父母版的页面不用改。
+//
+// 从链接里读出来的东西是不可信的输入：decode 时逐项检查，不合格就整个丢掉。
+import { MILESTONES } from '../content/milestones';
+import { SCHOOLS } from '../content/schools';
+import { STATIONS } from '../content/stations';
+import { todoKey } from './progress';
+import { DEMO, isShared, type Profile } from './store';
+
+export interface Snapshot {
+  school: string;
+  stem: boolean;
+  current: number;
+  /** 发送的日期 */
+  at: string;
+  /** 项目结束日期：只有分享了"截止日期和待办进度"才带 */
+  end?: string;
+  /** 当前这一站已完成的待办序号：同上 */
+  done?: number[];
+  /** 孩子点过"告诉爸妈"的章 */
+  stamps: { station: number; key: string; date: string }[];
+  /** 这条链接要直接打开哪张好消息卡片 */
+  focus?: { station: number; key: string };
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isDate = (x: unknown): x is string => typeof x === 'string' && DATE.test(x) && !Number.isNaN(Date.parse(x));
+const isStation = (x: unknown): x is number => Number.isInteger(x) && STATIONS.some((s) => s.id === x);
+const hasMilestone = (station: number, key: unknown): key is string => typeof key === 'string' && (MILESTONES[station] ?? []).some((m) => m.key === key);
+
+export function buildSnapshot(p: Profile, today: string, focus?: { station: number; key: string }): Snapshot {
+  const snap: Snapshot = {
+    school: p.school, stem: p.stem, current: p.current, at: today,
+    stamps: p.stamps.filter((x) => x.told || (focus && x.station === focus.station && x.key === focus.key)).map(({ station, key, date }) => ({ station, key, date }))
+  };
+  if (isShared(p, 'deadlines')) {
+    snap.end = p.programEnd;
+    const s = STATIONS.find((x) => x.id === p.current);
+    snap.done = (s?.todos ?? []).map((_, i) => i).filter((i) => p.checked[todoKey(p.current, i)]);
+  }
+  if (focus) snap.focus = focus;
+  return snap;
+}
+
+const b64 = {
+  to(text: string): string {
+    const bytes = new TextEncoder().encode(text);
+    let bin = '';
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  },
+  from(text: string): string {
+    const bin = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  }
+};
+
+export function encodeSnapshot(s: Snapshot): string {
+  // 键名缩短，链接短一点
+  const o: Record<string, unknown> = { v: 1, s: s.school, t: s.stem ? 1 : 0, c: s.current, a: s.at, m: s.stamps.map((x) => [x.station, x.key, x.date]) };
+  if (s.end) o.e = s.end;
+  if (s.done) o.d = s.done;
+  if (s.focus) o.f = [s.focus.station, s.focus.key];
+  return b64.to(JSON.stringify(o));
+}
+
+export function decodeSnapshot(text: string): Snapshot | null {
+  try {
+    if (text.length > 4000) return null;
+    const o = JSON.parse(b64.from(text)) as Record<string, unknown>;
+    if (o.v !== 1 || !isStation(o.c) || !isDate(o.a)) return null;
+    const snap: Snapshot = {
+      school: typeof o.s === 'string' && o.s in SCHOOLS ? o.s : 'other',
+      stem: o.t === 1, current: o.c, at: o.a, stamps: []
+    };
+    if (o.e !== undefined) { if (!isDate(o.e)) return null; snap.end = o.e; }
+    if (o.d !== undefined) {
+      if (!Array.isArray(o.d) || o.d.length > 10 || !o.d.every((i) => Number.isInteger(i) && i >= 0 && i < 10)) return null;
+      snap.done = o.d as number[];
+    }
+    if (!Array.isArray(o.m) || o.m.length > 40) return null;
+    for (const row of o.m) {
+      if (!Array.isArray(row) || !isStation(row[0]) || !hasMilestone(row[0], row[1]) || !isDate(row[2])) return null;
+      snap.stamps.push({ station: row[0], key: row[1], date: row[2] });
+    }
+    if (o.f !== undefined) {
+      if (!Array.isArray(o.f) || !isStation(o.f[0]) || !hasMilestone(o.f[0], o.f[1])) return null;
+      const f = { station: o.f[0], key: o.f[1] as string };
+      if (!snap.stamps.some((x) => x.station === f.station && x.key === f.key)) return null;
+      snap.focus = f;
+    }
+    return snap;
+  } catch {
+    return null;
+  }
+}
+
+/** 父母版的页面读的是"一份资料"。这里把链接里的内容还原成同样的形状，没分享的项目就是关着的 */
+export function snapshotToProfile(s: Snapshot): Profile {
+  const checked: Record<string, boolean> = {};
+  (s.done ?? []).forEach((i) => { checked[todoKey(s.current, i)] = true; });
+  return {
+    ...DEMO,
+    school: s.school, stem: s.stem, current: s.current,
+    programEnd: s.end ?? '2000-01-01', i20Issued: undefined, doneWhen: {}, checked,
+    share: { all: false, items: { deadlines: !!s.end } },
+    stamps: s.stamps.map((x) => ({ ...x, told: true })), demo: false, sound: true
+  };
+}
+
+export type LinkKind = 'p' | 'c';
+
+export function shareUrl(s: Snapshot, kind: LinkKind, base: string = location.origin + location.pathname): string {
+  return `${base}#/${kind}/${encodeSnapshot(s)}`;
+}
+
+export function readLink(hash: string): { kind: LinkKind; snap: Snapshot } | null {
+  const m = /^#\/([pc])\/([A-Za-z0-9_-]+)$/.exec(hash);
+  if (!m) return null;
+  const snap = decodeSnapshot(m[2]);
+  if (!snap) return null;
+  if (m[1] === 'c' && !snap.focus) return null;
+  return { kind: m[1] as LinkKind, snap };
+}
+
+export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'failed';
+
+/** 把链接交给手机的分享菜单（可以直接选微信）；没有分享菜单的地方改成复制 */
+export async function shareLink(data: { title: string; text: string; url: string }): Promise<ShareOutcome> {
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share(data);
+      return 'shared';
+    } catch (err) {
+      if ((err as Error).name === 'AbortError') return 'cancelled';
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(`${data.text}\n${data.url}`);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
+}

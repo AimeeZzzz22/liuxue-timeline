@@ -474,3 +474,11 @@ input[type='date'] { min-height: 48px; padding: 0 12px; border-radius: 12px; bor
 @media (prefers-reduced-motion: reduce) {
   .fold-body, .fold-inner, .fold-chev { transition: none; }
 }
+
+/* ---------- 爸妈从链接打开时：没有顶栏，留出状态栏的位置 ---------- */
+.top-pad { flex: none; height: calc(8px + var(--safe-top)); }
+.reply { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.reply small { font-size: 12px; color: var(--primary); font-weight: 700; }
+.soft-card .small, .card.pad .small { line-height: 1.6; }
+.bad-link { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px; }
+.bad-link h1 { font-size: 22px; font-weight: 900; }

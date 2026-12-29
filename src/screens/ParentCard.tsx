@@ -3,17 +3,29 @@ import { useEffect, useRef } from 'react';
 import { useTilt } from '../components/Motion';
 import { Header } from '../components/Parts';
 import { landSeal, rise, sweep } from '../lib/motion';
-import { SFX, haptic } from '../lib/sound';
+import { SFX } from '../lib/sound';
 import { Seal } from '../components/Seal';
 import { milestone } from '../content/milestones';
 import { fmtShortCN } from '../lib/dates';
 import { visibleStations } from '../lib/progress';
-import { useProfile } from '../lib/store';
+import { useState } from 'react';
+import { useIsPreview, useViewProfile } from '../lib/store';
+import { useNav } from '../nav';
 
 const REPLIES = ['太好了，辛苦了！', '为你高兴，注意休息。', '周末视频庆祝一下？'];
 
-export function ParentCard({ station, k }: { station: number; k: string }) {
-  const p = useProfile();
+/** root：爸妈直接从链接打开这张卡片，它就是第一屏，没有返回 */
+export function ParentCard({ station, k, root: isRoot = false }: { station: number; k: string; root?: boolean }) {
+  const p = useViewProfile();
+  const preview = useIsPreview();
+  const nav = useNav();
+  const [copied, setCopied] = useState('');
+  const reply = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); } catch { /* 复制不了也给个反馈 */ }
+    setCopied(text);
+    SFX.tick();
+    setTimeout(() => setCopied(''), 2200);
+  };
   const m = milestone(station, k);
   const rec = p.stamps.find((x) => x.station === station && x.key === k);
   const list = visibleStations(p);
@@ -27,7 +39,6 @@ export function ParentCard({ station, k }: { station: number; k: string }) {
       if (!seal.current || !wrap.current) return;
       await landSeal(seal.current, wrap.current, null, tilt.current);
       SFX.thump();
-      haptic(2);
       if (ticket.current) sweep(ticket.current, 800);
     }, 520);
     return () => clearTimeout(t);
@@ -37,7 +48,7 @@ export function ParentCard({ station, k }: { station: number; k: string }) {
 
   return (
     <div className="screen parent">
-      <Header title="爸妈会收到的卡片" sub="预览" />
+      {isRoot ? <div className="top-pad" /> : <Header title={preview ? '爸妈会收到的卡片' : '孩子的好消息'} sub={preview ? '预览' : fmtShortCN(rec.date)} />}
       <div className="scroll" ref={root}>
         <div className="lift" ref={wrap}><div className="ticket" ref={ticket}>
           <div className="ticket-top good">
@@ -57,8 +68,9 @@ export function ParentCard({ station, k }: { station: number; k: string }) {
         </div></div>
 
         <span className="label rise">回一句</span>
-        {REPLIES.map((r) => <div key={r} className="card reply rise">{r}</div>)}
-        <p className="footnote">爸妈点一句就能回复你。回复功能和邀请爸妈一起上线。</p>
+        {REPLIES.map((r) => <button key={r} className="card reply rise pressable" onClick={() => reply(r)}>{r}<small>{copied === r ? '已复制，去微信发给孩子' : ''}</small></button>)}
+        <p className="footnote rise">{preview ? '爸妈点一句会复制下来，再去微信发给你。' : '点一句会复制下来，再去微信发给孩子。'}</p>
+        {isRoot && <button className="outline pressable rise" onClick={() => nav.push({ name: 'parent' })}>看看孩子的整条路线</button>}
       </div>
     </div>
   );

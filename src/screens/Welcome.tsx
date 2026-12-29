@@ -6,11 +6,13 @@ import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { rise, sweep } from '../lib/motion';
 import { visibleStations } from '../lib/progress';
-import { useProfile } from '../lib/store';
+import { isShared, useIsPreview, useViewProfile } from '../lib/store';
 import { useNav } from '../nav';
 
-export function Welcome() {
-  const p = useProfile();
+/** onStart：爸妈真的打开链接时，点"开始查看"之后做什么；预览时不传，接到父母版主屏 */
+export function Welcome({ onStart }: { onStart?: () => void }) {
+  const p = useViewProfile();
+  const preview = useIsPreview();
   const nav = useNav();
   const s = stationById(p.current);
   const list = visibleStations(p);
@@ -26,12 +28,12 @@ export function Welcome() {
 
   return (
     <div className="screen parent">
-      <Header title="爸妈第一次打开" sub="预览 · 他们点开邀请后看到的" />
+      {preview ? <Header title="爸妈第一次打开" sub="预览 · 他们点开链接后看到的" /> : <div className="top-pad" />}
       <div className="scroll" ref={root}>
         <div className="hello rise"><span className="muted">您好</span><h1>孩子邀请您<br />查看留学路线</h1></div>
         <div className="lift rise"><div className="ticket" ref={ticket}>
           <div className="ticket-top">
-            <span className="ticket-kicker">{schoolById(p.school).short} · {y} 年 {m} 月毕业</span>
+            <span className="ticket-kicker">{schoolById(p.school).short}{isShared(p, 'deadlines') ? ` · ${y} 年 ${m} 月毕业` : ''}</span>
             <b className="welcome-big">现在走到第 {pos + 1} 站，共 {list.length} 站</b>
           </div>
           <div className="ticket-stub col"><span>孩子现在在“{s.name}”这一站，也就是{s.parent.alias}。</span></div>
@@ -45,7 +47,7 @@ export function Welcome() {
         </div>
         <p className="footnote rise">您看到的内容由孩子决定。这里不会显示孩子的位置，也不会要求您转账或提供银行信息。</p>
       </div>
-      <div className="footer"><button className="primary pressable big-btn" onClick={() => nav.push({ name: 'parent' })}>开始查看</button></div>
+      <div className="footer"><button className="primary pressable big-btn" onClick={onStart ?? (() => nav.push({ name: 'parent' }))}>开始查看</button></div>
     </div>
   );
 }

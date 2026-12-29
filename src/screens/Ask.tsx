@@ -7,10 +7,11 @@ import { POLICY_LABEL, VERIFIED_ON, stationById } from '../content/stations';
 import { fmtShortCN } from '../lib/dates';
 import { rise } from '../lib/motion';
 import { SFX } from '../lib/sound';
-import { useProfile } from '../lib/store';
+import { useIsPreview, useViewProfile } from '../lib/store';
 
 export function Ask() {
-  const p = useProfile();
+  const p = useViewProfile();
+  const preview = useIsPreview();
   const s = stationById(p.current);
   const qs = QUESTIONS[s.id] ?? [];
   const [open, setOpen] = useState(0);
@@ -27,7 +28,7 @@ export function Ask() {
 
   return (
     <div className="screen parent">
-      <Header title="问一问" sub="爸妈版预览 · 先在这里查，不用急着问孩子" />
+      <Header title="问一问" sub={(preview ? '爸妈版预览 · ' : '') + '先在这里查，不用急着问孩子'} />
       <div className="scroll" ref={root}>
         <div className="now-strip rise"><b>孩子现在这一站：{s.name}</b><span className="chip chip-primary">办理中</span></div>
         <span className="label rise">这一站，家长常问的</span>

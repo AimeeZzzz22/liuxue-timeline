@@ -85,3 +85,49 @@ describe('提醒', () => {
     expect(calendarEvents({ ...DEMO, current: 6 })).toEqual([]);
   });
 });
+
+import { buildSnapshot, decodeSnapshot, encodeSnapshot, readLink, shareUrl, snapshotToProfile } from './snapshot';
+
+describe('分享链接', () => {
+  const kid = { ...DEMO, stamps: [{ station: 5, key: 'filed', date: '2026-12-20', told: true }, { station: 5, key: 'approved', date: '2026-12-29' }] };
+  it('装进去再读出来是一样的', () => {
+    const snap = buildSnapshot(kid, '2026-12-29');
+    expect(decodeSnapshot(encodeSnapshot(snap))).toEqual(snap);
+  });
+  it('只带点过"告诉爸妈"的章', () => {
+    expect(buildSnapshot(kid, '2026-12-29').stamps.map((x) => x.key)).toEqual(['filed']);
+    expect(buildSnapshot(kid, '2026-12-29', { station: 5, key: 'approved' }).stamps.map((x) => x.key)).toEqual(['filed', 'approved']);
+  });
+  it('没分享截止日期时，链接里没有日期和待办', () => {
+    const snap = buildSnapshot({ ...kid, share: { all: false, items: {} } }, '2026-12-29');
+    expect(snap.end).toBeUndefined();
+    expect(snap.done).toBeUndefined();
+    expect(JSON.stringify(snap)).not.toContain('2026-12-16');
+    const p = snapshotToProfile(snap);
+    expect(p.share.items.deadlines).toBe(false);
+    expect(p.checked).toEqual({});
+  });
+  it('分享了截止日期时，父母版能还原出日期和完成的待办', () => {
+    const p = snapshotToProfile(buildSnapshot(kid, '2026-12-29'));
+    expect(p.programEnd).toBe('2026-12-16');
+    expect(p.checked).toEqual({ '5-0': true });
+    expect(p.i20Issued).toBeUndefined();
+  });
+  it('链接能读回来', () => {
+    const url = shareUrl(buildSnapshot(kid, '2026-12-29', { station: 5, key: 'approved' }), 'c', 'https://example.com/app/');
+    const got = readLink(url.slice(url.indexOf('#')));
+    expect(got?.kind).toBe('c');
+    expect(got?.snap.focus).toEqual({ station: 5, key: 'approved' });
+  });
+  it('乱写的、被改过的链接一律不认', () => {
+    const enc = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, '');
+    expect(readLink('#/p/not-base64!!')).toBeNull();
+    expect(decodeSnapshot(enc({ v: 2, s: 'uiuc', c: 5, a: '2026-12-29', m: [] }))).toBeNull();
+    expect(decodeSnapshot(enc({ v: 1, s: 'uiuc', c: 99, a: '2026-12-29', m: [] }))).toBeNull();
+    expect(decodeSnapshot(enc({ v: 1, s: 'uiuc', c: 5, a: '<script>', m: [] }))).toBeNull();
+    expect(decodeSnapshot(enc({ v: 1, s: 'uiuc', c: 5, a: '2026-12-29', m: [[5, 'no-such-stamp', '2026-12-29']] }))).toBeNull();
+    expect(decodeSnapshot(enc({ v: 1, s: 'uiuc', c: 5, a: '2026-12-29', m: [], f: [5, 'approved'] }))).toBeNull();
+    expect(decodeSnapshot(enc({ v: 1, s: 'evil<img>', c: 5, a: '2026-12-29', m: [] }))?.school).toBe('other');
+    expect(readLink('#/c/' + enc({ v: 1, s: 'uiuc', c: 5, a: '2026-12-29', m: [] }))).toBeNull();
+  });
+});

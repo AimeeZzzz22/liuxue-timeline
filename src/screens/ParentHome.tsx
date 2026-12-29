@@ -10,12 +10,14 @@ import { stationById } from '../content/stations';
 import { fmtShortCN, todayLocal } from '../lib/dates';
 import { countdownFor, doneCount, stateOf, visibleStations } from '../lib/progress';
 import { milestone } from '../content/milestones';
-import { isShared, useProfile } from '../lib/store';
+import { isShared, useIsPreview, useViewProfile } from '../lib/store';
 import { useNav } from '../nav';
 import { Chevron } from '../components/Icons';
 
-export function ParentHome() {
-  const p = useProfile();
+/** sentAt：爸妈从链接打开时，孩子是哪天发的。pushed：这一屏是从好消息卡片点进来的，要有返回 */
+export function ParentHome({ sentAt, pushed = false }: { sentAt?: string; pushed?: boolean }) {
+  const p = useViewProfile();
+  const preview = useIsPreview();
   const today = todayLocal();
   const school = schoolById(p.school);
   const list = visibleStations(p);
@@ -36,7 +38,7 @@ export function ParentHome() {
 
   return (
     <div className="screen parent">
-      <Header title="爸妈看到的样子" sub="预览 · 按你现在的分享设置" />
+      {preview ? <Header title="爸妈看到的样子" sub="预览 · 按你现在的分享设置" /> : pushed ? <Header title="整条路线" sub="孩子发给您的" /> : <div className="top-pad" />}
       <div className="scroll" ref={root}>
         <header className="home-head rise">
           <div>
@@ -122,6 +124,7 @@ export function ParentHome() {
           </ol>
         </section>
 
+        {!preview && sentAt && <p className="footnote">这是孩子在 {fmtShortCN(sentAt)} 发给您的。之后有变化，孩子会再发一次新的链接。</p>}
         <p className="footnote">您看到的内容由孩子决定。这里不会显示孩子的位置，也不会要求您转账或提供银行信息。</p>
       </div>
     </div>
