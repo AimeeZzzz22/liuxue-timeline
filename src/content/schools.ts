@@ -14,6 +14,8 @@ export interface School {
   officeName: string;
   /** 每一站的学校要求和来源页面，按站点 id 索引 */
   notes: Record<number, { text: string; url: string }>;
+  /** 给父母看的学校说明，按站点 id 索引 */
+  parentNotes: Record<number, string>;
   verifiedOn: string;
 }
 
@@ -23,6 +25,10 @@ export const SCHOOLS: Record<string, School> = {
   uiuc: {
     id: 'uiuc', short: 'UIUC', covered: true, i20BusinessDays: 10, officeName: 'ISSS 官网', verifiedOn: VERIFIED_ON,
     theme: { primary: '#13294B', accent: '#FF5F05', soft: '#E8EDF4' },
+    parentNotes: {
+      4: '孩子的学校要求先连续读满秋、春两个学期，才能申请实习许可。',
+      5: '孩子的学校出新 I-20 最多需要 10 个工作日，所以要提前开始准备。'
+    },
     notes: {
       2: { text: '各类申请都在 iSTART 系统里提交，一般最多需要 10 个工作日。到校后在 iSTART 登记美国地址。', url: ISSS + 'student-forms/' },
       3: { text: '本科每学期至少 12 学分，只有一门网课（最多 3 学分）可以计入。旅行签字在 iSTART 申请，电子版会发到邮箱。', url: ISSS + 'f1j1-nonimmstatus/' },
@@ -35,7 +41,8 @@ export const SCHOOLS: Record<string, School> = {
   other: {
     id: 'other', short: '其他学校', covered: false, officeName: '学校国际学生办公室', verifiedOn: VERIFIED_ON,
     theme: { primary: '#0B5C4F', accent: '#FFD166', soft: '#E1EFEA' },
-    notes: {}
+    notes: {},
+    parentNotes: {}
   }
 };
 

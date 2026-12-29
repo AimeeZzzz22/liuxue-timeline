@@ -4,11 +4,13 @@ import { schoolById } from './content/schools';
 import { useProfile } from './lib/store';
 import { Navigator, type Route } from './nav';
 import { Detail } from './screens/Detail';
+import { Family } from './screens/Family';
 import { Home } from './screens/Home';
 import { RouteScreen } from './screens/RouteScreen';
 import { Me } from './screens/Me';
+import { ParentHome } from './screens/ParentHome';
 import { Setup } from './screens/Setup';
-import { Soon } from './screens/Soon';
+import { Share } from './screens/Share';
 
 type Tab = 'route' | 'family' | 'me';
 
@@ -24,7 +26,7 @@ function Root() {
     <>
       <div className="tab-body">
         {tab === 'route' && <Home />}
-        {tab === 'family' && <Soon title="家人" lines={['下一批会加上：邀请爸妈、决定他们能看到什么。', '爸妈不用下载 app，在微信里点开链接就能看。']} />}
+        {tab === 'family' && <Family />}
         {tab === 'me' && <Me />}
       </div>
       <nav className="tabs" aria-label="主导航">
@@ -42,6 +44,8 @@ function Root() {
 function render(r: Route) {
   if (r.name === 'route') return <RouteScreen />;
   if (r.name === 'setup') return <Setup />;
+  if (r.name === 'share') return <Share />;
+  if (r.name === 'parent') return <ParentHome />;
   return <Detail id={r.id} />;
 }
 

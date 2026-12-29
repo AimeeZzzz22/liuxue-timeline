@@ -15,6 +15,8 @@ export interface Profile {
   doneWhen: Record<number, string>;
   /** 待办是否勾选，键是 '站点id-序号' */
   checked: Record<string, boolean>;
+  /** 分享设置：all 是完全同步；items 是一项一项选。关掉的内容在爸妈那边直接不出现，也没有任何提示 */
+  share: { all: boolean; items: Record<string, boolean> };
   /** true 表示还在用示例数据，没有做过首次设置 */
   demo: boolean;
 }
@@ -28,6 +30,7 @@ export const DEMO: Profile = {
   i20Issued: '2026-12-21',
   doneWhen: { 1: '2023-07', 2: '2023-08', 4: '2026-06' },
   checked: { '5-0': true },
+  share: { all: false, items: { deadlines: true } },
   demo: true
 };
 
@@ -64,6 +67,15 @@ export function resetToDemo(): void {
     // 同上
   }
   listeners.forEach((l) => l());
+}
+
+/** 这一项现在是不是分享给爸妈 */
+export function isShared(p: Profile, key: string): boolean {
+  return p.share.all || !!p.share.items[key];
+}
+
+export function setShare(patch: Partial<Profile['share']>): void {
+  update({ share: { ...state.share, ...patch } });
 }
 
 export function toggleTodo(key: string): void {
