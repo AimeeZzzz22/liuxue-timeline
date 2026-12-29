@@ -61,41 +61,51 @@ const b64 = {
   }
 };
 
-export function encodeSnapshot(s: Snapshot): string {
-  // 键名缩短，链接短一点
+/** 传输用的样子：键名缩短。链接里和服务器上存的都是这个 */
+export function toWire(s: Snapshot): Record<string, unknown> {
   const o: Record<string, unknown> = { v: 1, s: s.school, t: s.stem ? 1 : 0, c: s.current, a: s.at, m: s.stamps.map((x) => [x.station, x.key, x.date]) };
   if (s.end) o.e = s.end;
   if (s.done) o.d = s.done;
   if (s.focus) o.f = [s.focus.station, s.focus.key];
-  return b64.to(JSON.stringify(o));
+  return o;
+}
+
+/** 检查读进来的内容（来自链接或服务器，都当作不可信），不合格返回 null */
+export function fromWire(input: unknown): Snapshot | null {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return null;
+  const o = input as Record<string, unknown>;
+  if (o.v !== 1 || !isStation(o.c) || !isDate(o.a)) return null;
+  const snap: Snapshot = {
+    school: typeof o.s === 'string' && o.s in SCHOOLS ? o.s : 'other',
+    stem: o.t === 1, current: o.c, at: o.a, stamps: []
+  };
+  if (o.e !== undefined) { if (!isDate(o.e)) return null; snap.end = o.e; }
+  if (o.d !== undefined) {
+    if (!Array.isArray(o.d) || o.d.length > 10 || !o.d.every((i) => Number.isInteger(i) && i >= 0 && i < 10)) return null;
+    snap.done = o.d as number[];
+  }
+  if (!Array.isArray(o.m) || o.m.length > 40) return null;
+  for (const row of o.m) {
+    if (!Array.isArray(row) || !isStation(row[0]) || !hasMilestone(row[0], row[1]) || !isDate(row[2])) return null;
+    snap.stamps.push({ station: row[0], key: row[1], date: row[2] });
+  }
+  if (o.f !== undefined) {
+    if (!Array.isArray(o.f) || !isStation(o.f[0]) || !hasMilestone(o.f[0], o.f[1])) return null;
+    const f = { station: o.f[0], key: o.f[1] as string };
+    if (!snap.stamps.some((x) => x.station === f.station && x.key === f.key)) return null;
+    snap.focus = f;
+  }
+  return snap;
+}
+
+export function encodeSnapshot(s: Snapshot): string {
+  return b64.to(JSON.stringify(toWire(s)));
 }
 
 export function decodeSnapshot(text: string): Snapshot | null {
   try {
     if (text.length > 4000) return null;
-    const o = JSON.parse(b64.from(text)) as Record<string, unknown>;
-    if (o.v !== 1 || !isStation(o.c) || !isDate(o.a)) return null;
-    const snap: Snapshot = {
-      school: typeof o.s === 'string' && o.s in SCHOOLS ? o.s : 'other',
-      stem: o.t === 1, current: o.c, at: o.a, stamps: []
-    };
-    if (o.e !== undefined) { if (!isDate(o.e)) return null; snap.end = o.e; }
-    if (o.d !== undefined) {
-      if (!Array.isArray(o.d) || o.d.length > 10 || !o.d.every((i) => Number.isInteger(i) && i >= 0 && i < 10)) return null;
-      snap.done = o.d as number[];
-    }
-    if (!Array.isArray(o.m) || o.m.length > 40) return null;
-    for (const row of o.m) {
-      if (!Array.isArray(row) || !isStation(row[0]) || !hasMilestone(row[0], row[1]) || !isDate(row[2])) return null;
-      snap.stamps.push({ station: row[0], key: row[1], date: row[2] });
-    }
-    if (o.f !== undefined) {
-      if (!Array.isArray(o.f) || !isStation(o.f[0]) || !hasMilestone(o.f[0], o.f[1])) return null;
-      const f = { station: o.f[0], key: o.f[1] as string };
-      if (!snap.stamps.some((x) => x.station === f.station && x.key === f.key)) return null;
-      snap.focus = f;
-    }
-    return snap;
+    return fromWire(JSON.parse(b64.from(text)));
   } catch {
     return null;
   }
@@ -116,17 +126,42 @@ export function snapshotToProfile(s: Snapshot): Profile {
 
 export type LinkKind = 'p' | 'c';
 
+/** 离线链接：内容直接装在链接里（没有服务器时的办法，也是连不上服务器时的备用） */
 export function shareUrl(s: Snapshot, kind: LinkKind, base: string = location.origin + location.pathname): string {
   return `${base}#/${kind}/${encodeSnapshot(s)}`;
 }
 
-export function readLink(hash: string): { kind: LinkKind; snap: Snapshot } | null {
+/** 同步链接：链接里只有一串随机字符，内容在服务器上，所以能自动更新，也能让它失效 */
+export function syncUrl(token: string, focus?: { station: number; key: string }, base: string = location.origin + location.pathname): string {
+  return `${base}#/s/${token}${focus ? `/c/${focus.station}.${focus.key}` : ''}`;
+}
+
+export type Link =
+  | { type: 'offline'; kind: LinkKind; snap: Snapshot }
+  | { type: 'sync'; token: string; focus?: { station: number; key: string } };
+
+export function readLink(hash: string): Link | null {
+  const s = /^#\/s\/([A-Za-z0-9_-]{24,128})(?:\/c\/(\d)\.([a-z0-9-]{1,24}))?$/.exec(hash);
+  if (s) {
+    if (s[2] === undefined) return { type: 'sync', token: s[1] };
+    const station = Number(s[2]);
+    return isStation(station) && hasMilestone(station, s[3]) ? { type: 'sync', token: s[1], focus: { station, key: s[3] } } : null;
+  }
   const m = /^#\/([pc])\/([A-Za-z0-9_-]+)$/.exec(hash);
   if (!m) return null;
   const snap = decodeSnapshot(m[2]);
   if (!snap) return null;
   if (m[1] === 'c' && !snap.focus) return null;
-  return { kind: m[1] as LinkKind, snap };
+  return { type: 'offline', kind: m[1] as LinkKind, snap };
+}
+
+/** 一串猜不到的随机字符 */
+export function randomId(bytes: number): string {
+  const a = new Uint8Array(bytes);
+  crypto.getRandomValues(a);
+  let bin = '';
+  a.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'failed';

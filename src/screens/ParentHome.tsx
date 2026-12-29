@@ -15,7 +15,7 @@ import { useNav } from '../nav';
 import { Chevron } from '../components/Icons';
 
 /** sentAt：爸妈从链接打开时，孩子是哪天发的。pushed：这一屏是从好消息卡片点进来的，要有返回 */
-export function ParentHome({ sentAt, pushed = false }: { sentAt?: string; pushed?: boolean }) {
+export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: string; pushed?: boolean; live?: boolean }) {
   const p = useViewProfile();
   const preview = useIsPreview();
   const today = todayLocal();
@@ -124,7 +124,7 @@ export function ParentHome({ sentAt, pushed = false }: { sentAt?: string; pushed
           </ol>
         </section>
 
-        {!preview && sentAt && <p className="footnote">这是孩子在 {fmtShortCN(sentAt)} 发给您的。之后有变化，孩子会再发一次新的链接。</p>}
+        {!preview && sentAt && <p className="footnote">{live ? `内容会自动更新，最近一次更新是 ${fmtShortCN(sentAt)}。` : `这是孩子在 ${fmtShortCN(sentAt)} 发给您的。之后有变化，孩子会再发一次新的链接。`}</p>}
         <p className="footnote">您看到的内容由孩子决定。这里不会显示孩子的位置，也不会要求您转账或提供银行信息。</p>
       </div>
     </div>

@@ -11,7 +11,9 @@ import { fmtYM, todayLocal } from '../lib/dates';
 import { REDUCED, landSeal, mix, spring, sweep, tween } from '../lib/motion';
 import { visibleStations } from '../lib/progress';
 import { SFX, haptic } from '../lib/sound';
-import { buildSnapshot, shareLink, shareUrl } from '../lib/snapshot';
+import { ensureShare } from '../lib/sharing';
+import { buildSnapshot, shareLink, shareUrl, syncUrl } from '../lib/snapshot';
+import { syncEnabled } from '../lib/sync';
 import { update, useProfile } from '../lib/store';
 
 export interface StampResult { key?: string; preview?: boolean }
@@ -32,6 +34,7 @@ export function StampSheet({ id }: { id: number }) {
   const [busy, setBusy] = useState(false);
   // 票已经送出去了：之后这一屏不再显示票，显示对勾
   const [flown, setFlown] = useState(false);
+  const [offline, setOffline] = useState(false);
   const m = options.find((x) => x.key === sel);
 
   const pass = useRef<HTMLDivElement>(null), pw = useRef<HTMLDivElement>(null), seal = useRef<SVGSVGElement>(null), ring = useRef<HTMLDivElement>(null);
@@ -79,11 +82,22 @@ export function StampSheet({ id }: { id: number }) {
   const tell = async () => {
     if (!m || !pw.current) return;
     setBusy(true);
-    const stamps = p.stamps.some((x) => x.station === id && x.key === m.key) ? p.stamps : [...p.stamps, { station: id, key: m.key, date: today }];
-    const url = shareUrl(buildSnapshot({ ...p, stamps }, today, { station: id, key: m.key }), 'c');
+    const stamps = (p.stamps.some((x) => x.station === id && x.key === m.key) ? p.stamps : [...p.stamps, { station: id, key: m.key, date: today }]).map((x) => (x.station === id && x.key === m.key ? { ...x, told: true } : x));
+    const told = { ...p, stamps };
+    const focus = { station: id, key: m.key };
+    let url: string;
+    if (syncEnabled) {
+      // 先把"这个章也给爸妈看"存到服务器，再发链接；没连上就不发，免得发出去一个打不开的链接
+      const s = await ensureShare(told, today);
+      if (!s.ok) { setBusy(false); setOffline(true); return; }
+      url = syncUrl(s.token, focus);
+    } else {
+      url = shareUrl(buildSnapshot(told, today, focus), 'c');
+    }
+    setOffline(false);
     const r = await shareLink({ title: m.parent.title, text: `${m.label}，点开看看这是什么意思。`, url });
     if (r === 'cancelled' || r === 'failed') { setBusy(false); return; }
-    update({ stamps: stamps.map((x) => (x.station === id && x.key === m.key ? { ...x, told: true } : x)), lastShared: today });
+    update({ stamps, lastShared: today });
     if (r === 'copied') { setPhase('copied'); setBusy(false); SFX.tick(); return; }
     if (!REDUCED) {
       await tween(pw.current, [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(8px) scale(1.035)' }], { duration: 170, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished;
@@ -108,7 +122,7 @@ export function StampSheet({ id }: { id: number }) {
 
   const TEXT = {
     pick: ['这一步办成了吗', '盖了章，它会留在你的路线上'],
-    done: ['盖好了', '按住这张票可以晃一晃看'],
+    done: offline ? ['没连上服务器', '章已经盖好了。告诉爸妈这一步可以稍后再试'] : ['盖好了', '按住这张票可以晃一晃看'],
     sent: ['已经发给爸妈', '他们点开链接，就能看到这张票和它的意思'],
     copied: ['链接已复制', '去微信粘贴给爸妈，他们点开就能看到这张票'],
     next: ['这一站走完了', `可以进入下一站：${next?.name ?? ''}`]

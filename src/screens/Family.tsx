@@ -2,7 +2,9 @@ import { Chevron } from '../components/Icons';
 import { ALWAYS_SHARED, SHARE_ITEMS } from '../content/sharing';
 import { useState } from 'react';
 import { fmtShortCN, todayLocal } from '../lib/dates';
-import { buildSnapshot, shareLink, shareUrl } from '../lib/snapshot';
+import { ensureShare, stopShare } from '../lib/sharing';
+import { buildSnapshot, shareLink, shareUrl, syncUrl, type ShareOutcome } from '../lib/snapshot';
+import { syncEnabled } from '../lib/sync';
 import { SFX } from '../lib/sound';
 import { isShared, update, useProfile } from '../lib/store';
 import { useNav } from '../nav';
@@ -11,14 +13,41 @@ export function Family() {
   const p = useProfile();
   const nav = useNav();
   const [note, setNote] = useState('');
-  const send = async () => {
-    const today = todayLocal();
-    const r = await shareLink({ title: '我的留学路线', text: '这是我的留学路线，点开就能看到我现在走到哪一步。', url: shareUrl(buildSnapshot(p, today), 'p') });
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const sharing = syncEnabled && !!p.sync?.token;
+
+  const finish = (r: ShareOutcome, today: string) => {
     if (r === 'cancelled') return;
     if (r === 'failed') { setNote('没能调起分享，也没能复制。换个浏览器再试一次。'); return; }
     update({ lastShared: today });
     SFX.chime();
     setNote(r === 'shared' ? '发出去了。' : '链接已复制，去微信粘贴给爸妈。');
+  };
+  const TEXT = { title: '我的留学路线', text: '这是我的留学路线，点开就能看到我现在走到哪一步。' };
+
+  // 离线链接：内容直接装在链接里。没有服务器时用它；有服务器时作为连不上的备用
+  const sendOffline = async () => {
+    const today = todayLocal();
+    finish(await shareLink({ ...TEXT, url: shareUrl(buildSnapshot(p, today), 'p') }), today);
+  };
+  // 同步链接：先把内容存到服务器，再把链接交给分享菜单
+  const send = async () => {
+    if (!syncEnabled) return sendOffline();
+    const today = todayLocal();
+    setBusy(true);
+    setNote('');
+    const r = await ensureShare(p, today);
+    setBusy(false);
+    if (!r.ok) { setNote('没连上服务器，链接还没发。可以再试一次，或者用下面的离线链接。'); return; }
+    finish(await shareLink({ ...TEXT, url: syncUrl(r.token) }), today);
+  };
+  const stop = async () => {
+    setBusy(true);
+    const r = await stopShare(p);
+    setBusy(false);
+    setConfirming(false);
+    setNote(r === 'ok' ? '链接已经失效，爸妈再点开会看到“已失效”。之后想分享，重新发一个就行。' : '没连上服务器，链接还没有失效。请再试一次。');
   };
   const visible = [ALWAYS_SHARED, ...SHARE_ITEMS.filter((x) => x.ready && isShared(p, x.key)).map((x) => x.label)];
 
@@ -47,16 +76,42 @@ export function Family() {
         <div className="soft-card">
           <span className="soft-title">发给爸妈</span>
           <span>把一个链接发到爸妈的微信，他们点开就能看，不用下载 app，也不用注册。</span>
-          <button className="primary pressable" onClick={send}>把链接发给爸妈</button>
+          <button className="primary pressable" disabled={busy} onClick={send}>{busy ? '稍等…' : sharing ? '再发一次链接' : '把链接发给爸妈'}</button>
           {note && <span className="small" role="status">{note}</span>}
-          {!note && p.lastShared && <span className="small muted">上次发送：{fmtShortCN(p.lastShared)}</span>}
+          {!note && sharing && <span className="small muted">{p.sync?.failed ? '最近一次改动还没同步上，连上网后会自动重试。' : `正在分享 · 内容会自动更新${p.sync?.pushedAt ? ` · 上次同步 ${fmtShortCN(p.sync.pushedAt)}` : ''}`}</span>}
+          {!note && !sharing && p.lastShared && <span className="small muted">上次发送：{fmtShortCN(p.lastShared)}</span>}
         </div>
+
+        {sharing && (
+          <div className="card pad">
+            <span className="card-title">不想分享了</span>
+            {confirming ? (
+              <>
+                <span className="small">失效之后，爸妈手里的链接就打不开了，服务器上的内容也会清掉。</span>
+                <div className="two-btn"><button className="outline pressable danger-btn" disabled={busy} onClick={stop}>确定失效</button><button className="outline pressable" disabled={busy} onClick={() => setConfirming(false)}>先不</button></div>
+              </>
+            ) : (
+              <button className="text-btn left pressable" onClick={() => setConfirming(true)}>让这个链接失效</button>
+            )}
+          </div>
+        )}
 
         <div className="card pad">
           <span className="card-title">发之前要知道</span>
-          <span className="small">链接里装的是你现在选择分享的内容。之后有变化，要再发一次。</span>
-          <span className="small">拿到链接的人都能看到，发出去也收不回来，所以只发给爸妈。</span>
-          <span className="small">这是没有账号时的办法。以后有了登录，会换成自动同步，也可以随时收回。</span>
+          {syncEnabled ? (
+            <>
+              <span className="small">爸妈看到的只有你在分享设置里打开的内容。你改了设置或有了新进展，他们再打开时就是新的，不用重发。</span>
+              <span className="small">拿到链接的人都能打开，所以只发给爸妈。你可以随时让链接失效。</span>
+              <span className="small">服务器上只存爸妈能看到的那一份，不存你的名字、邮箱和手机号。</span>
+              <button className="text-btn left pressable" onClick={sendOffline}>连不上服务器时：发一个离线链接</button>
+            </>
+          ) : (
+            <>
+              <span className="small">链接里装的是你现在选择分享的内容。之后有变化，要再发一次。</span>
+              <span className="small">拿到链接的人都能看到，发出去也收不回来，所以只发给爸妈。</span>
+              <span className="small">这是没有账号时的办法。以后有了登录，会换成自动同步，也可以随时收回。</span>
+            </>
+          )}
         </div>
       </div>
     </div>

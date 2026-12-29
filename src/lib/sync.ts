@@ -1,0 +1,69 @@
+// 和服务器之间的三个动作：存、取、让链接失效。只用最普通的网络请求，不依赖任何库。
+// 服务器上只有"爸妈可以看到的那一份"；孩子没分享的内容不会发出去。
+import { SUPABASE_KEY, SUPABASE_URL } from '../config';
+import { todayLocal } from './dates';
+import { fromWire, toWire, type Snapshot } from './snapshot';
+
+/** 服务器给的时间换成看的人当地的日期 */
+function localDate(x: unknown): string | null {
+  if (typeof x !== 'string') return null;
+  const d = new Date(x);
+  return Number.isNaN(d.getTime()) ? null : todayLocal(d);
+}
+
+export const syncEnabled = !!(SUPABASE_URL && SUPABASE_KEY);
+
+async function rpc(fn: string, body: unknown, timeoutMs = 9000): Promise<unknown> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify(body),
+      signal: ctl.signal
+    });
+    if (!res.ok) throw new Error('http ' + res.status);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export type PutResult = 'ok' | 'revoked' | 'forbidden' | 'bad_request' | 'offline';
+
+export async function putShare(owner: string, token: string, snap: Snapshot): Promise<PutResult> {
+  try {
+    const r = await rpc('share_put', { p_owner: owner, p_token: token, p_snapshot: toWire(snap) });
+    return r === 'ok' || r === 'revoked' || r === 'forbidden' || r === 'bad_request' ? r : 'offline';
+  } catch {
+    return 'offline';
+  }
+}
+
+export type GetResult =
+  | { status: 'ok'; snap: Snapshot; updatedAt: string }
+  | { status: 'revoked' | 'not_found' | 'offline' };
+
+export async function getShare(token: string): Promise<GetResult> {
+  try {
+    const r = (await rpc('share_get', { p_token: token })) as { status?: string; snapshot?: unknown; updated_at?: unknown } | null;
+    if (r?.status === 'revoked') return { status: 'revoked' };
+    if (r?.status !== 'ok') return { status: 'not_found' };
+    const snap = fromWire(r.snapshot);
+    // 服务器上的内容对不上格式，当作链接坏了，不显示
+    if (!snap) return { status: 'not_found' };
+    return { status: 'ok', snap, updatedAt: localDate(r.updated_at) ?? snap.at };
+  } catch {
+    return { status: 'offline' };
+  }
+}
+
+export async function revokeShare(owner: string, token: string): Promise<'ok' | 'forbidden' | 'not_found' | 'offline'> {
+  try {
+    const r = await rpc('share_revoke', { p_owner: owner, p_token: token });
+    return r === 'ok' || r === 'forbidden' || r === 'not_found' ? r : 'offline';
+  } catch {
+    return 'offline';
+  }
+}

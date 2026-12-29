@@ -86,7 +86,7 @@ describe('提醒', () => {
   });
 });
 
-import { buildSnapshot, decodeSnapshot, encodeSnapshot, readLink, shareUrl, snapshotToProfile } from './snapshot';
+import { buildSnapshot, decodeSnapshot, encodeSnapshot, fromWire, randomId, readLink, shareUrl, snapshotToProfile, syncUrl, toWire } from './snapshot';
 
 describe('分享链接', () => {
   const kid = { ...DEMO, stamps: [{ station: 5, key: 'filed', date: '2026-12-20', told: true }, { station: 5, key: 'approved', date: '2026-12-29' }] };
@@ -116,8 +116,8 @@ describe('分享链接', () => {
   it('链接能读回来', () => {
     const url = shareUrl(buildSnapshot(kid, '2026-12-29', { station: 5, key: 'approved' }), 'c', 'https://example.com/app/');
     const got = readLink(url.slice(url.indexOf('#')));
-    expect(got?.kind).toBe('c');
-    expect(got?.snap.focus).toEqual({ station: 5, key: 'approved' });
+    expect(got?.type === 'offline' && got.kind).toBe('c');
+    expect(got?.type === 'offline' && got.snap.focus).toEqual({ station: 5, key: 'approved' });
   });
   it('乱写的、被改过的链接一律不认', () => {
     const enc = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, '');
@@ -129,5 +129,33 @@ describe('分享链接', () => {
     expect(decodeSnapshot(enc({ v: 1, s: 'uiuc', c: 5, a: '2026-12-29', m: [], f: [5, 'approved'] }))).toBeNull();
     expect(decodeSnapshot(enc({ v: 1, s: 'evil<img>', c: 5, a: '2026-12-29', m: [] }))?.school).toBe('other');
     expect(readLink('#/c/' + enc({ v: 1, s: 'uiuc', c: 5, a: '2026-12-29', m: [] }))).toBeNull();
+  });
+});
+
+describe('同步链接', () => {
+  it('链接里只有随机字符，没有内容', () => {
+    const token = randomId(24);
+    expect(token).toMatch(/^[A-Za-z0-9_-]{32}$/);
+    const url = syncUrl(token, undefined, 'https://example.com/app/');
+    expect(url).toBe(`https://example.com/app/#/s/${token}`);
+    expect(readLink(url.slice(url.indexOf('#')))).toEqual({ type: 'sync', token });
+  });
+  it('可以指定直接打开哪张好消息卡片', () => {
+    const token = randomId(24);
+    const url = syncUrl(token, { station: 5, key: 'approved' }, 'https://example.com/');
+    expect(readLink(url.slice(url.indexOf('#')))).toEqual({ type: 'sync', token, focus: { station: 5, key: 'approved' } });
+    expect(readLink(`#/s/${token}/c/5.no-such`)).toBeNull();
+    expect(readLink('#/s/short')).toBeNull();
+  });
+  it('每次生成的都不一样', () => {
+    expect(new Set(Array.from({ length: 50 }, () => randomId(24))).size).toBe(50);
+  });
+  it('服务器传回来的内容也要过同样的检查', () => {
+    const kid = { ...DEMO, stamps: [{ station: 5, key: 'filed', date: '2026-12-20', told: true }] };
+    const snap = buildSnapshot(kid, '2026-12-29');
+    expect(fromWire(toWire(snap))).toEqual(snap);
+    expect(fromWire(null)).toBeNull();
+    expect(fromWire([1, 2])).toBeNull();
+    expect(fromWire({ ...toWire(snap), c: 42 })).toBeNull();
   });
 });

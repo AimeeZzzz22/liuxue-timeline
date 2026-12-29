@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Flag, People, Person } from './components/Icons';
 import { SheetHost } from './components/Sheet';
 import { schoolById } from './content/schools';
+import { todayLocal } from './lib/dates';
+import { pushIfChanged } from './lib/sharing';
 import { readLink, snapshotToProfile, type LinkKind, type Snapshot } from './lib/snapshot';
+import { getShare, syncEnabled, type GetResult } from './lib/sync';
 import { setSoundOn } from './lib/sound';
 import { ViewProfile, useProfile } from './lib/store';
 import { Navigator, type Route } from './nav';
@@ -77,6 +80,14 @@ function KidApp() {
   const p = useProfile();
   useTheme(p.school);
   useEffect(() => setSoundOn(p.sound), [p.sound]);
+  // 自动同步：有分享在进行时，内容一变就推到服务器（稍等一下再推，免得连点几下推好几次）；断网恢复后补推
+  useEffect(() => {
+    if (!syncEnabled || !p.sync?.token) return;
+    const t = setTimeout(() => void pushIfChanged(p, todayLocal()), 1200);
+    const onOnline = () => void pushIfChanged(p, todayLocal());
+    window.addEventListener('online', onOnline);
+    return () => { clearTimeout(t); window.removeEventListener('online', onOnline); };
+  }, [p]);
   return (
     <SheetHost>
       <Navigator root={<Root />} render={render} />
@@ -87,7 +98,7 @@ function KidApp() {
 const SEEN_KEY = 'liuxue-timeline/parent-welcomed';
 
 /** 爸妈从链接打开时看到的。没有底部导航，也不读写孩子那边的数据 */
-function ParentApp({ kind, snap }: { kind: LinkKind; snap: Snapshot }) {
+function ParentApp({ kind, snap, live = false, updatedAt }: { kind: LinkKind; snap: Snapshot; live?: boolean; updatedAt?: string }) {
   const profile = useMemo(() => snapshotToProfile(snap), [snap]);
   useTheme(profile.school);
   // 欢迎页只在第一次出现；之后再点开新的链接，直接看内容
@@ -95,9 +106,9 @@ function ParentApp({ kind, snap }: { kind: LinkKind; snap: Snapshot }) {
   const start = () => { try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* 记不住也不要紧 */ } setWelcomed(true); };
   const root = kind === 'c' && snap.focus
     ? <ParentCard station={snap.focus.station} k={snap.focus.key} root />
-    : welcomed ? <ParentHome sentAt={snap.at} /> : <Welcome onStart={start} />;
+    : welcomed ? <ParentHome sentAt={updatedAt ?? snap.at} live={live} /> : <Welcome onStart={start} />;
   const renderParent = (r: Route) => {
-    if (r.name === 'parent') return <ParentHome sentAt={snap.at} pushed />;
+    if (r.name === 'parent') return <ParentHome sentAt={updatedAt ?? snap.at} live={live} pushed />;
     if (r.name === 'card') return <ParentCard station={r.station} k={r.key} />;
     if (r.name === 'ask') return <Ask />;
     if (r.name === 'rumors') return <Rumors />;
@@ -112,23 +123,54 @@ function ParentApp({ kind, snap }: { kind: LinkKind; snap: Snapshot }) {
   );
 }
 
-function BadLink() {
+function Notice({ title, text, action }: { title: string; text: string; action?: { label: string; run: () => void } }) {
   return (
-    <div className="bad-link">
-      <h1>这个链接打不开</h1>
-      <span>链接可能不完整，或者在转发时被截断了。请让孩子重新发一次。</span>
+    <div className="stack">
+      <div className="bad-link">
+        <h1>{title}</h1>
+        <span>{text}</span>
+        {action && <button className="primary pressable" onClick={action.run}>{action.label}</button>}
+      </div>
     </div>
   );
+}
+
+/** 爸妈打开的是同步链接：内容从服务器取，所以是最新的；孩子让链接失效后，这里什么都不显示 */
+function SyncedParent({ token, focus }: { token: string; focus?: { station: number; key: string } }) {
+  const [res, setRes] = useState<GetResult | null>(null);
+  const load = useMemo(() => () => { void getShare(token).then(setRes); }, [token]);
+  useEffect(() => {
+    load();
+    // 从微信切回来时再取一次，保证看到的是新的
+    const onShow = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, [load]);
+
+  if (!syncEnabled) return <Notice title="这个链接打不开" text="请让孩子重新发一次。" />;
+  if (!res) return <Notice title="正在打开…" text="" />;
+  if (res.status !== 'ok') {
+    if (res.status === 'revoked') return <Notice title="这个链接已经失效" text="孩子停止了这次分享。需要的话，请孩子重新发一个。" />;
+    if (res.status === 'offline') return <Notice title="暂时连不上" text="可能是网络不好。可以再试一次；一直不行的话，请孩子发一个离线版的链接。" action={{ label: '再试一次', run: () => { setRes(null); load(); } }} />;
+    return <Notice title="这个链接打不开" text="链接可能不完整，或者在转发时被截断了。请让孩子重新发一次。" />;
+  }
+  // 链接指定了某张好消息卡片，但孩子后来没有分享它：就打开主屏
+  const hasFocus = focus && res.snap.stamps.some((x) => x.station === focus.station && x.key === focus.key);
+  const snap: Snapshot = hasFocus ? { ...res.snap, focus } : res.snap;
+  return <ParentApp kind={hasFocus ? 'c' : 'p'} snap={snap} live updatedAt={res.updatedAt} />;
 }
 
 export function App() {
   // 网址 # 后面带着 /p/ 或 /c/ 的，是孩子发给爸妈的链接
   const hash = location.hash;
   const link = useMemo(() => readLink(hash), [hash]);
-  const looksLikeLink = /^#\/[pc]\//.test(hash);
+  const looksLikeLink = /^#\/[pcs]\//.test(hash);
   return (
     <div className="app">
-      {link ? <ParentApp kind={link.kind} snap={link.snap} /> : looksLikeLink ? <div className="stack"><BadLink /></div> : <KidApp />}
+      {link?.type === 'sync' ? <SyncedParent token={link.token} focus={link.focus} />
+        : link?.type === 'offline' ? <ParentApp kind={link.kind} snap={link.snap} />
+        : looksLikeLink ? <Notice title="这个链接打不开" text="链接可能不完整，或者在转发时被截断了。请让孩子重新发一次。" />
+        : <KidApp />}
     </div>
   );
 }

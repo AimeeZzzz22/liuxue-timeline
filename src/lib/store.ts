@@ -21,6 +21,8 @@ export interface Profile {
   stamps: { station: number; key: string; date: string; told?: boolean }[];
   /** 上一次把链接发给爸妈是哪天 */
   lastShared?: string;
+  /** 同步用的两串随机字符和状态。owner 证明"这条分享是我的"；token 在给爸妈的链接里，没有 token 表示现在没有在分享 */
+  sync?: { owner: string; token?: string; pushed?: string; pushedAt?: string; failed?: boolean };
   /** 是否开声音 */
   sound: boolean;
   /** true 表示还在用示例数据，没有做过首次设置 */
@@ -68,7 +70,7 @@ export function update(patch: Partial<Profile>): void {
 
 /** 换回示例数据（给别人演示时用） */
 export function resetToDemo(): void {
-  state = { ...DEMO, sound: state.sound };
+  state = { ...DEMO, sound: state.sound, sync: state.sync, lastShared: state.lastShared };
   try {
     localStorage.removeItem(KEY);
   } catch {
