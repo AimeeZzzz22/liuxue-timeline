@@ -13,8 +13,8 @@ body { margin:0; font-family:var(--font); font-size:15px; line-height:1.6; color
 button { font:inherit; color:inherit; border:0; background:none; padding:0; text-align:left; cursor:pointer; }
 .app { max-width:480px; min-height:100vh; margin:0 auto; background:var(--bg); padding:calc(12px + env(safe-area-inset-top,0px)) 20px calc(32px + env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; gap:12px; overflow:hidden; }
 .pick { position:sticky; top:0; z-index:20; margin:0 -20px; padding:8px 20px; background:var(--bg); display:flex; flex-direction:column; gap:8px; }
-.seg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
-.seg button { min-height:44px; border-radius:12px; border:2px solid #CBD6D2; background:#fff; font-weight:700; font-size:14px; text-align:center; }
+.seg { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.seg button { min-height:44px; border-radius:12px; border:2px solid #CBD6D2; background:#fff; font-weight:700; font-size:13px; text-align:center; white-space:nowrap; }
 .seg .on { background:var(--primary); border-color:var(--primary); color:#fff; }
 .about { font-size:13px; color:var(--muted); min-height:42px; }
 .replay { align-self:flex-start; min-height:36px; padding:0 14px; border-radius:999px; background:var(--soft); color:var(--primary); font-size:13px; font-weight:700; }
@@ -67,16 +67,29 @@ h2 small { font-size:13px; font-weight:400; color:var(--muted); }
 .v-a .tool { position:absolute; left:50%; top:0; width:120px; margin-left:-60px; display:flex; flex-direction:column; align-items:center; pointer-events:none; z-index:3; opacity:0; }
 .v-a .tool i { width:34px; height:70px; border-radius:17px 17px 6px 6px; background:#7A4A2A; }
 .v-a .tool u { width:120px; height:26px; border-radius:6px; background:#3A2415; }
+.v-a .tshadow { position:absolute; width:130px; height:130px; border-radius:50%; background:radial-gradient(closest-side, rgba(19,41,75,.35), rgba(19,41,75,0)); opacity:0; pointer-events:none; }
+.v-a .tool i { box-shadow:inset -6px 0 0 rgba(0,0,0,.18); } .v-a .tool u { box-shadow:inset 0 -6px 0 rgba(0,0,0,.25); }
+.v-a .todo.done .box { box-shadow:inset 0 3px 4px rgba(22,33,31,.55) !important; background:#C9D2CF !important; }
 .v-a .ripple { position:absolute; width:150px; height:150px; border-radius:50%; border:3px solid var(--primary); opacity:0; pointer-events:none; }
 
 /* ============ B 候机大厅 ============ */
 .v-b .tk-stub { background:#16211F; border-top-color:#4D5C59; }
 .v-b .tk-stub small { color:#B5C2BE; }
 .flaps { display:inline-flex; gap:3px; }
-.flap { position:relative; width:26px; height:36px; border-radius:5px; background:#0B1211; color:#FFD166; font-family:var(--mono); font-size:21px; font-weight:700; display:flex; align-items:center; justify-content:center; perspective:120px; overflow:hidden; }
-.flap::after { content:''; position:absolute; left:0; right:0; top:50%; height:1px; background:#000; opacity:.8; }
+.flap { position:relative; width:26px; height:36px; border-radius:5px; background:#0B1211; color:#FFD166; font-family:var(--mono); font-size:21px; font-weight:700; perspective:140px; }
+.flap::after { content:''; position:absolute; z-index:3; left:0; right:0; top:50%; height:1px; margin-top:-.5px; background:#000; opacity:.8; }
 .flap.zh { font-family:var(--font); font-size:18px; width:30px; }
-.flap .f { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:#0B1211; backface-visibility:hidden; }
+.flap .h { position:absolute; left:0; right:0; height:50%; overflow:hidden; background:inherit; }
+.flap .h.t { top:0; border-radius:5px 5px 0 0; } .flap .h.b { bottom:0; border-radius:0 0 5px 5px; }
+.flap .h b { position:absolute; left:0; right:0; height:200%; display:flex; align-items:center; justify-content:center; font-weight:inherit; }
+.flap .h.t b { top:0; } .flap .h.b b { bottom:0; }
+.flap .fl { z-index:2; backface-visibility:hidden; } .flap .fl.t { transform-origin:50% 100%; } .flap .fl.b { transform-origin:50% 0; }
+/* 合并版：浅色翻牌，不在主屏上放一块黑 */
+.v-m .flap { background:#E6ECEA; color:#16211F; box-shadow:inset 0 -1px 0 rgba(22,33,31,.12); }
+.v-m .flap::after { background:#16211F; opacity:.16; height:1px; margin-top:-.5px; }
+.v-m .cnt .flap { width:20px; height:26px; font-size:15px; border-radius:4px; }
+.v-m .cnt { display:inline-flex; align-items:center; gap:4px; }
+.v-m #sent .flap { width:26px; height:32px; font-size:15px; }
 .v-b .tag .flap { width:24px; height:30px; font-size:14px; }
 .v-b .todo.done .tag .flap { color:#7CE0A3; }
 .v-b .todo.done .box { background:var(--primary); border-color:var(--primary); }
@@ -104,8 +117,9 @@ h2 small { font-size:13px; font-weight:400; color:var(--muted); }
 <div class="app">
   <div class="pick">
     <div class="seg" role="tablist">
-      <button data-v="a" class="on">A 检票口</button>
-      <button data-v="b">B 候机大厅</button>
+      <button data-v="m" class="on">A+B 合并</button>
+      <button data-v="a">A 检票口</button>
+      <button data-v="b">B 候机厅</button>
       <button data-v="c">C 手账</button>
     </div>
     <div class="about" id="about"></div>
@@ -133,6 +147,7 @@ h2 small { font-size:13px; font-weight:400; color:var(--muted); }
 
 <script>
 const ABOUT = {
+  m: 'A+B 合并：你动手做的事是纸质的（打孔、盖章、撕存根）；屏幕告诉你的事是翻牌的（日期、天数、完成几项、已寄给爸妈）。翻牌改成了浅色，不压页面。',
   a: 'A 检票口：一切都像在过闸机。票从出票口打印出来，待办是打孔，盖章是印章砸下来，再亲手撕下存根寄给爸妈。',
   b: 'B 候机大厅：机场的翻牌显示屏。数字和状态一格一格翻出来，盖章变成大屏逐字翻出“OPT 获批”。',
   c: 'C 手账：纸、笔、印泥。航线自己画出来，待办是手写的勾和划线，盖章要按住、用力，松手才落印。'
@@ -152,25 +167,26 @@ function sealSVG(cls, size, filter) {
 }
 
 function base(v) {
-  const stub = v === 'b'
+  const A = v === 'a' || v === 'm';
+  const stub = v === 'b' || v === 'm'
     ? `<div><small>最晚递交</small><span class="flaps" data-flap="02.14"></span></div><div><small>还剩（天）</small><span class="flaps" data-flap="47"></span></div>`
     : `<div><small>最晚递交</small><b>02.14</b></div><div><small>还剩</small><b><span class="num">47</span> 天</b></div>`;
   const todos = ['向学校申请带 OPT 推荐的新 I-20', '30 天内递交 I-765 并缴费', '选好 OPT 的开始日期'].map((t) =>
-    `<button class="todo"><span class="box"></span><span class="txt"><span class="t">${t}</span></span>${v === 'a' ? '<span class="tag">已检</span>' : v === 'b' ? '<span class="tag"><span class="flaps" data-flap="待办" data-zh="1"></span></span>' : ''}</button>`).join('');
-  const stage = v === 'a'
-    ? `<div class="mini"><div class="mini-top"><div class="ripple"></div><div class="slot-seal"></div><div class="tool"><i></i><u></u></div></div><div class="mini-stub"><span>给爸妈的那一联</span><span>↓ 往下撕</span></div></div>`
+    `<button class="todo"><span class="box"></span><span class="txt"><span class="t">${t}</span></span>${A ? '<span class="tag">已检</span>' : v === 'b' ? '<span class="tag"><span class="flaps" data-flap="待办" data-zh="1"></span></span>' : ''}</button>`).join('');
+  const stage = A
+    ? `<div class="mini"><div class="mini-top"><div class="tshadow"></div><div class="ripple"></div><div class="slot-seal"></div><div class="tool"><i></i><u></u></div></div><div class="mini-stub"><span>给爸妈的那一联</span><span>↓ 往下撕</span></div></div>${v === 'm' ? '<span class="flaps" data-flap="      " data-zh="1" id="sent"></span>' : ''}`
     : v === 'b'
     ? `<div class="board"><span class="lamp"><i></i>到达通知</span><span class="flaps" data-flap="      " data-zh="1" id="l1"></span><span class="flaps" data-flap="      " data-zh="1" id="l2"></span></div>`
     : `<div class="pad"><div class="prog"></div>${sealSVG('ghost', 150)}</div>`;
-  return `<div class="v-${v}">
-    ${v === 'a' ? '<div class="slot"></div>' : ''}
+  return `<div class="${v === 'm' ? 'v-a v-m' : 'v-' + v}">
+    ${A ? '<div class="slot"></div>' : ''}
     <div class="tk"><div class="tk-top"><div class="kick"><span>当前办理 · 第 5 站，共 8 站</span><span class="chip">办理中</span></div>
       <div class="rt"><div><small>从</small><b>在读</b></div>
         <svg height="16" viewBox="0 0 110 16" fill="none" stroke="#1A1A1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="dash" d="M2 8h96" stroke-dasharray="5 5"/><path class="head" d="M96 3l8 5-8 5"/>${v === 'c' ? '<path class="plane" d="M-7 -5l14 5-14 5 3-5z" fill="#1A1A1A" stroke="none"/>' : ''}</svg>
         <div class="r"><small>到</small><b>OPT</b></div></div>
       <span class="goal">申请毕业后的工作许可</span></div>
       <div class="tk-stub">${stub}</div></div>
-    <h2>接下来要做 <small class="cnt">完成 0 / 3</small></h2>
+    <h2>接下来要做 <small class="cnt">${v === 'm' ? '完成 <span class="flaps" data-flap="0"></span> / 3' : '完成 0 / 3'}</small></h2>
     <div class="card todos">${todos}</div>
     <h2>有进展了</h2>
     <div class="card stage">${stage}<span class="hint"></span>${v === 'c' ? '' : '<button class="go">盖章：OPT 获批</button>'}</div>
@@ -180,17 +196,23 @@ function base(v) {
 /* ---------- 翻牌 ---------- */
 const GLYPH = '0123456789ABCDEFGHJKLMNPRSTUVWXYZ';
 const ZH = '签证报到在读实习申请工作延期抽中';
+function setHalf(h, ch) { h.firstElementChild.textContent = ch === ' ' ? '' : ch; }
 function mkFlaps(el) {
-  const text = el.dataset.flap;
-  el.innerHTML = [...text].map((c) => `<span class="flap${el.dataset.zh ? ' zh' : ''}"><span class="f">${c === ' ' ? '' : ''}</span></span>`).join('');
+  el.innerHTML = [...el.dataset.flap].map(() => `<span class="flap${el.dataset.zh ? ' zh' : ''}"><span class="h t"><b></b></span><span class="h b" aria-hidden="true"><b></b></span></span>`).join('');
 }
+// 真的翻牌是这样动的：上半片带着旧字向下翻，露出新字的上半；接着下半片带着新字落下来盖住旧字的下半
 async function flipCell(cell, to, steps, zh) {
-  const f = cell.firstElementChild;
+  const top = cell.children[0], bot = cell.children[1];
   for (let i = 0; i <= steps; i++) {
-    const ch = i === steps ? to : (zh ? ZH : GLYPH)[Math.floor(Math.random() * (zh ? ZH : GLYPH).length)];
-    await anim(f, [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(-90deg)' }], { duration: 45, easing: 'ease-in' });
-    f.textContent = ch === ' ' ? '' : ch;
-    await anim(f, [{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0deg)' }], { duration: 55 });
+    const pool = zh ? ZH : GLYPH;
+    const ch = i === steps ? to : pool[Math.floor(Math.random() * pool.length)];
+    const ft = top.cloneNode(true); ft.classList.add('fl'); cell.appendChild(ft);
+    setHalf(top, ch);
+    await anim(ft, [{ transform: 'rotateX(0deg)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(.6)' }], { duration: 55, easing: 'ease-in' });
+    ft.remove();
+    const fb = bot.cloneNode(true); fb.classList.add('fl'); setHalf(fb, ch); cell.appendChild(fb);
+    await anim(fb, [{ transform: 'rotateX(90deg)', filter: 'brightness(1.3)' }, { transform: 'rotateX(0deg)', filter: 'brightness(1)' }], { duration: i === steps ? 110 : 60, easing: i === steps ? 'cubic-bezier(.2,1.8,.4,1)' : 'ease-out' });
+    setHalf(bot, ch); fb.remove();
   }
 }
 function flipTo(el, text, { stagger = 70, steps = 5 } = {}) {
@@ -218,10 +240,11 @@ const V = {
       anim(chad, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${dx * 0.6}px,-10px) rotate(120deg)`, opacity: 1, offset: 0.25 }, { transform: `translate(${dx}px,90px) rotate(420deg)`, opacity: 0 }], { duration: 700, easing: 'cubic-bezier(.3,0,.8,.6)' }).then(() => chad.remove());
       anim($('.tag', row), [{ transform: 'rotate(-6deg) scale(2)', opacity: 0 }, { transform: 'rotate(-6deg) scale(1)', opacity: 1 }], { duration: 160, delay: 60, easing: 'cubic-bezier(.2,1.6,.4,1)' });
     },
-    async stamp(root) {
+    async stamp(root, onSent) {
       const top = $('.mini-top', root), tool = $('.tool', root), hint = $('.hint', root), go = $('.go', root), stub = $('.mini-stub', root);
       go.disabled = true;
-      // 印章抬起、加速砸下
+      // 印章抬起、加速砸下；影子随着印章靠近变深变小
+      anim($('.tshadow', root), [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1)' }], { duration: 560, easing: 'ease-in' });
       await anim(tool, [{ transform: 'translateY(-150px)', opacity: 1 }, { transform: 'translateY(-170px)', opacity: 1, offset: 0.35, easing: 'cubic-bezier(.6,0,1,.6)' }, { transform: 'translateY(34px)', opacity: 1 }], { duration: 420, easing: 'ease-out' });
       buzz([25, 30, 15]);
       $('.slot-seal', root).innerHTML = sealSVG('seal', 150, 'ink');
@@ -242,6 +265,7 @@ const V = {
         if (stub.dataset.torn) {
           stub.onpointerdown = null;
           await anim(stub, [{ transform: stub.style.transform, opacity: 1 }, { transform: 'translateY(260px) rotate(14deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.4,0,1,.6)' });
+          if (onSent) { hint.textContent = ''; onSent(); return; }
           hint.textContent = '已寄给爸妈 ✓';
           anim(hint, [{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'cubic-bezier(.2,1.6,.4,1)' });
         } else {
@@ -333,7 +357,24 @@ const V = {
   }
 };
 
-let cur = 'a';
+V.m = {
+  enter(root) {
+    V.a.enter(root);
+    $$('.flaps', root).forEach(mkFlaps);
+    // 票打印完，数字再翻出来
+    $$('.tk-stub .flaps', root).forEach((el, i) => wait(950 + i * 220).then(() => flipTo(el, el.dataset.flap, { steps: 5 })));
+    flipTo($('.cnt .flaps', root), '0', { steps: 0 });
+  },
+  check(row, root) {
+    V.a.check(row);
+    wait(160).then(() => flipTo($('.cnt .flaps', root), String($$('.todo.done', root).length), { steps: 1 }));
+  },
+  stamp(root) {
+    return V.a.stamp(root, () => { buzz(10); flipTo($('#sent', root), '已寄给爸妈 ', { steps: 3, stagger: 80 }); });
+  }
+};
+
+let cur = 'm';
 function show(v) {
   cur = v;
   $$('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
@@ -341,7 +382,7 @@ function show(v) {
   const root = $('#root');
   root.innerHTML = base(v);
   let n = 0;
-  $$('.todo', root).forEach((row) => row.onclick = () => { if (row.dataset.d) return; row.dataset.d = '1'; n++; $('.cnt', root).textContent = `完成 ${n} / 3`; V[v].check(row, root); });
+  $$('.todo', root).forEach((row) => row.onclick = () => { if (row.dataset.d) return; row.dataset.d = '1'; n++; if (!$('.cnt .flaps', root)) $('.cnt', root).textContent = `完成 ${n} / 3`; V[v].check(row, root); });
   const go = $('.go', root);
   if (go) go.onclick = () => V[v].stamp(root);
   V[v].enter(root);
@@ -350,7 +391,7 @@ function show(v) {
 }
 $$('.seg button').forEach((b) => b.onclick = () => show(b.dataset.v));
 $('#replay').onclick = () => show(cur);
-show(new URLSearchParams(location.search).get('v') || 'a');
+show(new URLSearchParams(location.search).get('v') || 'm');
 </script>
 </body>
 </html>
