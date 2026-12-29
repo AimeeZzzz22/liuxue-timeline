@@ -1,9 +1,13 @@
 import { Header, PolicyTag, Source, Todos } from '../components/Parts';
 import { UNCOVERED_NOTE, schoolById } from '../content/schools';
 import { VERIFIED_ON, stationById } from '../content/stations';
-import { fmtMD, todayLocal } from '../lib/dates';
+import { fmtCN, fmtMD, i765Deadline, optWindow, todayLocal } from '../lib/dates';
 import { countdownFor, stateOf, visibleStations } from '../lib/progress';
+import { MILESTONES, milestone } from '../content/milestones';
+import { Seal } from '../components/Seal';
+import { buildICS, saveICS, type CalEvent } from '../lib/ics';
 import { update, useProfile } from '../lib/store';
+import { useNav } from '../nav';
 
 const STATE_LABEL = { done: '已完成', now: '办理中', next: '还没到' } as const;
 
@@ -17,6 +21,20 @@ export function Detail({ id }: { id: number }) {
   const st = stateOf(p, id);
   const cd = st === 'now' ? countdownFor(p, id, today) : null;
   const note = school.notes[id];
+  const nav = useNav();
+  const stamps = p.stamps.filter((x) => x.station === id);
+  const canStamp = st === 'now' && (MILESTONES[id] ?? []).length > 0;
+
+  const addToCalendar = () => {
+    const events: CalEvent[] = [];
+    const latest = optWindow(p.programEnd).latest;
+    events.push({ uid: 'opt-latest', date: latest, title: 'OPT 最晚递交日', note: `I-765 最晚要在 ${fmtCN(latest)} 递交（项目结束后 60 天内）。以 USCIS 和学校的要求为准。`, remindDaysBefore: [30, 7] });
+    if (p.i20Issued) {
+      const d = i765Deadline(p.i20Issued);
+      events.push({ uid: 'i765-30d', date: d, title: 'I-765 的 30 天期限', note: `新 I-20 签发后 30 天内要递交 I-765，也就是 ${fmtCN(d)} 之前。`, remindDaysBefore: [10, 3] });
+    }
+    void saveICS(buildICS(events, today), 'opt-deadlines.ics');
+  };
 
   return (
     <div className="screen">
@@ -27,6 +45,10 @@ export function Detail({ id }: { id: number }) {
             <div><small>最晚递交</small><b className="num">{fmtMD(cd.date)}</b></div>
             <div><small>{cd.overdue ? '已超过' : '还剩'}</small><b className="num">{Math.abs(cd.daysLeft)} 天</b></div>
           </div>
+        )}
+
+        {cd && !cd.overdue && (
+          <button className="outline pressable" onClick={addToCalendar}>把截止日加到手机日历</button>
         )}
 
         <Todos p={p} s={s} today={today} locked={st === 'done'} />
@@ -52,8 +74,25 @@ export function Detail({ id }: { id: number }) {
 
         <PolicyTag s={s} />
 
+        {stamps.length > 0 && (
+          <div className="card pad">
+            <span className="card-title">这一站盖过的章</span>
+            <div className="seal-row">
+              {stamps.map((x) => {
+                const m = milestone(x.station, x.key);
+                return m ? <button key={x.key} className="pressable" onClick={() => nav.push({ name: 'card', station: x.station, key: x.key })} aria-label={`${m.seal}，看爸妈收到的卡片`}><Seal text={m.seal} date={x.date} size={92} /></button> : null;
+              })}
+            </div>
+          </div>
+        )}
+
         <p className="footnote">这里的内容是整理好的说明，不是法律意见。具体情况以学校国际学生办公室和官方页面为准。</p>
       </div>
+      {canStamp && (
+        <div className="footer">
+          <button className="primary pressable" onClick={() => nav.push({ name: 'stamp', id })}>有进展了，盖个章</button>
+        </div>
+      )}
     </div>
   );
 }

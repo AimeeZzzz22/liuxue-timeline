@@ -10,7 +10,9 @@ import { RouteScreen } from './screens/RouteScreen';
 import { Me } from './screens/Me';
 import { ParentHome } from './screens/ParentHome';
 import { Setup } from './screens/Setup';
+import { ParentCard } from './screens/ParentCard';
 import { Share } from './screens/Share';
+import { StampScreen } from './screens/StampScreen';
 
 type Tab = 'route' | 'family' | 'me';
 
@@ -46,6 +48,8 @@ function render(r: Route) {
   if (r.name === 'setup') return <Setup />;
   if (r.name === 'share') return <Share />;
   if (r.name === 'parent') return <ParentHome />;
+  if (r.name === 'stamp') return <StampScreen id={r.id} />;
+  if (r.name === 'card') return <ParentCard station={r.station} k={r.key} />;
   return <Detail id={r.id} />;
 }
 

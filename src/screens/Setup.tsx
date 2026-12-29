@@ -38,7 +38,8 @@ export function Setup() {
       // 换了毕业日期或当前站，之前的勾选和日期就不再适用
       checked: sameRoute ? p.checked : {},
       i20Issued: sameRoute ? p.i20Issued : undefined,
-      doneWhen: p.demo ? {} : p.doneWhen
+      doneWhen: p.demo ? {} : p.doneWhen,
+      stamps: p.demo ? [] : p.stamps
     });
     nav.back();
   };

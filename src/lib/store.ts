@@ -17,6 +17,8 @@ export interface Profile {
   checked: Record<string, boolean>;
   /** 分享设置：all 是完全同步；items 是一项一项选。关掉的内容在爸妈那边直接不出现，也没有任何提示 */
   share: { all: boolean; items: Record<string, boolean> };
+  /** 盖过的章，按时间顺序 */
+  stamps: { station: number; key: string; date: string }[];
   /** true 表示还在用示例数据，没有做过首次设置 */
   demo: boolean;
 }
@@ -31,6 +33,7 @@ export const DEMO: Profile = {
   doneWhen: { 1: '2023-07', 2: '2023-08', 4: '2026-06' },
   checked: { '5-0': true },
   share: { all: false, items: { deadlines: true } },
+  stamps: [],
   demo: true
 };
 

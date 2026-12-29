@@ -41,3 +41,25 @@ describe('首次设置时猜当前站', () => {
     expect(inferCurrent('2026-05-16', '2026-12-29')).toBe(6);
   });
 });
+
+import { buildICS } from './ics';
+
+describe('日历文件', () => {
+  const ics = buildICS([{ uid: 'opt-latest', date: '2027-02-14', title: 'OPT 最晚递交日', note: '毕业后 60 天内; 以官网为准', remindDaysBefore: [30, 7] }], '2026-12-29');
+  it('是全天事件，结束日是第二天', () => {
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270214');
+    expect(ics).toContain('DTEND;VALUE=DATE:20270215');
+  });
+  it('提前 30 天和 7 天各提醒一次', () => {
+    expect(ics).toContain('TRIGGER:-P30D');
+    expect(ics).toContain('TRIGGER:-P7D');
+    expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(2);
+  });
+  it('特殊字符转义，行尾是 CRLF', () => {
+    expect(ics).toContain('DESCRIPTION:毕业后 60 天内\\; 以官网为准');
+    expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+  });
+  it('月底跨月', () => {
+    expect(buildICS([{ uid: 'x', date: '2027-01-31', title: 't', note: '', remindDaysBefore: [] }], '2026-12-29')).toContain('DTEND;VALUE=DATE:20270201');
+  });
+});
