@@ -12,8 +12,19 @@
     <link rel="icon" type="image/png" href="icons/favicon.png" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <title>留学路线 SeaSync</title>
+    <meta name="description" content="留学手续走到哪一步，一眼看懂。孩子和爸妈看的是同一条路线。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="留学路线 SeaSync" />
+    <meta property="og:title" content="留学路线 SeaSync" />
+    <meta property="og:description" content="留学手续走到哪一步，一眼看懂。孩子和爸妈看的是同一条路线。" />
+    <meta property="og:image" content="https://aimeezzzz22.github.io/liuxue-timeline/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- 爸妈打开的是孩子发来的链接：标题换成他们看得懂的说法（在微信里转发时显示的就是这个标题） -->
+    <script>if (/^#\/(s|p|c)\//.test(location.hash)) document.title = '孩子的留学路线 · SeaSync';</script>
   </head>
   <body>
+    <!-- 微信里转发时，没有别的办法指定小图，它会取页面里的第一张图 -->
+    <div style="display:none"><img src="share-square.png" alt="" width="300" height="300" /></div>
     <div id="root"></div>
     <!-- 印泥的质感：边缘不整齐，局部没印上 -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
