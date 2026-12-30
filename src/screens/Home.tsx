@@ -5,7 +5,7 @@ import { RollNumber, useTilt } from '../components/Motion';
 import { Section, Todos } from '../components/Parts';
 import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
-import { fmtShortCN, todayLocal } from '../lib/dates';
+import { fmtShortCN, todayLocal, addMonths } from '../lib/dates';
 import { REDUCED, mix, rise, spring, sweep } from '../lib/motion';
 import { countdownFor, doneCount, stateOf, visibleStations } from '../lib/progress';
 import { update, useProfile } from '../lib/store';
@@ -34,7 +34,9 @@ export function Home() {
   // 工具里填过日期之后，快到期的东西在这里提醒
   const allAlerts = docAlerts(p, today);
   const un = p.docs?.eadStart && p.current >= 6 ? unemployment(p.docs.eadStart, p.docs.eadEnd, p.jobs ?? [], today, unemploymentLimit(p)) : null;
-  const tiles = myTiles(p, today);
+  // 示例数据里没有证件日期，给两个示例数字，让人看得出这一排平时长什么样（按今天往后推，永远不会过期）。
+  // 只在显示时加，不写进资料里，所以不会混进用户自己的数据。
+  const tiles = myTiles(p.demo ? { ...p, docs: { passport: addMonths(today, 26), travelSig: addMonths(today, -8) } } : p, today);
   // 方块里已经显示的，下面的提醒就不再重复
   const inTiles = new Set(tiles.map((t) => t.key));
   const alerts = allAlerts.filter((a) => !inTiles.has(a.key));
