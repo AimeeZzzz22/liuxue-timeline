@@ -10,6 +10,7 @@ import { stationById } from '../content/stations';
 import { fmtShortCN, todayLocal } from '../lib/dates';
 import { countdownFor, doneCount, stateOf, visibleStations } from '../lib/progress';
 import { milestone } from '../content/milestones';
+import { fmtWhen, freshSafe } from '../lib/safe';
 import { isShared, useIsPreview, useViewProfile } from '../lib/store';
 import { useNav } from '../nav';
 import { Chevron } from '../components/Icons';
@@ -27,6 +28,9 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
   const cd = showDeadlines ? countdownFor(p, s.id, today) : null;
   const schoolNote = school.parentNotes[s.id];
   const nav = useNav();
+  // 报平安：孩子打开了这一项、而且是 3 天之内的，才显示；否则这一行直接不出现
+  const now = Date.now();
+  const safe = isShared(p, 'safety') ? freshSafe(p.safe, now) : null;
   const news = [...p.stamps].reverse().slice(0, 3);
   const next = list[pos + 1];
   const root = useRef<HTMLDivElement>(null), ticket = useRef<HTMLDivElement>(null);
@@ -76,6 +80,13 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
             </div>
           )}
         </div></div>
+
+        {safe && (
+          <div className="card safe-row rise" role="status">
+            <i />
+            <span><b>孩子报了平安</b><small>{fmtWhen(safe, now)}{preview ? '' : ' · 按您手机上的时间'}</small></span>
+          </div>
+        )}
 
         <div className="card pad explain rise">
           <span className="soft-title">这是什么</span>

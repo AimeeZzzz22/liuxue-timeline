@@ -11,6 +11,7 @@ import { MILESTONES } from '../content/milestones';
 import { SCHOOLS } from '../content/schools';
 import { STATIONS } from '../content/stations';
 import { todoKey } from './progress';
+import { freshSafe } from './safe';
 import { DEMO, isShared, type Profile } from './store';
 
 export interface Snapshot {
@@ -25,6 +26,8 @@ export interface Snapshot {
   done?: number[];
   /** 孩子点过"告诉爸妈"的章 */
   stamps: { station: number; key: string; date: string }[];
+  /** 最近一次报平安的时间（秒）：只有分享了"报平安"、而且还没过期才带 */
+  safe?: number;
   /** 这条链接要直接打开哪张好消息卡片 */
   focus?: { station: number; key: string };
 }
@@ -34,7 +37,7 @@ const isDate = (x: unknown): x is string => typeof x === 'string' && DATE.test(x
 const isStation = (x: unknown): x is number => Number.isInteger(x) && STATIONS.some((s) => s.id === x);
 const hasMilestone = (station: number, key: unknown): key is string => typeof key === 'string' && (MILESTONES[station] ?? []).some((m) => m.key === key);
 
-export function buildSnapshot(p: Profile, today: string, focus?: { station: number; key: string }): Snapshot {
+export function buildSnapshot(p: Profile, today: string, focus?: { station: number; key: string }, now: number = Date.now()): Snapshot {
   const snap: Snapshot = {
     school: p.school, stem: p.stem, current: p.current, at: today,
     stamps: p.stamps.filter((x) => x.told || (focus && x.station === focus.station && x.key === focus.key)).map(({ station, key, date }) => ({ station, key, date }))
@@ -43,6 +46,10 @@ export function buildSnapshot(p: Profile, today: string, focus?: { station: numb
     snap.end = p.programEnd;
     const s = STATIONS.find((x) => x.id === p.current);
     snap.done = (s?.todos ?? []).map((_, i) => i).filter((i) => p.checked[todoKey(p.current, i)]);
+  }
+  if (isShared(p, 'safety')) {
+    const at = freshSafe(p.safe, now);
+    if (at) snap.safe = Math.floor(at / 1000);
   }
   if (focus) snap.focus = focus;
   return snap;
@@ -66,6 +73,7 @@ export function toWire(s: Snapshot): Record<string, unknown> {
   const o: Record<string, unknown> = { v: 1, s: s.school, t: s.stem ? 1 : 0, c: s.current, a: s.at, m: s.stamps.map((x) => [x.station, x.key, x.date]) };
   if (s.end) o.e = s.end;
   if (s.done) o.d = s.done;
+  if (s.safe) o.p = s.safe;
   if (s.focus) o.f = [s.focus.station, s.focus.key];
   return o;
 }
@@ -83,6 +91,11 @@ export function fromWire(input: unknown): Snapshot | null {
   if (o.d !== undefined) {
     if (!Array.isArray(o.d) || o.d.length > 10 || !o.d.every((i) => Number.isInteger(i) && i >= 0 && i < 10)) return null;
     snap.done = o.d as number[];
+  }
+  if (o.p !== undefined) {
+    // 2020 年之后、不晚于明天的整数秒
+    if (!Number.isInteger(o.p) || (o.p as number) < 1577836800 || (o.p as number) > Date.now() / 1000 + 86400) return null;
+    snap.safe = o.p as number;
   }
   if (!Array.isArray(o.m) || o.m.length > 40) return null;
   for (const row of o.m) {
@@ -119,7 +132,8 @@ export function snapshotToProfile(s: Snapshot): Profile {
     ...DEMO,
     school: s.school, stem: s.stem, current: s.current,
     programEnd: s.end ?? '2000-01-01', i20Issued: undefined, doneWhen: {}, checked,
-    share: { all: false, items: { deadlines: !!s.end } },
+    share: { all: false, items: { deadlines: !!s.end, safety: !!s.safe } },
+    safe: s.safe ? s.safe * 1000 : undefined,
     stamps: s.stamps.map((x) => ({ ...x, told: true })), demo: false, sound: true
   };
 }

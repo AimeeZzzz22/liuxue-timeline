@@ -1,12 +1,14 @@
 import { Chevron } from '../components/Icons';
 import { ALWAYS_SHARED, SHARE_ITEMS } from '../content/sharing';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { fmtShortCN, todayLocal } from '../lib/dates';
 import { ensureShare, stopShare } from '../lib/sharing';
 import { buildSnapshot, shareLink, shareUrl, syncUrl, type ShareOutcome } from '../lib/snapshot';
 import { syncEnabled } from '../lib/sync';
 import { SFX } from '../lib/sound';
-import { isShared, update, useProfile } from '../lib/store';
+import { SAFE_TTL_DAYS, fmtWhen, freshSafe } from '../lib/safe';
+import { haptic } from '../lib/sound';
+import { checkIn, isShared, setShare, update, useProfile } from '../lib/store';
 import { useNav } from '../nav';
 
 export function Family() {
@@ -16,6 +18,19 @@ export function Family() {
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const sharing = syncEnabled && !!p.sync?.token;
+  // 报平安
+  const safeOn = isShared(p, 'safety');
+  const [justNow, setJustNow] = useState(false);
+  const [, tick] = useState(0);
+  // "12 分钟前"这样的说法要跟着时间走，每半分钟刷新一次
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, []);
+  const nowMs = Date.now();
+  const lastSafe = freshSafe(p.safe, nowMs);
+  const reportSafe = () => { checkIn(); SFX.chime(); haptic(); setJustNow(true); setTimeout(() => setJustNow(false), 2400); };
+  const safeNote = !syncEnabled ? '下次把链接发给爸妈时会带上这个时间。'
+    : !sharing ? '爸妈现在还看不到：先在下面把链接发给他们。'
+    : p.sync?.failed ? '还没同步上，连上网后会自动重试。'
+    : `爸妈打开链接就能看到这个时间，不会收到通知。${SAFE_TTL_DAYS} 天后自动消失。`;
 
   const finish = (r: ShareOutcome, today: string) => {
     if (r === 'cancelled') return;
@@ -59,6 +74,23 @@ export function Family() {
         <div className="card pad">
           <span className="card-title">爸妈会看到</span>
           <div className="pills on-white">{visible.map((v) => <span key={v}>{v}</span>)}</div>
+        </div>
+
+        <div className="card pad">
+          <span className="card-title">报平安</span>
+          {safeOn ? (
+            <>
+              <button className="primary pressable" onClick={reportSafe}>{justNow ? '记下了' : '报个平安'}</button>
+              <span className="small"><b>{lastSafe ? `上次：${fmtWhen(lastSafe, nowMs)}` : p.safe ? `上次是 ${SAFE_TTL_DAYS} 天以前，爸妈那边已经不显示了` : '还没有报过'}</b></span>
+              <span className="small muted">{safeNote}</span>
+              {!p.share.all && <button className="text-btn left pressable" onClick={() => setShare({ items: { ...p.share.items, safety: false } })}>关闭报平安</button>}
+            </>
+          ) : (
+            <>
+              <span className="small">打开之后，你点一下，爸妈打开链接就能看到你最近一次报平安的时间。不显示位置，也不会给他们发通知。</span>
+              <button className="outline pressable" onClick={() => setShare({ items: { ...p.share.items, safety: true } })}>打开报平安</button>
+            </>
+          )}
         </div>
 
         <div className="card list">

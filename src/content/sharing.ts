@@ -4,7 +4,7 @@ export interface ShareItem { key: string; label: string; note: string; ready: bo
 export const SHARE_ITEMS: ShareItem[] = [
   { key: 'deadlines', label: '截止日期和待办进度', note: '最晚哪天、还剩几天、待办完成了几项', ready: true },
   { key: 'status', label: '申请状态', note: '比如"已递交，等待审批"', ready: false },
-  { key: 'safety', label: '平安状态', note: '只显示有没有确认过，不显示位置', ready: false },
+  { key: 'safety', label: '报平安', note: '你最近一次报平安的时间。不显示位置，3 天后自动消失', ready: true },
   { key: 'unemployment', label: '失业天数', note: 'OPT 期间累计失业了几天', ready: false },
   { key: 'jobsearch', label: '找工作的进展', note: '', ready: false }
 ];

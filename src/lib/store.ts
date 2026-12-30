@@ -29,6 +29,8 @@ export interface Profile {
   jobs?: { start: string; end?: string }[];
   /** 出入境前检查：打算哪天回美国、是哪种情况、哪些东西已经准备好 */
   trip?: { back?: string; mode?: 'study' | 'pending' | 'opt'; packed?: Record<string, boolean> };
+  /** 最近一次报平安的时间（毫秒）。只有在分享设置里打开了"报平安"才会发给爸妈 */
+  safe?: number;
   /** 是否开声音 */
   sound: boolean;
   /** true 表示还在用示例数据，没有做过首次设置 */
@@ -92,6 +94,11 @@ export function isShared(p: Profile, key: string): boolean {
 
 export function setShare(patch: Partial<Profile['share']>): void {
   update({ share: { ...state.share, ...patch } });
+}
+
+/** 报一次平安：记下现在的时间 */
+export function checkIn(now: number = Date.now()): void {
+  update({ safe: now });
 }
 
 export function setDocs(patch: NonNullable<Profile['docs']>): void {

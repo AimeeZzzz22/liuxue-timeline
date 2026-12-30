@@ -4,7 +4,8 @@ import { TERMS } from '../content/glossary';
 import { STATIONS } from '../content/stations';
 import { addMonths, fmtSpan } from './dates';
 import { buildIndex, norm, search, splitMarks } from './search';
-import { buildSnapshot, toWire } from './snapshot';
+import { fmtWhen, freshSafe } from './safe';
+import { buildSnapshot, fromWire, snapshotToProfile, toWire } from './snapshot';
 import { DEMO, type Profile } from './store';
 import { docAlerts, docInfos, travelSigUntil, tripChecks, unemployment, unemploymentLimit } from './tools';
 
@@ -187,5 +188,46 @@ describe('搜索', () => {
   });
   it('标出命中的部分', () => {
     expect(splitMarks('递交 I-765 并缴费', 'i-765')).toEqual([{ s: '递交 ', hit: false }, { s: 'I-765', hit: true }, { s: ' 并缴费', hit: false }]);
+  });
+});
+
+describe('报平安（被动版）', () => {
+  const H = 3600000;
+  const now = new Date(2026, 11, 29, 21, 30).getTime();
+  const on: Profile = { ...base, share: { all: false, items: { safety: true } } };
+  it('默认是关的：没打开时，报了平安也不会发出去', () => {
+    expect(buildSnapshot({ ...base, safe: now - H }, '2026-12-29', undefined, now).safe).toBeUndefined();
+    expect(JSON.stringify(toWire(buildSnapshot({ ...base, safe: now - H }, '2026-12-29', undefined, now)))).not.toContain('"p"');
+  });
+  it('打开之后带上时间；完全同步时也带', () => {
+    expect(buildSnapshot({ ...on, safe: now - H }, '2026-12-29', undefined, now).safe).toBe(Math.floor((now - H) / 1000));
+    expect(buildSnapshot({ ...base, share: { all: true, items: {} }, safe: now - H }, '2026-12-29', undefined, now).safe).toBeTruthy();
+  });
+  it('超过 3 天的不再发出去，也不再显示', () => {
+    expect(buildSnapshot({ ...on, safe: now - 73 * H }, '2026-12-29', undefined, now).safe).toBeUndefined();
+    expect(freshSafe(now - 71 * H, now)).toBe(now - 71 * H);
+    expect(freshSafe(now - 73 * H, now)).toBeNull();
+    expect(freshSafe(undefined, now)).toBeNull();
+    expect(freshSafe(now + 48 * H, now)).toBeNull();
+  });
+  it('爸妈那边读回来是同一个时间；坏数据整条丢掉', () => {
+    const real = Date.now() - H;
+    const wire = toWire(buildSnapshot({ ...on, safe: real }, '2026-12-29'));
+    const back = fromWire(JSON.parse(JSON.stringify(wire)))!;
+    expect(back.safe).toBe(Math.floor(real / 1000));
+    const prof = snapshotToProfile(back);
+    expect(prof.safe).toBe(Math.floor(real / 1000) * 1000);
+    expect(prof.share.items.safety).toBe(true);
+    expect(fromWire({ ...wire, p: 'now' })).toBeNull();
+    expect(fromWire({ ...wire, p: 12 })).toBeNull();
+    expect(fromWire({ ...wire, p: Math.floor(Date.now() / 1000) + 10 * 86400 })).toBeNull();
+    expect(snapshotToProfile(fromWire(toWire(buildSnapshot(base, '2026-12-29')))!).share.items.safety).toBe(false);
+  });
+  it('时间的说法', () => {
+    expect(fmtWhen(now - 30000, now)).toBe('刚刚');
+    expect(fmtWhen(now - 12 * 60000, now)).toBe('12 分钟前');
+    expect(fmtWhen(new Date(2026, 11, 29, 8, 5).getTime(), now)).toBe('今天 08:05');
+    expect(fmtWhen(new Date(2026, 11, 28, 23, 50).getTime(), now)).toBe('昨天 23:50');
+    expect(fmtWhen(new Date(2026, 11, 27, 9, 0).getTime(), now)).toBe('12 月 27 日 09:00');
   });
 });
