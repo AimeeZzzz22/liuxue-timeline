@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="theme-color" content="#16211F" />
-<title>第一屏 · 三个粗稿</title>
+<title>第一屏的粗稿 · 孩子版和父母版</title>
 <style>
 /* 粗稿：只为了比较三个方向，不是最终样子。颜色、字体、票面沿用 app 里已经定的。 */
 :root { --bg:#F2F5F4; --ink:#16211F; --muted:#4D5C59; --line:#E4EAE8; --ring:#9FB1AC; --primary:#13294B; --accent:#FF5F05; --soft:#E8EDF4;
@@ -132,11 +132,43 @@ button { font:inherit; color:inherit; border:0; background:none; padding:0; curs
 .c-hero { flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px; }
 .c-hero .lead { font-size:34px; line-height:1.3; }
 .c-hero .lead u { text-decoration:none; background:linear-gradient(transparent 62%, color-mix(in srgb, var(--accent) 55%, #fff) 62%); }
+
+/* 父母版：字更大，一次只说一件事，不用票面 */
+.par .body { padding:22px 22px 20px; gap:18px; }
+.p-head { display:flex; justify-content:space-between; align-items:center; }
+.p-head b { font-size:17px; font-weight:800; color:var(--muted); }
+.p-hi { font-size:30px; font-weight:900; line-height:1.3; }
+.p-prose { display:flex; flex-direction:column; gap:16px; }
+.p-prose p { margin:0; font-size:21px; line-height:1.75; }
+.p-prose strong, .p-page strong { font-weight:900; background:linear-gradient(transparent 62%, color-mix(in srgb, var(--accent) 50%, #fff) 62%); }
+.p-safe { display:flex; align-items:center; gap:12px; font-size:18px; font-weight:700; }
+.p-safe i { flex:none; width:12px; height:12px; border-radius:6px; background:#1F8A4C; box-shadow:0 0 0 5px #DDEFE4; }
+.p-btns { display:flex; flex-direction:column; gap:12px; }
+.p-btn { width:100%; min-height:62px; border-radius:20px; font-size:20px; font-weight:800; text-align:center; background:var(--primary); color:#fff; }
+.p-btn.ghost { background:#fff; color:var(--primary); border:2.500px solid var(--primary); }
+.p-note { font-size:14px; line-height:1.6; color:var(--muted); }
+.p-card { border-radius:24px; background:#fff; padding:20px 22px; display:flex; flex-direction:column; gap:8px; box-shadow:0 10px 24px -18px rgba(22,33,31,.4); }
+.p-card small { font-size:17px; font-weight:800; color:var(--muted); }
+.p-card b { font-size:25px; font-weight:900; line-height:1.4; }
+.p-card span { font-size:18px; line-height:1.7; }
+.p-card button { align-self:flex-start; min-height:44px; font-size:17px; font-weight:800; color:var(--primary); text-decoration:underline; text-underline-offset:4px; }
+.p-bar { display:flex; gap:5px; padding:6px 0 2px; }
+.p-bar i { flex:1; height:12px; border-radius:6px; background:#D5DDDA; }
+.p-bar i.d { background:var(--primary); } .p-bar i.n { background:var(--accent); }
+.p-dots { display:flex; gap:6px; }
+.p-dots i { flex:1; height:6px; border-radius:3px; background:#CBD6D2; } .p-dots i.on { background:var(--primary); }
+.p-page { flex:1; display:flex; flex-direction:column; justify-content:center; gap:18px; }
+.p-page small { font-size:19px; font-weight:800; color:var(--muted); }
+.p-page h2 { margin:0; font-size:42px; font-weight:900; line-height:1.25; }
+.p-page p { margin:0; font-size:22px; line-height:1.75; }
+.p-page .p-bar i { height:16px; border-radius:8px; }
+.p-back { min-height:48px; font-size:18px; font-weight:800; color:var(--primary); text-align:center; }
 </style>
 </head>
 <body>
 <div class="frame">
   <div class="ctl">
+    <div class="ctl-row" id="who"></div>
     <div class="ctl-row" id="dirs"></div>
     <div class="ctl-row" id="stages"></div>
     <small id="hint"></small>
@@ -147,13 +179,32 @@ button { font:inherit; color:inherit; border:0; background:none; padding:0; curs
 const ARROW = '<svg height="14" viewBox="0 0 96 14" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h84" stroke-dasharray="5 5"/><path d="M84 2l8 5-8 5"/></svg>';
 const TABS = (dot) => `<nav class="tabs"><span class="on"><i></i>路线</span><span><i></i>工具${dot ? '<em></em>' : ''}</span><span><i></i>家人</span><span><i></i>我的</span></nav>`;
 const STATIONS = [['签证与 I-20','入学前'],['入学报到','开学时'],['保持学生身份','在读期间'],['CPT 实习','读满一学年后'],['申请 OPT','毕业前后'],['OPT 第一年','毕业后'],['STEM OPT 延期','OPT 到期前'],['H-1B 抽签','每年 3 月']];
-const DIRS = { A: '一张票', B: '一条线', C: '一句话' };
+const DIRS = { kid: { A: '一张票', B: '一条线', C: '一句话' }, parent: { P1: '一段话', P2: '三个问答', P3: '一页一件事' } };
 const HINT = {
   A: '主角是票。首页只剩这一张票；第一次打开，票是空的，填两项就出票。',
   B: '主角是整条路线。一眼看到走过哪几站、现在在哪、后面还有什么；第一次打开，在线上点自己那一站。',
-  C: '主角是一句话和一个大数字。票缩成顶上一条；第一次打开，先一句话说清这是什么，再问三个问题。'
+  C: '主角是一句话和一个大数字。票缩成顶上一条；第一次打开，先一句话说清这是什么，再问三个问题。',
+  P1: '像读一段话：从上到下几句完整的话，没有卡片和数字格子。想多了解再点下面的按钮。',
+  P2: '三个家长最常问的问题，每个只给一句大字的回答，想细看再点开。',
+  P3: '一页只说一件事，字最大，点“下一页”往后看，不用上下滑。'
 };
-const S = { dir: 'A', stage: 'first', a: { school: 'UIUC', end: '' }, b: { pick: -1, ask: false }, c: { step: 0, ans: [] } };
+const S = { who: 'kid', dir: 'A', stage: 'first', a: { school: 'UIUC', end: '' }, b: { pick: -1, ask: false }, c: { step: 0, ans: [] }, p: { more: -1, page: 0, tip: '' } };
+const P_HEAD = '<div class="p-head"><b>孩子的留学路线</b><span class="pill"><i></i>UIUC</span></div>';
+const P_BAR = `<div class="p-bar">${STATIONS.map((_, i) => `<i class="${i < 4 ? 'd' : i === 4 ? 'n' : ''}"></i>`).join('')}</div>`;
+const P_SAFE = '<div class="p-safe"><i></i><span>孩子今天 11:30 报了平安</span></div>';
+const P_QA = [
+  ['孩子现在到哪一步了？', '第 5 步，共 8 步：<br>申请 OPT', 'OPT 是毕业后可以合法工作一年的许可，要向美国移民局申请。最晚 2 月 14 日前递交，还有 46 天。孩子已经做完 3 件事里的 1 件。'],
+  ['这样正常吗？', '正常。<br>要等几周到几个月。', '递交之后很长一段时间没有消息，是所有人都会遇到的，不代表出了问题。'],
+  ['我要做什么？', '不用做什么。', '材料由孩子和学校准备，家里不用寄任何东西。这里也不会要求您转账或提供银行信息。']
+];
+const P_PAGES = [
+  ['', '<div class="p-safe" style="font-size:20px"><i></i><span>今天 11:30</span></div><h2>孩子报了平安</h2><p>这是孩子自己点的。这里不显示孩子的位置。</p>'],
+  ['孩子现在到哪一步了', `<h2>第 5 步，<br>共 8 步</h2>${P_BAR}<p>现在这一步叫<strong>申请 OPT</strong>。</p>`],
+  ['OPT 是什么', '<h2>毕业后的<br>工作许可</h2><p>有了它，孩子毕业后可以在美国合法工作一年。要向美国移民局申请。</p>'],
+  ['什么时候要办好', '<h2>2 月 14 日前<br>递交</h2><p>还有 <strong>46 天</strong>。孩子已经做完 3 件事里的 1 件。</p>'],
+  ['这样正常吗', '<h2>等几个月<br>是正常的</h2><p>递交之后很长时间没有消息，所有人都会遇到，不代表出了问题。</p>'],
+  ['我要做什么', '<h2>不用做什么</h2><p>材料由孩子和学校准备，家里不用寄任何东西。</p>']
+];
 
 function ticket(cls, body) {
   return `<div class="tk ${cls}"><div class="tk-top"><div class="kick"><span>第 5 站 · 共 8 站</span><span class="chip">办理中</span></div>
@@ -221,23 +272,60 @@ const VIEW = {
     </div>${TABS(true)}`
 };
 
+VIEW.P1_home = () => `<div class="body fade">${P_HEAD}
+      <div class="p-hi">您好</div>
+      <div class="p-prose">
+        <p>孩子现在在办 <strong>OPT</strong>，这是第 5 步，一共 8 步。</p>
+        <p>OPT 是毕业后可以在美国合法工作一年的许可，要向美国移民局申请。</p>
+        <p>最晚要在 <strong>2 月 14 日</strong>前递交，还有 46 天。孩子已经做完 3 件事里的 1 件。</p>
+        <p>递交之后要等几周到几个月，期间没有消息是正常的。家里不用准备什么。</p>
+      </div>
+      ${P_SAFE}
+      <div class="p-btns"><button class="p-btn press" data-act="p-tip" data-v="会打开“问一问”：这一步家长常问的问题。">我还想问</button><button class="p-btn ghost press" data-act="p-tip" data-v="会打开名词表：OPT、I-20、EAD 这些词的解释。">这些词是什么意思</button></div>
+      ${S.p.tip ? `<div class="p-note">（粗稿里先不做：${S.p.tip}）</div>` : ''}
+      <div class="p-note">您看到的内容由孩子决定。这里不会要求您转账或提供银行信息。</div>
+    </div>`;
+VIEW.P2_home = () => `<div class="body fade">${P_HEAD}${P_SAFE}
+      ${P_QA.map((x, i) => `<div class="p-card"><small>${x[0]}</small><b>${x[1]}</b>${i === 0 ? P_BAR : ''}${S.p.more === i ? `<span>${x[2]}</span>` : ''}<button class="press" data-act="p-more" data-v="${i}">${S.p.more === i ? '收起' : '多说一点'}</button></div>`).join('')}
+      <button class="p-btn ghost press" data-act="p-tip" data-v="会打开“问一问”和名词表。">还有别的想问</button>
+      ${S.p.tip ? `<div class="p-note">（粗稿里先不做：${S.p.tip}）</div>` : ''}
+      <div class="p-note">您看到的内容由孩子决定。这里不会要求您转账或提供银行信息。</div>
+    </div>`;
+VIEW.P3_home = () => {
+  const n = P_PAGES.length, i = S.p.page;
+  if (i >= n) return `<div class="body fade"><div class="p-dots">${P_PAGES.map(() => '<i class="on"></i>').join('')}</div>
+      <div class="p-page"><h2>看完了</h2><p>孩子那边有变化时，再点开这个链接，看到的就是新的。</p></div></div>
+    <div class="foot"><button class="p-btn press" data-act="p-go" data-v="0">再看一遍</button><button class="p-btn ghost press" data-act="p-tip" data-v="x">我还想问</button></div>`;
+  const [k, html] = P_PAGES[i];
+  return `<div class="body fade"><div class="p-dots">${P_PAGES.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="p-page">${k ? `<small>${k}</small>` : ''}${html}</div></div>
+    <div class="foot"><button class="p-btn press" data-act="p-go" data-v="${i + 1}">${i === n - 1 ? '看完了' : '下一页'}</button>${i > 0 ? `<button class="p-back press" data-act="p-go" data-v="${i - 1}">上一页</button>` : '<div class="p-back"></div>'}</div>`;
+};
+
 function render() {
-  document.getElementById('dirs').innerHTML = Object.entries(DIRS).map(([k, v]) => `<button class="${S.dir === k ? 'on' : ''}" data-act="dir" data-v="${k}">${k} · ${v}</button>`).join('');
-  document.getElementById('stages').innerHTML = [['first', '第一次打开'], ['home', '填好之后的首页']].map(([k, v]) => `<button class="${S.stage === k ? 'on' : ''}" data-act="stage" data-v="${k}">${v}</button>`).join('');
+  document.getElementById('who').innerHTML = [['kid', '孩子版'], ['parent', '父母版（爸妈点开链接看到的）']].map(([k, v]) => `<button class="${S.who === k ? 'on' : ''}" data-act="who" data-v="${k}" style="flex:${k === 'kid' ? 1 : 2}">${v}</button>`).join('');
+  document.getElementById('dirs').innerHTML = Object.entries(DIRS[S.who]).map(([k, v]) => `<button class="${S.dir === k ? 'on' : ''}" data-act="dir" data-v="${k}">${k} · ${v}</button>`).join('');
+  document.getElementById('stages').innerHTML = S.who === 'parent' ? '' : [['first', '第一次打开'], ['home', '填好之后的首页']].map(([k, v]) => `<button class="${S.stage === k ? 'on' : ''}" data-act="stage" data-v="${k}">${v}</button>`).join('');
+  document.getElementById('stages').style.display = S.who === 'parent' ? 'none' : '';
+  document.getElementById('app').className = 'app' + (S.who === 'parent' ? ' par' : '');
   document.getElementById('hint').textContent = HINT[S.dir];
   // 只有换了一屏才播进场；同一屏里点选项不重播，免得闪
-  const key = [S.dir, S.stage, S.b.ask, S.c.step].join('|');
+  const key = [S.dir, S.stage, S.b.ask, S.c.step, S.p.page].join('|');
   const html = VIEW[S.dir + '_' + S.stage]();
   document.getElementById('app').innerHTML = key === lastKey ? html.replace(' fade"', '"') : html;
   lastKey = key;
 }
 let lastKey = '';
-function reset() { S.a = { school: 'UIUC', end: '' }; S.b = { pick: -1, ask: false }; S.c = { step: 0, ans: [] }; }
+function reset() { S.a = { school: 'UIUC', end: '' }; S.b = { pick: -1, ask: false }; S.c = { step: 0, ans: [] }; S.p = { more: -1, page: 0, tip: '' }; }
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
   const act = el.dataset.act, v = el.dataset.v;
-  if (act === 'dir') { S.dir = v; S.stage = 'first'; reset(); }
+  if (act === 'who') { S.who = v; S.dir = v === 'parent' ? 'P1' : 'A'; S.stage = v === 'parent' ? 'home' : 'first'; reset(); }
+  else if (act === 'dir') { S.dir = v; S.stage = S.who === 'parent' ? 'home' : 'first'; reset(); }
+  else if (act === 'p-more') S.p.more = S.p.more === Number(v) ? -1 : Number(v);
+  else if (act === 'p-go') S.p.page = Number(v);
+  else if (act === 'p-tip') S.p.tip = v === 'x' ? '' : v;
   else if (act === 'stage') { S.stage = v; reset(); }
   else if (act === 'a-school') S.a.school = v;
   else if (act === 'a-end') S.a.end = v;
@@ -249,7 +337,8 @@ document.addEventListener('click', (e) => {
   render();
 });
 const h = new URLSearchParams(location.search);
-if (h.get('d') in DIRS) S.dir = h.get('d');
+if (h.get('w') === 'parent') { S.who = 'parent'; S.dir = 'P1'; S.stage = 'home'; }
+if (h.get('d') in DIRS[S.who]) S.dir = h.get('d');
 if (h.get('s') === 'home') S.stage = 'home';
 render();
 </script>
