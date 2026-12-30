@@ -49,7 +49,7 @@ export function Plan() {
 
         <div className="soft-card">
           <span className="soft-title">怎么算的</span>
-          <span>可以递交的时间是毕业前 90 天到毕业后 60 天；OPT 开始日期只能选毕业后 60 天以内。审批时间按学校给的平均最长 120 天算，加急按 30 个工作日算；学校出新 I-20 按最多 10 个工作日算。</span>
+          <span>可以递交的时间是毕业前 90 天到毕业后 60 天；OPT 开始日期只能选毕业后 60 天以内。审批时间按学校给的平均最长 120 天算（最近常常更久，要好几个月，所以能早交就早交），加急按 30 个工作日算；学校出新 I-20 按最多 10 个工作日算。</span>
           <Source name="ISSS 官网 · OPT" url="https://isss.illinois.edu/students/employment/f1-opt/" on={GUIDES_VERIFIED_ON} />
         </div>
         <p className="footnote">这是按平均时间做的估算，不是保证。审批可能更快也可能更慢，开始日期最后由 USCIS 决定；重要的日子请留出余量。</p>

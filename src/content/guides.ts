@@ -131,24 +131,27 @@ export const GUIDES: Record<number, Guide> = {
     costs: [
       { k: 'I-765 申请费', v: '网上 470 美元，纸质 520 美元' },
       { k: '加急（可选）', v: '另加 1,780 美元，30 个工作日内出结果' },
-      { k: '一般要等多久', v: '学校给的平均数是 90 到 120 天' }
+      { k: '一般要等多久', v: '学校页面写的平均是 90 到 120 天。最近常常更久，要好几个月；以 USCIS 的处理时间页面为准' }
     ],
     pitfalls: [
       '超过 30 天 USCIS 还没收到：申请会被拒，只能请学校重新出 I-20 再来一次。',
       '网上和纸质各交一份：两份都可能被拒。',
       '必须人在美国境内时递交。',
       '递交之后不要退掉当学期的注册，否则学校必须终止你的学生记录。',
-      '纸质表常见的错：签名写出了框；漏填以前用过的 SEVIS 号。'
+      '纸质表常见的错：签名写出了框；漏填以前用过的 SEVIS 号。',
+      '按 90 到 120 天来定入职日期：最近审批偏慢。能早交就早交；入职日期不能拖的，考虑加急。'
     ],
     sources: [
       { name: 'USCIS · I-765', url: 'https://www.uscis.gov/i-765' },
+      { name: 'USCIS · 处理时间查询', url: 'https://egov.uscis.gov/processing-times/' },
       { name: 'ISSS 官网 · OPT', url: ISSS + 'employment/f1-opt/' }
     ]
   },
   6: {
     steps: [
       { t: 'EAD 到手、到了开始日期，再开始工作' },
-      { t: '开始工作 10 天内报告雇主信息', d: '不报告，系统会当作你没有工作，继续算失业天数。', school: { uiuc: '在 iSTART 提交 OPT Employer Information Update，并上传 EAD 卡的复印件。' } },
+      { t: '开始工作 10 天内报告雇主信息', d: '不报告，系统会当作你没有工作，继续算失业天数。', school: { uiuc: '在 iSTART 提交 OPT Employer Information Update，并上传 EAD 卡的复印件。这是学校要求必须做的。' } },
+      { t: '留意 SEVP 发来的开户邮件', d: 'OPT 批准、并且到了开始日期之后会收到，标题里有 Create an SEVP Portal account。链接只能用一次，14 天后失效；过期了可以请学校重发。', school: { uiuc: '在 SEVP Portal 上报告不是学校要求的；必须做的是在 iSTART 报告。' } },
       { t: '换工作、没工作了、搬家、换邮箱：都在 10 天内更新' },
       { t: '自己记着失业天数', d: 'OPT 的 12 个月里，累计不能超过 90 天。可以用“工具”里的失业天数来算。' },
       { t: '出境前检查证件', d: 'OPT 期间旅行签字只管 6 个月，还要带 EAD 和雇主证明。可以用“工具”里的出入境检查。' },
@@ -164,6 +167,7 @@ export const GUIDES: Record<number, Guide> = {
     sources: [
       { name: 'Study in the States · 失业天数', url: SDH + 'sevis-help-hub/student-records/fm-student-employment/unemployment-counter' },
       { name: 'Study in the States · 报告雇主', url: SDH + 'sevis-help-hub/student-records/fm-student-employment/add-edit-delete-opt-employer' },
+      { name: 'Study in the States · 开 SEVP Portal 账号', url: SDH + 'create-an-sevp-portal-account' },
       { name: 'ISSS 官网 · OPT', url: ISSS + 'employment/f1-opt/' }
     ]
   },

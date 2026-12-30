@@ -31,7 +31,7 @@ export const TERMS: Term[] = [
   { id: 'noa', term: 'Notice of Action', cn: '收据或批准通知', stations: [5, 7], kid: 'USCIS 寄来的通知（I-797）。递交后先收到收据，上面有查进度用的 receipt number。', parent: '移民局寄来的通知。先来的是“已收到申请”的收据，之后才是结果。' },
   { id: 'rfe', term: 'RFE', cn: '补材料通知', stations: [5, 7], kid: 'Request for Evidence。USCIS 要求补充材料，通知上会写截止日期。', parent: '移民局要求补充材料的通知。收到它不代表被拒，按要求补上就可以。' },
   { id: 'premium', term: 'Premium Processing', cn: '加急', stations: [5, 7], kid: '多交一笔费用，USCIS 在 30 个工作日内给结果。可以递交时一起申请，也可以之后再加。', parent: '多交一笔钱，让移民局在大约六周内给结果。不是必须的，孩子会根据入职时间决定。' },
-  { id: 'sevpportal', term: 'SEVP Portal', cn: 'OPT 期间的报告网站', stations: [6], kid: 'OPT 获批后可以自己更新住址和雇主信息的政府网站。学校如果要求在自己的系统里报告，以学校为准。', parent: '孩子工作期间，用来向政府更新住址和雇主信息的网站。' },
+  { id: 'sevpportal', term: 'SEVP Portal', cn: 'OPT 期间的报告网站', stations: [6], kid: 'OPT 批准、到了开始日期之后，政府会发邮件让你开账号（链接 14 天后失效），之后可以在上面更新住址和雇主信息。学校要求在自己的系统里报告的，以学校为准：UIUC 必须在 iSTART 报告，这里不是必须的。', parent: '孩子工作期间，用来向政府更新住址和雇主信息的网站。' },
   { id: 'unemployment', term: 'Unemployment days', cn: '失业天数', stations: [6, 7], kid: 'OPT 期间没有工作的天数会累计。12 个月的 OPT 最多 90 天；有 STEM 延期的话，前后一共 150 天。', parent: '孩子拿到工作许可后，没有工作的日子会被累计，最多 90 天。所以毕业后找工作有一个时间上的限度。' },
   { id: 'stemopt', term: 'STEM OPT', cn: '理工科的延期', stations: [7], kid: '专业在 STEM 清单上的，可以把 OPT 再延长 24 个月。', parent: '理工科专业的孩子，可以把工作许可再延长两年。' },
   { id: 'i983', term: 'I-983', cn: '培训计划表', stations: [7], kid: 'STEM 延期要交的培训计划，和雇主一起填，交给学校。', parent: '申请延期时，孩子和雇主一起填的一份计划表。' },

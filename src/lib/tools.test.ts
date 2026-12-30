@@ -150,7 +150,7 @@ describe('知识库：每一站的"怎么办"', () => {
     }
   });
   it('来源都是 https 的官方域名', () => {
-    const allowed = ['studyinthestates.dhs.gov', 'isss.illinois.edu', 'www.uscis.gov', 'ice.gov', 'i94.cbp.dhs.gov', 'content.govdelivery.com'];
+    const allowed = ['studyinthestates.dhs.gov', 'isss.illinois.edu', 'www.uscis.gov', 'egov.uscis.gov', 'ice.gov', 'i94.cbp.dhs.gov', 'content.govdelivery.com'];
     for (const g of Object.values(GUIDES)) for (const s of g.sources) {
       const u = new URL(s.url);
       expect(u.protocol).toBe('https:');
