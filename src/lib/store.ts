@@ -77,7 +77,10 @@ function load(): Profile {
     if (raw) {
       const saved = JSON.parse(raw) as Partial<Profile>;
       // 用户自己的资料里没有的项目，不能拿示例数据来补：示例里那个 I-20 签发日只属于示例
-      return saved.demo === false ? { ...DEMO, i20Issued: undefined, doneWhen: {}, checked: {}, ...saved } : { ...DEMO, ...saved };
+      const own: Profile = saved.demo === false ? { ...DEMO, i20Issued: undefined, doneWhen: {}, checked: {}, ...saved } : { ...DEMO, ...saved };
+      // 以前就填过递交日期的人：把“递交 I-765”那条待办补上勾
+      if (own.app?.kind === 'opt' && own.app.steps.filed && !own.checked['5-1']) own.checked = { ...own.checked, '5-1': true };
+      return own;
     }
   } catch {
     // 隐私模式下 localStorage 可能不可用，这时只在内存里保存

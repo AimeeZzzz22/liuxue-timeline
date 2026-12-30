@@ -1,4 +1,5 @@
 // 工具：申请进度。OPT 或 STEM 延期的 I-765 走到哪一步，每一步记一个日期。不记收据号。
+import { FILED_TODO } from '../lib/progress';
 import { DateRow } from '../components/Fields';
 import { Header, Source } from '../components/Parts';
 import { GUIDES_VERIFIED_ON } from '../content/guides';
@@ -14,7 +15,11 @@ export function Apply() {
   const kind: AppKind = p.app?.kind ?? (p.current >= 7 && p.stem ? 'stem' : 'opt');
   const steps = (p.app?.steps ?? {}) as Steps;
   const v = appView(kind, steps, today);
-  const set = (patch: Steps) => update({ app: { kind, steps: { ...steps, ...patch } } });
+  // 填了 OPT 的递交日期，就等于“递交 I-765”这条待办做完了：一起打勾，首页的票也不再倒数截止日
+  const set = (patch: Steps) => update({
+    app: { kind, steps: { ...steps, ...patch } },
+    ...(kind === 'opt' && patch.filed ? { checked: { ...p.checked, [FILED_TODO]: true } } : {})
+  });
 
   return (
     <div className="screen">

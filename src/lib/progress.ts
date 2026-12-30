@@ -5,6 +5,9 @@ import type { PathAnswers } from './path';
 import type { Profile } from './store';
 
 export type StationState = 'done' | 'now' | 'next';
+/** “30 天内递交 I-765 并缴费”这条待办 */
+export const FILED_TODO = '5-1';
+export const hasFiled = (p: Profile): boolean => !!p.checked[FILED_TODO] || (p.app?.kind !== 'stem' && !!p.app?.steps.filed);
 /** “毕业后升学”这一站：只在继续读书的路线上出现，排在实习（第 4 站）之后 */
 export const STUDY_STATION = 9;
 /** 硕士、博士：有些学校规定和本科不一样 */
@@ -30,6 +33,8 @@ export interface Countdown {
 /** 这一站有没有能算出具体日期的截止日。目前只有申请 OPT 这一站有。 */
 export function countdownFor(p: Profile, id: number, today: string): Countdown | null {
   if (id !== 5) return null;
+  // 已经递交了（勾了那条待办，或在“申请进度”里填了递交日期），就没有截止日可数了
+  if (hasFiled(p)) return null;
   const date = optWindow(p.programEnd).latest;
   const daysLeft = daysBetween(today, date);
   return { date, daysLeft, overdue: daysLeft < 0 };
@@ -37,7 +42,7 @@ export function countdownFor(p: Profile, id: number, today: string): Countdown |
 
 /** 单条待办上的小标签，比如"还剩 22 天" */
 export function todoChip(p: Profile, id: number, index: number, today: string): string | null {
-  if (id === 5 && index === 1 && p.i20Issued) {
+  if (id === 5 && index === 1 && p.i20Issued && !hasFiled(p)) {
     const d = earlier(i765Deadline(p.i20Issued), optWindow(p.programEnd).latest);
     const left = daysBetween(today, d);
     return left < 0 ? '已过期' : left === 0 ? '今天截止' : `还剩 ${left} 天`;

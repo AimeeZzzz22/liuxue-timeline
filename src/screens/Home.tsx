@@ -7,7 +7,7 @@ import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { fmtShortCN, todayLocal, addMonths } from '../lib/dates';
 import { REDUCED, mix, rise, spring, sweep } from '../lib/motion';
-import { countdownFor, doneCount, stateOf, visibleStations } from '../lib/progress';
+import { countdownFor, doneCount, stateOf, visibleStations, hasFiled } from '../lib/progress';
 import { update, useProfile } from '../lib/store';
 import { docAlerts, unemployment, unemploymentLimit } from '../lib/tools';
 import { useNav, useRootCovered } from '../nav';
@@ -107,6 +107,8 @@ export function Home() {
                   <b className={'big' + (cd.overdue ? ' danger' : '')}><RollNumber value={Math.abs(cd.daysLeft)} intro={intro} stagger={90} /></b>
                   <span><b>{cd.overdue ? '天前已截止' : '天后截止'}</b><small>最晚 {fmtShortCN(cd.date)}递交</small></span>
                 </span>
+              ) : s.id === 5 && hasFiled(p) ? (
+                <span className="wide"><small>已递交</small><b className="stub-text">{p.app?.steps.filed ? `${fmtShortCN(p.app.steps.filed)}递交，在等审批` : '在等审批'}</b></span>
               ) : (
                 <span className="wide"><small>要注意的时间</small><b className="stub-text">{s.deadline}</b></span>
               )}

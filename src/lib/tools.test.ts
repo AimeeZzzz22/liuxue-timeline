@@ -320,7 +320,7 @@ describe('报平安带照片和一句话', () => {
 });
 
 import { pathChain, pathDone, pathFromTo, pathRows, pickPath } from './path';
-import { applyPath, visibleStations } from './progress';
+import { applyPath, countdownFor, hasFiled, todoChip, visibleStations } from './progress';
 
 describe('选路线', () => {
   it('一个一个路口出现；博士没有“继续读书”', () => {
@@ -408,5 +408,23 @@ describe('首页“我的情况”', () => {
     expect(spanParts(9)).toEqual({ value: '9', unit: '天' });
     expect(spanParts(154)).toEqual({ value: '5', unit: '个月' });
     expect(spanParts(1200)).toEqual({ value: '3', unit: '年' });
+  });
+});
+
+describe('递交之后，票不再倒数', () => {
+  const base = { ...DEMO, demo: false, programEnd: '2027-05-15', current: 5, i20Issued: '2026-12-21', checked: {} };
+  it('没递交：有截止日和“还剩几天”', () => {
+    expect(countdownFor(base, 5, '2026-12-30')).not.toBeNull();
+    expect(todoChip(base, 5, 1, '2026-12-30')).toBe('还剩 21 天');
+  });
+  it('勾了那条待办，或填了递交日期：都算已递交', () => {
+    const ticked = { ...base, checked: { '5-1': true } };
+    const filed = { ...base, app: { kind: 'opt' as const, steps: { filed: '2026-12-07' } } };
+    for (const p of [ticked, filed]) {
+      expect(hasFiled(p)).toBe(true);
+      expect(countdownFor(p, 5, '2026-12-30')).toBeNull();
+      expect(todoChip(p, 5, 1, '2026-12-30')).toBeNull();
+    }
+    expect(hasFiled({ ...base, app: { kind: 'stem' as const, steps: { filed: '2026-12-07' } } })).toBe(false);
   });
 });
