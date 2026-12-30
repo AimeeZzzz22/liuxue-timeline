@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
 <meta name="theme-color" content="#16211F" />
-<title>第一屏的粗稿 · 孩子版和父母版</title>
+<title>第一屏的粗稿（第二轮）· 孩子版和父母版</title>
 <style>
 /* 粗稿：只为了比较三个方向，不是最终样子。颜色、字体、票面沿用 app 里已经定的。 */
 :root { --bg:#F2F5F4; --ink:#16211F; --muted:#4D5C59; --line:#E4EAE8; --ring:#9FB1AC; --primary:#13294B; --accent:#FF5F05; --soft:#E8EDF4;
@@ -163,6 +163,60 @@ button { font:inherit; color:inherit; border:0; background:none; padding:0; curs
 .p-page p { margin:0; font-size:22px; line-height:1.75; }
 .p-page .p-bar i { height:16px; border-radius:8px; }
 .p-back { min-height:48px; font-size:18px; font-weight:800; color:var(--primary); text-align:center; }
+
+/* 第二轮：第一屏要放得下 票 + 提醒 + 全部待办 + 路线（孩子版）；到哪一步 + 报平安和好消息 + 8 站 + 三段说明（父母版） */
+.ico { width:44px; height:44px; border-radius:22px; background:#fff; display:flex; align-items:center; justify-content:center; color:var(--primary); box-shadow:0 4px 12px -4px rgba(22,33,31,.12); }
+.hello .r { display:flex; align-items:center; gap:8px; }
+.sec { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:-6px; }
+.sec b { font-size:17px; font-weight:900; } .sec span { font-size:13px; font-weight:700; color:var(--muted); } .sec button { font-size:13px; font-weight:800; color:var(--primary); min-height:30px; }
+.warn { display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius:14px; background:#FFF6E3; color:#5A3A00; font-size:14px; font-weight:700; }
+.warn i { flex:none; width:8px; height:8px; border-radius:4px; background:#C77700; } .warn span { flex:1; } .warn em { font-style:normal; opacity:.6; }
+.td { border-radius:18px; background:#fff; padding:2px 16px; box-shadow:0 6px 16px -10px rgba(22,33,31,.14); }
+.td div { min-height:50px; display:flex; align-items:center; gap:12px; font-size:15px; }
+.td div + div { border-top:1px solid var(--line); }
+.td i { flex:none; width:24px; height:24px; border-radius:8px; border:2.500px solid var(--ring); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:14px; font-weight:900; color:#fff; }
+.td .on i { background:var(--primary); border-color:var(--primary); } .td .on span { color:var(--muted); text-decoration:line-through; }
+.td span { flex:1; } .td em { font-style:normal; font-size:12px; font-weight:800; color:var(--primary); background:var(--soft); padding:3px 9px; border-radius:999px; }
+.td.flat { box-shadow:none; background:transparent; padding:0; }
+.mr { display:flex; flex-direction:column; padding-left:26px; position:relative; }
+.mr::before { content:''; position:absolute; left:7px; top:12px; bottom:12px; width:3px; border-radius:2px; background:#CBD6D2; }
+.mr div { position:relative; min-height:34px; display:flex; justify-content:space-between; align-items:center; font-size:14px; color:var(--muted); }
+.mr div::before { content:''; position:absolute; left:-24px; top:50%; width:13px; height:13px; margin-top:-6.500px; border-radius:7px; background:var(--bg); border:3px solid #CBD6D2; }
+.mr .d::before { background:var(--primary); border-color:var(--primary); } .mr .n::before { background:var(--accent); border-color:var(--primary); }
+.mr .n { color:var(--ink); font-weight:800; }
+.a-count.sm b { font-size:46px; } .a-count.sm span { font-size:14px; }
+.tk.a2 .tk-top { padding:16px 18px 18px; gap:10px; } .tk.a2 .od b { font-size:38px; } .tk.a2 .tk-stub { padding:14px 18px 16px; }
+.b-in { flex:1; display:flex; flex-direction:column; gap:10px; min-width:0; }
+.strip8 { display:flex; flex-direction:column; gap:8px; }
+.strip8 .bar { display:flex; gap:4px; } .strip8 .bar i { flex:1; height:10px; border-radius:5px; background:#D5DDDA; } .strip8 .bar i.d { background:var(--primary); } .strip8 .bar i.n { background:var(--accent); }
+.strip8 .lab { display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:var(--muted); } .strip8 .lab b { color:var(--ink); }
+.c-big.sm b { font-size:84px; } .c-big.sm { padding:2px 0 0; }
+.c-first { font-size:12px; font-weight:800; color:var(--accent); filter:brightness(.8); }
+/* 父母版第二轮 */
+.p-sec { font-size:19px; font-weight:900; margin-bottom:-8px; padding-top:6px; }
+.p-news { display:flex; align-items:center; gap:14px; border-radius:20px; background:#fff; padding:16px 18px; box-shadow:0 10px 24px -18px rgba(22,33,31,.4); }
+.p-news i { flex:none; width:46px; height:46px; border-radius:23px; border:3px solid var(--accent); color:var(--accent); filter:brightness(.85); display:flex; align-items:center; justify-content:center; font-style:normal; font-size:22px; font-weight:900; }
+.p-news span { display:flex; flex-direction:column; } .p-news b { font-size:19px; } .p-news small { font-size:15px; color:var(--muted); }
+.p-list { display:flex; flex-direction:column; border-radius:20px; background:#fff; padding:6px 18px; }
+.p-list div { min-height:54px; display:flex; align-items:center; gap:12px; font-size:18px; color:var(--muted); }
+.p-list div + div { border-top:1px solid var(--line); }
+.p-list i { flex:none; width:30px; height:30px; border-radius:15px; background:#E3E8E6; color:#2F3B38; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:15px; font-weight:900; }
+.p-list .d i { background:var(--primary); color:#fff; } .p-list .n i { background:var(--accent); color:#1A1A1A; }
+.p-list span { flex:1; display:flex; flex-direction:column; line-height:1.3; } .p-list small { font-size:14px; }
+.p-list .d { color:var(--ink); } .p-list .n { color:var(--ink); font-weight:900; } .p-list em { font-style:normal; font-size:14px; font-weight:800; }
+.p-card.open b { font-size:22px; } .p-card.open span { font-size:18px; }
+.p-line { position:relative; padding-left:46px; display:flex; flex-direction:column; }
+.p-line::before { content:''; position:absolute; left:13px; top:16px; bottom:16px; width:6px; border-radius:3px; background:#CBD6D2; }
+.p-st { position:relative; min-height:58px; display:flex; flex-direction:column; justify-content:center; font-size:19px; color:var(--muted); }
+.p-st::before { content:attr(data-n); position:absolute; left:-46px; top:13px; width:32px; height:32px; border-radius:16px; background:#E3E8E6; color:#2F3B38; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:900; z-index:1; }
+.p-st small { font-size:14px; }
+.p-st.d { color:var(--ink); } .p-st.d::before { background:var(--primary); color:#fff; }
+.p-st.d::after, .p-st.n::after { content:''; position:absolute; left:-33px; top:-14px; height:30px; width:6px; background:var(--primary); }
+.p-st.d:first-child::after { display:none; }
+.p-st.n { margin:8px 0; } .p-st.n::before { background:var(--accent); color:#1A1A1A; box-shadow:0 0 0 4px #fff, 0 0 0 7px var(--primary); top:22px; }
+.p-now { border-radius:22px; background:#fff; padding:18px 20px; display:flex; flex-direction:column; gap:6px; color:var(--ink); box-shadow:0 12px 26px -18px rgba(22,33,31,.45); }
+.p-now h3 { margin:0; font-size:24px; font-weight:900; line-height:1.35; } .p-now small { font-size:15px; font-weight:800; color:var(--primary); padding-top:8px; } .p-now span { font-size:18px; line-height:1.65; }
+.p-flag { display:block; align-self:stretch; margin-top:10px; padding:10px 14px; border-radius:14px; background:#FFF1E6; color:#8A3A00; font-size:15px; font-weight:800; }
 </style>
 </head>
 <body>
@@ -179,32 +233,26 @@ button { font:inherit; color:inherit; border:0; background:none; padding:0; curs
 const ARROW = '<svg height="14" viewBox="0 0 96 14" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h84" stroke-dasharray="5 5"/><path d="M84 2l8 5-8 5"/></svg>';
 const TABS = (dot) => `<nav class="tabs"><span class="on"><i></i>路线</span><span><i></i>工具${dot ? '<em></em>' : ''}</span><span><i></i>家人</span><span><i></i>我的</span></nav>`;
 const STATIONS = [['签证与 I-20','入学前'],['入学报到','开学时'],['保持学生身份','在读期间'],['CPT 实习','读满一学年后'],['申请 OPT','毕业前后'],['OPT 第一年','毕业后'],['STEM OPT 延期','OPT 到期前'],['H-1B 抽签','每年 3 月']];
-const DIRS = { kid: { A: '一张票', B: '一条线', C: '一句话' }, parent: { P1: '一段话', P2: '三个问答', P3: '一页一件事' } };
+const DIRS = { kid: { A: '票为主', B: '路线为主', C: '数字为主' }, parent: { P1: '一段话', P2: '问答卡片', P3: '一条线' } };
 const HINT = {
-  A: '主角是票。首页只剩这一张票；第一次打开，票是空的，填两项就出票。',
-  B: '主角是整条路线。一眼看到走过哪几站、现在在哪、后面还有什么；第一次打开，在线上点自己那一站。',
-  C: '主角是一句话和一个大数字。票缩成顶上一条；第一次打开，先一句话说清这是什么，再问三个问题。',
-  P1: '像读一段话：从上到下几句完整的话，没有卡片和数字格子。想多了解再点下面的按钮。',
-  P2: '三个家长最常问的问题，每个只给一句大字的回答，想细看再点开。',
-  P3: '一页只说一件事，字最大，点“下一页”往后看，不用上下滑。'
+  A: '票最大，下面依次是提醒、全部待办、前后三站。和现在的首页最像，但去掉了搜索框、学校卡和示例卡。',
+  B: '整条路线当骨架：走完的站在上面，现在这一站展开成票和待办，后面的站在下面。',
+  C: '大数字最显眼，票缩成顶上一条；待办全部列出，路线压成一条 8 格的进度。',
+  P1: '先读四句话，再往下是好消息和 8 站。没有问答卡片，像一段说明。',
+  P2: '四个问题各一张卡片，回答直接展开；下面是好消息和 8 站。',
+  P3: '8 站连成一条线，孩子现在这一步在线上展开，三段说明和好消息都写在这一步里。'
 };
 const S = { who: 'kid', dir: 'A', stage: 'first', a: { school: 'UIUC', end: '' }, b: { pick: -1, ask: false }, c: { step: 0, ans: [] }, p: { more: -1, page: 0, tip: '' } };
+const SEARCH = '<span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></svg></span>';
+const HELLO = `<div class="hello"><div><small>晚上好</small><b>我的留学路线</b></div><div class="r">${SEARCH}<span class="pill"><i></i>UIUC</span></div></div>`;
+const WARN = '<div class="warn"><i></i><span>护照还有 142 天到期</span><em>›</em></div>';
+const TODOS = (cls) => `<div class="td ${cls || ''}"><div class="on"><i>✓</i><span>向学校申请带 OPT 推荐的新 I-20</span></div><div><i></i><span>30 天内递交 I-765 并缴费</span><em>还剩 21 天</em></div><div><i></i><span>选好 OPT 的开始日期</span></div></div>`;
+const ALIAS = ['学生签证', '开学登记', '在读期间', '实习许可', '毕业后的工作许可', '凭工卡工作', '工作许可延长两年', '工作签证抽签'];
+const P_NEWS = '<div class="p-news"><i>✓</i><span><b>孩子递交了 OPT 申请</b><small>12 月 27 日 · 点开看这是什么意思</small></span></div>';
 const P_HEAD = '<div class="p-head"><b>孩子的留学路线</b><span class="pill"><i></i>UIUC</span></div>';
 const P_BAR = `<div class="p-bar">${STATIONS.map((_, i) => `<i class="${i < 4 ? 'd' : i === 4 ? 'n' : ''}"></i>`).join('')}</div>`;
 const P_SAFE = '<div class="p-safe"><i></i><span>孩子今天 11:30 报了平安</span></div>';
-const P_QA = [
-  ['孩子现在到哪一步了？', '第 5 步，共 8 步：<br>申请 OPT', 'OPT 是毕业后可以合法工作一年的许可，要向美国移民局申请。最晚 2 月 14 日前递交，还有 46 天。孩子已经做完 3 件事里的 1 件。'],
-  ['这样正常吗？', '正常。<br>要等几周到几个月。', '递交之后很长一段时间没有消息，是所有人都会遇到的，不代表出了问题。'],
-  ['我要做什么？', '不用做什么。', '材料由孩子和学校准备，家里不用寄任何东西。这里也不会要求您转账或提供银行信息。']
-];
-const P_PAGES = [
-  ['', '<div class="p-safe" style="font-size:20px"><i></i><span>今天 11:30</span></div><h2>孩子报了平安</h2><p>这是孩子自己点的。这里不显示孩子的位置。</p>'],
-  ['孩子现在到哪一步了', `<h2>第 5 步，<br>共 8 步</h2>${P_BAR}<p>现在这一步叫<strong>申请 OPT</strong>。</p>`],
-  ['OPT 是什么', '<h2>毕业后的<br>工作许可</h2><p>有了它，孩子毕业后可以在美国合法工作一年。要向美国移民局申请。</p>'],
-  ['什么时候要办好', '<h2>2 月 14 日前<br>递交</h2><p>还有 <strong>46 天</strong>。孩子已经做完 3 件事里的 1 件。</p>'],
-  ['这样正常吗', '<h2>等几个月<br>是正常的</h2><p>递交之后很长时间没有消息，所有人都会遇到，不代表出了问题。</p>'],
-  ['我要做什么', '<h2>不用做什么</h2><p>材料由孩子和学校准备，家里不用寄任何东西。</p>']
-];
+
 
 function ticket(cls, body) {
   return `<div class="tk ${cls}"><div class="tk-top"><div class="kick"><span>第 5 站 · 共 8 站</span><span class="chip">办理中</span></div>
@@ -227,12 +275,13 @@ const VIEW = {
     </div>
     <div class="foot"><button class="btn press" data-act="done" ${S.a.end ? '' : 'disabled'}>出票</button></div>`,
 
-  A_home: () => `<div class="body fade">
-      <div class="hello"><div><small>晚上好</small><b>我的留学路线</b></div><span class="pill"><i></i>UIUC</span></div>
-      ${ticket('', `<div class="a-count"><b>46</b><span>天后截止<br>最晚 2 月 14 日递交</span></div>
-        <div class="a-next"><i></i><span><small>下一件事</small><b>递交 I-765 并缴费</b></span><em>还剩 21 天</em></div>`)}
-      <div class="a-links"><button class="press"><b>1 / 3</b><small>这一站的待办</small></button><button class="press"><b>8 站</b><small>整条路线</small></button><button class="press"><b>搜一搜</b><small>查规则和名词</small></button></div>
-    </div>${TABS(true)}`,
+  A_home: () => `<div class="body fade">${HELLO}
+      ${ticket('a2', `<div class="a-count sm"><b>46</b><span>天后截止<br>最晚 2 月 14 日递交</span></div>`)}
+      ${WARN}
+      <div class="sec"><b>这一站要做</b><span>完成 1 / 3</span></div>${TODOS()}
+      <div class="sec"><b>路线</b><button>全部 8 站 ›</button></div>
+      <div class="mr"><div class="d"><span>CPT 实习</span><span>已走完</span></div><div class="n"><span>申请 OPT</span><span>现在</span></div><div><span>OPT 第一年</span><span>毕业后</span></div></div>
+    </div>${TABS(false)}`,
 
   B_first: () => S.b.ask ? `<div class="body fade">
       <div><div class="lead">${STATIONS[S.b.pick][0]}，<br>记下了。</div><div class="sub">再告诉我们哪天毕业，就能算出你的截止日期。</div></div>
@@ -243,15 +292,14 @@ const VIEW = {
     </div>
     <div class="foot"><button class="btn press" data-act="b-next" ${S.b.pick < 0 ? 'disabled' : ''}>${S.b.pick < 0 ? '点一下你在的那一站' : '就是这一站'}</button></div>`,
 
-  B_home: () => `<div class="body fade">
-      <div class="hello"><div><small>晚上好</small><b>我的留学路线</b></div><span class="pill"><i></i>UIUC</span></div>
+  B_home: () => `<div class="body fade">${HELLO}${WARN}
       <div class="line">
         ${STATIONS.slice(0, 4).map((s) => `<div class="st past"><b>${s[0]}</b><small>已走完</small></div>`).join('')}
-        <div class="st now">${ticket('b-tk', `<div class="b-row"><b>46 天</b><span>最晚 2 月 14 日递交</span></div>
-          <div class="a-next"><i></i><span><small>下一件事</small><b>递交 I-765 并缴费</b></span><em>21 天</em></div>`)}</div>
+        <div class="st now"><div class="b-in">${ticket('b-tk', `<div class="b-row"><b>46 天</b><span>最晚 2 月 14 日递交</span></div>`)}
+          <div class="sec"><b>这一站要做</b><span>完成 1 / 3</span></div>${TODOS()}</div></div>
         ${STATIONS.slice(5).map((s) => `<div class="st"><b>${s[0]}</b><small>${s[1]}</small></div>`).join('')}
       </div>
-    </div>${TABS(true)}`,
+    </div>${TABS(false)}`,
 
   C_first: () => {
     const Q = [['你在哪所学校？', ['UIUC', '其他学校']], ['哪天毕业？', ['2026 年 12 月', '2027 年 5 月', '别的日期']], ['现在办到哪一步了？', ['还在读', '正在申请 OPT', '已经在 OPT 工作']]];
@@ -265,42 +313,54 @@ const VIEW = {
   },
 
   C_home: () => `<div class="body fade">
-      <button class="c-strip press"><span><small>第 5 站 · 共 8 站</small><b>在读 → OPT</b></span><span class="chip">办理中</span></button>
-      <div class="c-big"><small>申请 OPT，还有</small><b>46<span>天</span></b><em>最晚 2 月 14 日递交</em></div>
-      <div class="c-do"><small>现在只要做这一件事</small><b>递交 I-765 并缴费</b><div class="sub" style="font-size:14px;margin-top:-6px">新 I-20 签发后 30 天内要被 USCIS 收到，还剩 21 天。</div><button class="btn press">做完了，打勾</button></div>
-      <div class="c-more"><button class="press">这一站的 3 件事 <span>›</span></button><button class="press">整条路线，8 站 <span>›</span></button><button class="press">UIUC 的要求 <span>›</span></button></div>
-    </div>${TABS(true)}`
+      <div class="hello"><button class="c-strip press" style="flex:1"><span><small>第 5 站 · 共 8 站</small><b>在读 → OPT</b></span><span class="chip">办理中</span></button><div class="r" style="margin-left:10px">${SEARCH}</div></div>
+      <div class="c-big sm"><small>申请 OPT，还有</small><b>46<span>天</span></b><em>最晚 2 月 14 日递交</em></div>
+      ${WARN}
+      <div class="sec"><b>这一站要做</b><span>完成 1 / 3</span></div>${TODOS()}
+      <div class="strip8"><div class="bar">${STATIONS.map((_, i) => `<i class="${i < 4 ? 'd' : i === 4 ? 'n' : ''}"></i>`).join('')}</div>
+        <div class="lab"><span>上一站 CPT 实习</span><b>现在 申请 OPT</b><span>下一站 OPT 第一年</span></div></div>
+    </div>${TABS(false)}`
 };
+
+const P_FOOT = () => `<div class="p-btns"><button class="p-btn press" data-act="p-tip" data-v="会打开“问一问”：这一步家长常问的问题。">我还想问</button><button class="p-btn ghost press" data-act="p-tip" data-v="会打开名词表：OPT、I-20、EAD 这些词的解释。">这些词是什么意思</button></div>
+      ${S.p.tip ? `<div class="p-note">（粗稿里先不做：${S.p.tip}）</div>` : ''}
+      <div class="p-note">您看到的内容由孩子决定。这里不会要求您转账或提供银行信息。</div>`;
+const P_ROUTE = `<div class="p-list">${STATIONS.map((s, i) => `<div class="${i < 4 ? 'd' : i === 4 ? 'n' : ''}"><i>${i < 4 ? '✓' : i + 1}</i><span>${s[0]}<small>${ALIAS[i]}</small></span>${i === 4 ? '<em>现在</em>' : ''}</div>`).join('')}</div>`;
 
 VIEW.P1_home = () => `<div class="body fade">${P_HEAD}
       <div class="p-hi">您好</div>
+      ${P_SAFE}
       <div class="p-prose">
         <p>孩子现在在办 <strong>OPT</strong>，这是第 5 步，一共 8 步。</p>
         <p>OPT 是毕业后可以在美国合法工作一年的许可，要向美国移民局申请。</p>
-        <p>最晚要在 <strong>2 月 14 日</strong>前递交，还有 46 天。孩子已经做完 3 件事里的 1 件。</p>
-        <p>递交之后要等几周到几个月，期间没有消息是正常的。家里不用准备什么。</p>
+        <p>递交之后要等几周到几个月，期间没有消息是正常的。</p>
+        <p>材料由孩子和学校准备，家里不用寄任何东西。</p>
       </div>
-      ${P_SAFE}
-      <div class="p-btns"><button class="p-btn press" data-act="p-tip" data-v="会打开“问一问”：这一步家长常问的问题。">我还想问</button><button class="p-btn ghost press" data-act="p-tip" data-v="会打开名词表：OPT、I-20、EAD 这些词的解释。">这些词是什么意思</button></div>
-      ${S.p.tip ? `<div class="p-note">（粗稿里先不做：${S.p.tip}）</div>` : ''}
-      <div class="p-note">您看到的内容由孩子决定。这里不会要求您转账或提供银行信息。</div>
+      <div class="p-sec">孩子的好消息</div>${P_NEWS}
+      <div class="p-sec">整条路线</div>${P_ROUTE}
+      ${P_FOOT()}
     </div>`;
 VIEW.P2_home = () => `<div class="body fade">${P_HEAD}${P_SAFE}
-      ${P_QA.map((x, i) => `<div class="p-card"><small>${x[0]}</small><b>${x[1]}</b>${i === 0 ? P_BAR : ''}${S.p.more === i ? `<span>${x[2]}</span>` : ''}<button class="press" data-act="p-more" data-v="${i}">${S.p.more === i ? '收起' : '多说一点'}</button></div>`).join('')}
-      <button class="p-btn ghost press" data-act="p-tip" data-v="会打开“问一问”和名词表。">还有别的想问</button>
-      ${S.p.tip ? `<div class="p-note">（粗稿里先不做：${S.p.tip}）</div>` : ''}
-      <div class="p-note">您看到的内容由孩子决定。这里不会要求您转账或提供银行信息。</div>
+      <div class="p-card open"><small>孩子现在到哪一步了？</small><b>第 5 步，共 8 步：申请 OPT</b>${P_BAR}</div>
+      <div class="p-card open"><small>这是什么？</small><span>OPT 是毕业后可以在美国合法工作一年的许可，要向美国移民局申请。</span></div>
+      <div class="p-card open"><small>这样正常吗？</small><span>递交之后要等几周到几个月，期间没有消息是正常的。</span></div>
+      <div class="p-card open"><small>我能做什么？</small><span>材料由孩子和学校准备，家里不用寄任何东西。</span></div>
+      <div class="p-sec">孩子的好消息</div>${P_NEWS}
+      <div class="p-sec">整条路线</div>${P_ROUTE}
+      ${P_FOOT()}
     </div>`;
-VIEW.P3_home = () => {
-  const n = P_PAGES.length, i = S.p.page;
-  if (i >= n) return `<div class="body fade"><div class="p-dots">${P_PAGES.map(() => '<i class="on"></i>').join('')}</div>
-      <div class="p-page"><h2>看完了</h2><p>孩子那边有变化时，再点开这个链接，看到的就是新的。</p></div></div>
-    <div class="foot"><button class="p-btn press" data-act="p-go" data-v="0">再看一遍</button><button class="p-btn ghost press" data-act="p-tip" data-v="x">我还想问</button></div>`;
-  const [k, html] = P_PAGES[i];
-  return `<div class="body fade"><div class="p-dots">${P_PAGES.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="p-page">${k ? `<small>${k}</small>` : ''}${html}</div></div>
-    <div class="foot"><button class="p-btn press" data-act="p-go" data-v="${i + 1}">${i === n - 1 ? '看完了' : '下一页'}</button>${i > 0 ? `<button class="p-back press" data-act="p-go" data-v="${i - 1}">上一页</button>` : '<div class="p-back"></div>'}</div>`;
-};
+VIEW.P3_home = () => `<div class="body fade">${P_HEAD}${P_SAFE}
+      <div class="p-line">
+        ${STATIONS.slice(0, 4).map((s, i) => `<div class="p-st d" data-n="✓"><span>${s[0]}</span><small>${ALIAS[i]}</small></div>`).join('')}
+        <div class="p-st n" data-n="5"><div class="p-now"><h3>孩子现在在这一步：<br>申请 OPT</h3>
+          <small>这是什么</small><span>毕业后可以在美国合法工作一年的许可，要向美国移民局申请。</span>
+          <small>这样正常吗</small><span>递交之后要等几周到几个月，期间没有消息是正常的。</span>
+          <small>我能做什么</small><span>材料由孩子和学校准备，家里不用寄任何东西。</span>
+          <span class="p-flag">好消息：12 月 27 日递交了申请 ›</span></div></div>
+        ${STATIONS.slice(5).map((s, i) => `<div class="p-st" data-n="${i + 6}"><span>${s[0]}</span><small>${ALIAS[i + 5]}</small></div>`).join('')}
+      </div>
+      ${P_FOOT()}
+    </div>`;
 
 function render() {
   document.getElementById('who').innerHTML = [['kid', '孩子版'], ['parent', '父母版（爸妈点开链接看到的）']].map(([k, v]) => `<button class="${S.who === k ? 'on' : ''}" data-act="who" data-v="${k}" style="flex:${k === 'kid' ? 1 : 2}">${v}</button>`).join('');
