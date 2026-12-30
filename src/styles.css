@@ -692,3 +692,16 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 .grad-head small { font-size: 13px; color: var(--muted); }
 .opts.wrap { justify-content: flex-start; }
 .danger-text { color: #A3231A; }
+
+/* 报平安带照片和一句话 */
+.file-btn { display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }
+.safe-draft { display: flex; align-items: center; gap: 12px; }
+.safe-draft img { width: 96px; height: 96px; border-radius: 16px; object-fit: cover; background: var(--soft); }
+.opts.wrap button { min-height: 38px; padding: 0 13px; border-radius: 999px; border: 2px solid #CBD6D2; background: #FFFFFF; font-size: 14px; font-weight: 700; }
+.opts.wrap button.is-on { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+.opts.wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.p-safe-card { border-radius: 22px; background: #FFFFFF; padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 4px rgba(22, 33, 31, 0.04), 0 14px 28px -18px rgba(22, 33, 31, 0.4); }
+.p-safe-card img { width: 100%; max-height: 360px; border-radius: 14px; object-fit: cover; background: var(--soft); }
+.p-safe-card .p-safe { padding: 0 6px; }
+.p-say { padding: 0 8px; font-size: 20px; font-weight: 700; line-height: 1.5; }

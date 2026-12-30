@@ -6,7 +6,7 @@ import { appView, makePlan } from './apply';
 import { addMonths, fmtSpan } from './dates';
 import { buildIndex, norm, search, splitMarks } from './search';
 import { fmtWhen, freshSafe } from './safe';
-import { buildSnapshot, fromWire, snapshotToProfile, toWire } from './snapshot';
+import { buildSnapshot, decodeSnapshot, encodeSnapshot, fromWire, snapshotToProfile, toWire } from './snapshot';
 import { DEMO, type Profile } from './store';
 import { docAlerts, docInfos, travelSigUntil, tripChecks, unemployment, unemploymentLimit } from './tools';
 
@@ -280,5 +280,41 @@ describe('倒推计划', () => {
   });
   it('入职早于毕业：提醒要用 CPT', () => {
     expect(makePlan('2027-05-15', '2027-04-01', false, '2026-12-29').warns[0].text).toContain('CPT');
+  });
+});
+
+describe('报平安带照片和一句话', () => {
+  const H = 3600000;
+  const now = Date.now();
+  const on: Profile = { ...base, share: { all: false, items: { safety: true } }, safe: now - H, safePhoto: 'QUJDREVG', safeNote: '到家了' };
+  it('打开了报平安才带；没打开时照片和那句话都不发', () => {
+    const w = toWire(buildSnapshot(on, '2026-12-29', undefined, now));
+    expect(w.i).toBe('QUJDREVG');
+    expect(w.n).toBe('到家了');
+    const off = JSON.stringify(toWire(buildSnapshot({ ...on, share: { all: false, items: {} } }, '2026-12-29', undefined, now)));
+    expect(off).not.toContain('QUJDREVG');
+    expect(off).not.toContain('到家了');
+  });
+  it('过了 3 天，照片和那句话跟着时间一起不再发', () => {
+    const w = toWire(buildSnapshot({ ...on, safe: now - 80 * H }, '2026-12-29', undefined, now));
+    expect(w.p).toBeUndefined();
+    expect(w.i).toBeUndefined();
+    expect(w.n).toBeUndefined();
+  });
+  it('爸妈那边读回来；不是照片格式的内容整条丢掉', () => {
+    const w = toWire(buildSnapshot(on, '2026-12-29', undefined, now));
+    const prof = snapshotToProfile(fromWire(JSON.parse(JSON.stringify(w)))!);
+    expect(prof.safePhoto).toBe('QUJDREVG');
+    expect(prof.safeNote).toBe('到家了');
+    expect(fromWire({ ...w, i: '<img src=x onerror=alert(1)>' })).toBeNull();
+    expect(fromWire({ ...w, i: 'javascript:alert(1)' })).toBeNull();
+    expect(fromWire({ ...w, n: 'x'.repeat(41) })).toBeNull();
+    expect(fromWire({ ...w, n: 5 })).toBeNull();
+  });
+  it('离线链接里不带照片，但时间和那句话还在', () => {
+    const back = decodeSnapshot(encodeSnapshot(buildSnapshot(on, '2026-12-29', undefined, now)))!;
+    expect(back.safePhoto).toBeUndefined();
+    expect(back.safeNote).toBe('到家了');
+    expect(back.safe).toBeTruthy();
   });
 });

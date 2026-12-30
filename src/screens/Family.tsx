@@ -6,10 +6,13 @@ import { ensureShare, stopShare } from '../lib/sharing';
 import { buildSnapshot, shareLink, shareUrl, syncUrl, type ShareOutcome } from '../lib/snapshot';
 import { syncEnabled } from '../lib/sync';
 import { SFX } from '../lib/sound';
+import { photoSrc, shrinkPhoto } from '../lib/photo';
 import { SAFE_TTL_DAYS, fmtWhen, freshSafe } from '../lib/safe';
 import { haptic } from '../lib/sound';
 import { checkIn, isShared, setShare, update, useProfile } from '../lib/store';
 import { useNav } from '../nav';
+
+const SAY = ['一切都好', '到家了', '刚下课', '在图书馆', '今天有点忙'];
 
 export function Family() {
   const p = useProfile();
@@ -26,7 +29,20 @@ export function Family() {
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, []);
   const nowMs = Date.now();
   const lastSafe = freshSafe(p.safe, nowMs);
-  const reportSafe = () => { checkIn(); SFX.chime(); haptic(); setJustNow(true); setTimeout(() => setJustNow(false), 2400); };
+  // 这一次要带的照片和一句话：点"报个平安"时才一起记下
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [say, setSay] = useState('');
+  const [photoNote, setPhotoNote] = useState('');
+  const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPhotoNote('正在处理照片…');
+    const data = await shrinkPhoto(file);
+    setPhoto(data);
+    setPhotoNote(data ? '' : '这张照片处理不了，换一张试试。');
+  };
+  const reportSafe = () => { checkIn(Date.now(), { photo: photo ?? undefined, note: say }); setPhoto(null); setSay(''); SFX.chime(); haptic(); setJustNow(true); setTimeout(() => setJustNow(false), 2400); };
   const safeNote = !syncEnabled ? '下次把链接发给爸妈时会带上这个时间。'
     : !sharing ? '爸妈现在还看不到：先在下面把链接发给他们。'
     : p.sync?.failed ? '还没同步上，连上网后会自动重试。'
@@ -80,14 +96,24 @@ export function Family() {
           <span className="card-title">报平安</span>
           {safeOn ? (
             <>
+              {photo ? (
+                <div className="safe-draft"><img src={photoSrc(photo)} alt="这次要带的照片" /><button className="mini-btn outline-mini pressable" onClick={() => setPhoto(null)}>不要这张</button></div>
+              ) : (
+                <label className="outline pressable file-btn">拍一张照片（可以不拍）<input type="file" accept="image/*" capture="user" onChange={pickPhoto} /></label>
+              )}
+              {photoNote && <span className="small muted" role="status">{photoNote}</span>}
+              <div className="opts wrap" role="group" aria-label="带一句话（可以不选）">
+                {SAY.map((x) => <button key={x} aria-pressed={say === x} className={'pressable' + (say === x ? ' is-on' : '')} onClick={() => setSay(say === x ? '' : x)}>{x}</button>)}
+              </div>
               <button className="primary pressable" onClick={reportSafe}>{justNow ? '记下了' : '报个平安'}</button>
-              <span className="small"><b>{lastSafe ? `上次：${fmtWhen(lastSafe, nowMs)}` : p.safe ? `上次是 ${SAFE_TTL_DAYS} 天以前，爸妈那边已经不显示了` : '还没有报过'}</b></span>
+              <span className="small"><b>{lastSafe ? `上次：${fmtWhen(lastSafe, nowMs)}${p.safePhoto ? ' · 带了照片' : ''}${p.safeNote ? ` · “${p.safeNote}”` : ''}` : p.safe ? `上次是 ${SAFE_TTL_DAYS} 天以前，爸妈那边已经不显示了` : '还没有报过'}</b></span>
               <span className="small muted">{safeNote}</span>
+              <span className="small muted">照片里自带的拍摄地点会被去掉；但画面里能看出你在哪的话，爸妈也看得到。照片和时间一样 {SAFE_TTL_DAYS} 天后消失，让链接失效时一起删掉。</span>
               {!p.share.all && <button className="text-btn left pressable" onClick={() => setShare({ items: { ...p.share.items, safety: false } })}>关闭报平安</button>}
             </>
           ) : (
             <>
-              <span className="small">打开之后，你点一下，爸妈打开链接就能看到你最近一次报平安的时间。不显示位置，也不会给他们发通知。</span>
+              <span className="small">打开之后，你点一下，爸妈打开链接就能看到你最近一次报平安的时间，还可以带一张照片和一句话。不会给他们发通知。</span>
               <button className="outline pressable" onClick={() => setShare({ items: { ...p.share.items, safety: true } })}>打开报平安</button>
             </>
           )}

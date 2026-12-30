@@ -37,6 +37,9 @@ export interface Profile {
   grad?: { id: number; school: string; program: string; due?: string; status: string }[];
   /** 最近一次报平安的时间（毫秒）。只有在分享设置里打开了"报平安"才会发给爸妈 */
   safe?: number;
+  /** 这一次报平安带的照片（压小后的 JPEG，base64）和一句话。再报一次就换成新的 */
+  safePhoto?: string;
+  safeNote?: string;
   /** 是否开声音 */
   sound: boolean;
   /** true 表示还在用示例数据，没有做过首次设置 */
@@ -107,8 +110,8 @@ export function setShare(patch: Partial<Profile['share']>): void {
 }
 
 /** 报一次平安：记下现在的时间 */
-export function checkIn(now: number = Date.now()): void {
-  update({ safe: now });
+export function checkIn(now: number = Date.now(), extra: { photo?: string; note?: string } = {}): void {
+  update({ safe: now, safePhoto: extra.photo || undefined, safeNote: extra.note?.trim().slice(0, 40) || undefined });
 }
 
 export function setDocs(patch: NonNullable<Profile['docs']>): void {

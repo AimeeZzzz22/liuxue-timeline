@@ -11,6 +11,7 @@ import { stationById } from '../content/stations';
 import { fmtShortCN } from '../lib/dates';
 import { rise } from '../lib/motion';
 import { stateOf, visibleStations } from '../lib/progress';
+import { photoSrc } from '../lib/photo';
 import { fmtWhen, freshSafe } from '../lib/safe';
 import { isShared, useIsPreview, useViewProfile } from '../lib/store';
 import { useNav } from '../nav';
@@ -37,9 +38,15 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
       <div className="scroll" ref={root}>
         <header className="p-head rise"><b>孩子的留学路线</b><span className="school-pill"><i />{school.short}</span></header>
 
-        {safe && (
+        {safe && (p.safePhoto || p.safeNote) ? (
+          <div className="p-safe-card rise" role="status">
+            {p.safePhoto && <img src={photoSrc(p.safePhoto)} alt="孩子报平安时拍的照片" />}
+            <div className="p-safe"><i /><span>孩子报了平安 · {fmtWhen(safe, now)}</span></div>
+            {p.safeNote && <span className="p-say">“{p.safeNote}”</span>}
+          </div>
+        ) : safe ? (
           <div className="p-safe rise" role="status"><i /><span>孩子报了平安 · {fmtWhen(safe, now)}</span></div>
-        )}
+        ) : null}
 
         <div className="p-line">
           {list.map((x, i) => {

@@ -11,6 +11,7 @@ import { MILESTONES } from '../content/milestones';
 import { SCHOOLS } from '../content/schools';
 import { STATIONS } from '../content/stations';
 import { todoKey } from './progress';
+import { BASE64, PHOTO_MAX_CHARS } from './photo';
 import { freshSafe } from './safe';
 import { DEMO, isShared, type Profile } from './store';
 
@@ -28,6 +29,9 @@ export interface Snapshot {
   stamps: { station: number; key: string; date: string }[];
   /** 最近一次报平安的时间（秒）：只有分享了"报平安"、而且还没过期才带 */
   safe?: number;
+  /** 这一次报平安带的照片和一句话：只跟着 safe 一起出现 */
+  safePhoto?: string;
+  safeNote?: string;
   /** 这条链接要直接打开哪张好消息卡片 */
   focus?: { station: number; key: string };
 }
@@ -49,7 +53,11 @@ export function buildSnapshot(p: Profile, today: string, focus?: { station: numb
   }
   if (isShared(p, 'safety')) {
     const at = freshSafe(p.safe, now);
-    if (at) snap.safe = Math.floor(at / 1000);
+    if (at) {
+      snap.safe = Math.floor(at / 1000);
+      if (p.safePhoto) snap.safePhoto = p.safePhoto;
+      if (p.safeNote) snap.safeNote = p.safeNote;
+    }
   }
   if (focus) snap.focus = focus;
   return snap;
@@ -73,7 +81,11 @@ export function toWire(s: Snapshot): Record<string, unknown> {
   const o: Record<string, unknown> = { v: 1, s: s.school, t: s.stem ? 1 : 0, c: s.current, a: s.at, m: s.stamps.map((x) => [x.station, x.key, x.date]) };
   if (s.end) o.e = s.end;
   if (s.done) o.d = s.done;
-  if (s.safe) o.p = s.safe;
+  if (s.safe) {
+    o.p = s.safe;
+    if (s.safePhoto) o.i = s.safePhoto;
+    if (s.safeNote) o.n = s.safeNote;
+  }
   if (s.focus) o.f = [s.focus.station, s.focus.key];
   return o;
 }
@@ -96,6 +108,15 @@ export function fromWire(input: unknown): Snapshot | null {
     // 2020 年之后、不晚于明天的整数秒
     if (!Number.isInteger(o.p) || (o.p as number) < 1577836800 || (o.p as number) > Date.now() / 1000 + 86400) return null;
     snap.safe = o.p as number;
+    // 照片和那句话只在有报平安时间的时候才认；格式不对就整条不要
+    if (o.i !== undefined) {
+      if (typeof o.i !== 'string' || o.i.length > PHOTO_MAX_CHARS + 10000 || !BASE64.test(o.i)) return null;
+      snap.safePhoto = o.i;
+    }
+    if (o.n !== undefined) {
+      if (typeof o.n !== 'string' || o.n.length > 40) return null;
+      snap.safeNote = o.n;
+    }
   }
   if (!Array.isArray(o.m) || o.m.length > 40) return null;
   for (const row of o.m) {
@@ -111,8 +132,11 @@ export function fromWire(input: unknown): Snapshot | null {
   return snap;
 }
 
+/** 离线链接：内容装在网址里，放不下照片，所以照片只走同步链接 */
 export function encodeSnapshot(s: Snapshot): string {
-  return b64.to(JSON.stringify(toWire(s)));
+  const w = toWire(s);
+  delete w.i;
+  return b64.to(JSON.stringify(w));
 }
 
 export function decodeSnapshot(text: string): Snapshot | null {
@@ -133,7 +157,7 @@ export function snapshotToProfile(s: Snapshot): Profile {
     school: s.school, stem: s.stem, current: s.current,
     programEnd: s.end ?? '2000-01-01', i20Issued: undefined, doneWhen: {}, checked,
     share: { all: false, items: { deadlines: !!s.end, safety: !!s.safe } },
-    safe: s.safe ? s.safe * 1000 : undefined,
+    safe: s.safe ? s.safe * 1000 : undefined, safePhoto: s.safePhoto, safeNote: s.safeNote,
     stamps: s.stamps.map((x) => ({ ...x, told: true })), demo: false, sound: true
   };
 }

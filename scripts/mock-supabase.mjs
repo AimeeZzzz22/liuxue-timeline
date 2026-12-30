@@ -11,7 +11,7 @@ const okLen = (s, lo) => typeof s === 'string' && s.length >= lo && s.length <= 
 
 const fns = {
   share_put({ p_owner, p_token, p_snapshot }) {
-    if (!okLen(p_owner, 32) || !okLen(p_token, 24) || typeof p_snapshot !== 'object' || p_snapshot === null || Array.isArray(p_snapshot) || JSON.stringify(p_snapshot).length > 4000) return 'bad_request';
+    if (!okLen(p_owner, 32) || !okLen(p_token, 24) || typeof p_snapshot !== 'object' || p_snapshot === null || Array.isArray(p_snapshot) || JSON.stringify({ ...p_snapshot, i: undefined }).length > 4000 || (p_snapshot.i !== undefined && (typeof p_snapshot.i !== 'string' || p_snapshot.i.length > 160000 || !/^[A-Za-z0-9+/]+=*$/.test(p_snapshot.i)))) return 'bad_request';
     const th = hash(p_token), oh = hash(p_owner), cur = rows.get(th);
     if (!cur) { rows.set(th, { owner: oh, snapshot: p_snapshot, revoked: false, updated_at: new Date().toISOString() }); return 'ok'; }
     if (cur.owner !== oh) return 'forbidden';
