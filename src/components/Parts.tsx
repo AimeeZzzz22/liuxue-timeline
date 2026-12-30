@@ -47,7 +47,7 @@ export function Todos({ p, s, today, locked = false }: { p: Profile; s: Station;
   );
 }
 
-function TodoRow({ text, on, locked, chip, onToggle }: { text: string; on: boolean; locked: boolean; chip: string | null; onToggle: () => void }) {
+export function TodoRow({ text, on, locked, chip, onToggle }: { text: string; on: boolean; locked: boolean; chip: string | null; onToggle: () => void }) {
   const box = useRef<HTMLSpanElement>(null);
   const held = useRef<Animation | null>(null);
   // 手指按下时方框缩小，松开弹回

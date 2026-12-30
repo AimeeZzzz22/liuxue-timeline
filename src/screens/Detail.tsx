@@ -11,7 +11,8 @@ import { Seal } from '../components/Seal';
 import { buildICS, saveICS } from '../lib/ics';
 import { calendarEvents } from '../lib/reminders';
 import { update, useProfile } from '../lib/store';
-import { REDUCED, mix, spring } from '../lib/motion';
+import { REDUCED, mix, revealIn, spring } from '../lib/motion';
+import { GuideBlock } from '../components/GuideBlock';
 import { useNav } from '../nav';
 import { StampSheet, type StampResult } from './StampSheet';
 
@@ -35,7 +36,7 @@ export function Detail({ id }: { id: number }) {
   useEffect(() => {
     if (!fresh || !freshEl.current) return;
     const el = freshEl.current;
-    el.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' });
+    revealIn(el);
     if (!REDUCED) spring(el, (q) => ({ transform: `scale(${mix(0.3, 1, q)}) rotate(${mix(-30, 0, q)}deg)`, opacity: Math.min(1, q * 2) }), { stiffness: 380, damping: 14, delay: 60 });
   }, [fresh]);
   const openStamp = () => sheet.open(<StampSheet id={id} />, (r) => {
@@ -72,6 +73,8 @@ export function Detail({ id }: { id: number }) {
           </label>
         )}
 
+        <GuideBlock id={id} p={p} school={school} startOpen={st === 'now'} />
+
         <div className="card pad">
           <span className="card-title">全美通用的规则</span>
           <span className="rule">{s.deadline}。</span>
@@ -98,6 +101,7 @@ export function Detail({ id }: { id: number }) {
           </div>
         )}
 
+        <button className="report-link pressable" onClick={() => nav.push({ name: 'report', place: s.name })}>这一页有内容过时或不对？告诉我们</button>
         <p className="footnote">这里的内容是整理好的说明，不是法律意见。具体情况以学校国际学生办公室和官方页面为准。</p>
       </div>
       {canStamp && (

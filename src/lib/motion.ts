@@ -154,3 +154,12 @@ export async function landSeal(seal: Element, surface: Element, ring?: Element |
   spring(seal, (p) => ({ transform: `scale(${mix(0.93, 1, p)})` }), { stiffness: 600, damping: 16 });
   if (ring) tween(ring, [{ transform: 'scale(.96)', opacity: 0.32 }, { transform: 'scale(1.42)', opacity: 0 }], { duration: 480, hold: false });
 }
+
+/** 让一个元素出现在它所在的那一页里：只滚这一页自己的滚动区。不用 scrollIntoView，它会连外层一起滚，把整个 app 顶上去 */
+export function revealIn(el: Element): void {
+  const sc = el.closest('.scroll');
+  if (!sc) return;
+  const a = el.getBoundingClientRect(), b = sc.getBoundingClientRect();
+  const dy = a.top < b.top ? a.top - b.top - 12 : a.bottom > b.bottom ? a.bottom - b.bottom + 12 : 0;
+  if (dy) sc.scrollBy({ top: dy, behavior: REDUCED ? 'auto' : 'smooth' });
+}

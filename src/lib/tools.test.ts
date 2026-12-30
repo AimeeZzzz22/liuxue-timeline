@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vitest';
+import { GUIDES } from '../content/guides';
+import { TERMS } from '../content/glossary';
+import { STATIONS } from '../content/stations';
+import { addMonths, fmtSpan } from './dates';
+import { buildIndex, norm, search, splitMarks } from './search';
+import { buildSnapshot, toWire } from './snapshot';
+import { DEMO, type Profile } from './store';
+import { docAlerts, docInfos, travelSigUntil, tripChecks, unemployment, unemploymentLimit } from './tools';
+
+const base: Profile = { ...DEMO, demo: false };
+
+describe('日期：加月份', () => {
+  it('普通情况', () => expect(addMonths('2026-05-12', 6)).toBe('2026-11-12'));
+  it('跨年', () => expect(addMonths('2026-09-30', 12)).toBe('2027-09-30'));
+  it('目标月份没有这一天时取月底', () => expect(addMonths('2026-08-31', 6)).toBe('2027-02-28'));
+  it('闰年的 2 月 29 日加 12 个月', () => expect(addMonths('2028-02-29', 12)).toBe('2029-02-28'));
+  it('说法', () => {
+    expect(fmtSpan(23)).toBe('还有 23 天');
+    expect(fmtSpan(0)).toBe('今天');
+    expect(fmtSpan(-5)).toBe('已过 5 天');
+    expect(fmtSpan(120)).toBe('还有 4 个月');
+    expect(fmtSpan(365)).toBe('还有 1 年');
+    expect(fmtSpan(800)).toBe('还有 2 年');
+  });
+});
+
+describe('证件有效期', () => {
+  it('旅行签字：在读 12 个月，OPT 期间 6 个月', () => {
+    expect(travelSigUntil('2026-05-12', false)).toBe('2027-05-12');
+    expect(travelSigUntil('2026-05-12', true)).toBe('2026-11-12');
+  });
+  it('没填的时候全是"还没填"，不提醒', () => {
+    const list = docInfos(base, '2026-12-29');
+    expect(list.filter((x) => x.key !== 'i20').every((x) => x.state === 'empty')).toBe(true);
+    expect(docAlerts(base, '2026-12-29')).toEqual([]);
+  });
+  it('护照不足 6 个月算快到期；签证过期给出"不影响境内身份"的说明', () => {
+    const p = { ...base, docs: { passport: '2027-04-01', visa: '2026-06-01', travelSig: '2026-03-01' } };
+    const list = docInfos(p, '2026-12-29');
+    expect(list.find((x) => x.key === 'passport')!.state).toBe('soon');
+    const visa = list.find((x) => x.key === 'visa')!;
+    expect(visa.state).toBe('expired');
+    expect(visa.note).toContain('不影响你在美国境内的身份');
+    expect(list.find((x) => x.key === 'travelSig')!.until).toBe('2027-03-01');
+    // 没有出境计划时，过期的签证不在主屏提醒；填了回程日期才提醒
+    expect(docAlerts(p, '2026-12-29').map((x) => x.key)).toEqual(['passport']);
+    expect(docAlerts({ ...p, trip: { back: '2027-01-10' } }, '2026-12-29').map((x) => x.key)).toEqual(['passport', 'visa']);
+    expect(docAlerts({ ...p, trip: { back: '2026-11-01' } }, '2026-12-29').map((x) => x.key)).toEqual(['passport']);
+  });
+  it('到了 OPT 这一站：旅行签字按 6 个月算，并且出现 EAD、不再出现 I-20', () => {
+    const p = { ...base, current: 6, docs: { travelSig: '2026-03-01', eadEnd: '2027-02-01' } };
+    const list = docInfos(p, '2026-12-29');
+    expect(list.find((x) => x.key === 'travelSig')!.state).toBe('expired');
+    expect(list.find((x) => x.key === 'ead')!.state).toBe('soon');
+    expect(list.some((x) => x.key === 'i20')).toBe(false);
+  });
+});
+
+describe('OPT 失业天数', () => {
+  it('OPT 还没开始：0 天', () => {
+    const u = unemployment('2027-02-01', '2028-01-31', [], '2026-12-29', 90);
+    expect(u.phase).toBe('before');
+    expect(u.used).toBe(0);
+  });
+  it('一直没工作：从开始日数到昨天', () => {
+    const u = unemployment('2027-02-01', '2028-01-31', [], '2027-02-11', 90);
+    expect(u.used).toBe(10);
+    expect(u.left).toBe(80);
+    expect(u.fullOn).toBe('2027-05-02');
+  });
+  it('有工作的日子不算；两段工作之间的空档算', () => {
+    const jobs = [{ start: '2027-02-11', end: '2027-03-31' }, { start: '2027-04-11' }];
+    const u = unemployment('2027-02-01', '2028-01-31', jobs, '2027-06-01', 90);
+    expect(u.used).toBe(10 + 10);
+    expect(u.employedToday).toBe(true);
+    expect(u.fullOn).toBeUndefined();
+  });
+  it('开始日期没填完的那段工作不算数', () => {
+    const u = unemployment('2027-02-01', undefined, [{ start: '' }], '2027-02-06', 90);
+    expect(u.used).toBe(5);
+  });
+  it('超过上限', () => {
+    const u = unemployment('2027-02-01', '2028-01-31', [], '2027-05-10', 90);
+    expect(u.used).toBe(98);
+    expect(u.left).toBe(-8);
+    expect(u.fullOn).toBeUndefined();
+  });
+  it('EAD 到期之后不再增加', () => {
+    const u = unemployment('2027-02-01', '2027-02-10', [], '2027-06-01', 90);
+    expect(u.used).toBe(10);
+    expect(u.phase).toBe('ended');
+  });
+  it('上限：普通 90 天；理工科走到延期那一站是 150 天', () => {
+    expect(unemploymentLimit({ ...base, stem: true, current: 6 })).toBe(90);
+    expect(unemploymentLimit({ ...base, stem: true, current: 7 })).toBe(150);
+    expect(unemploymentLimit({ ...base, stem: false, current: 8 })).toBe(90);
+  });
+});
+
+describe('出入境前检查', () => {
+  const docs = { passport: '2027-10-01', visa: '2027-06-10', travelSig: '2026-09-01', eadEnd: '2027-12-31' };
+  const state = (list: ReturnType<typeof tripChecks>, key: string) => list.find((x) => x.key === key)?.state;
+  it('没填日期时都是"判断不了"，不会说没问题', () => {
+    const list = tripChecks(base, 'study', '2027-01-10');
+    expect(state(list, 'passport')).toBe('unknown');
+    expect(state(list, 'visa')).toBe('unknown');
+    expect(state(list, 'sig')).toBe('unknown');
+  });
+  it('在读：护照要多留 6 个月，签字管 12 个月', () => {
+    const list = tripChecks({ ...base, docs }, 'study', '2027-01-10');
+    expect(state(list, 'passport')).toBe('ok');
+    expect(state(list, 'visa')).toBe('ok');
+    expect(state(list, 'sig')).toBe('ok');
+    expect(state(tripChecks({ ...base, docs }, 'study', '2027-05-01'), 'passport')).toBe('fix');
+  });
+  it('OPT 期间：同一个签字只管 6 个月，并且要看 EAD 和雇主证明', () => {
+    const list = tripChecks({ ...base, current: 6, docs }, 'opt', '2027-03-15');
+    expect(state(list, 'sig')).toBe('fix');
+    expect(state(list, 'ead')).toBe('ok');
+    expect(state(list, 'job')).toBe('todo');
+  });
+  it('在读但回来那天已过项目结束日期：提醒宽限期', () => {
+    expect(state(tripChecks({ ...base, docs }, 'study', '2027-01-10'), 'ended')).toBe('fix');
+    expect(state(tripChecks({ ...base, programEnd: '2027-05-15', docs }, 'study', '2027-01-10'), 'ended')).toBeUndefined();
+  });
+  it('OPT 审批中：有风险提示', () => {
+    expect(state(tripChecks({ ...base, docs }, 'pending', '2027-01-10'), 'pending')).toBe('info');
+  });
+});
+
+describe('隐私：工具里填的东西不会发给爸妈', () => {
+  it('完全同步时，发出去的内容里也没有证件日期和工作日期', () => {
+    const p: Profile = { ...base, share: { all: true, items: {} }, docs: { passport: '2031-08-20', visa: '2028-06-10', travelSig: '2026-05-12', eadStart: '2027-02-01', eadEnd: '2028-01-31' }, jobs: [{ start: '2027-03-01' }], trip: { back: '2027-01-10' } };
+    const wire = JSON.stringify(toWire(buildSnapshot(p, '2026-12-29')));
+    for (const secret of ['2031-08-20', '2028-06-10', '2026-05-12', '2027-02-01', '2028-01-31', '2027-03-01', '2027-01-10']) expect(wire).not.toContain(secret);
+  });
+});
+
+describe('知识库：每一站的"怎么办"', () => {
+  it('8 站都有，步骤和常见的坑不为空', () => {
+    for (const s of STATIONS) {
+      const g = GUIDES[s.id];
+      expect(g, s.name).toBeTruthy();
+      expect(g.steps.length).toBeGreaterThanOrEqual(3);
+      expect(g.pitfalls.length).toBeGreaterThanOrEqual(2);
+      expect(g.sources.length).toBeGreaterThanOrEqual(1);
+    }
+  });
+  it('来源都是 https 的官方域名', () => {
+    const allowed = ['studyinthestates.dhs.gov', 'isss.illinois.edu', 'www.uscis.gov', 'ice.gov', 'i94.cbp.dhs.gov', 'content.govdelivery.com'];
+    for (const g of Object.values(GUIDES)) for (const s of g.sources) {
+      const u = new URL(s.url);
+      expect(u.protocol).toBe('https:');
+      expect(allowed, s.url).toContain(u.hostname);
+    }
+  });
+  it('名词不重复，两种解释都有', () => {
+    expect(new Set(TERMS.map((t) => t.id)).size).toBe(TERMS.length);
+    for (const t of TERMS) { expect(t.kid.length).toBeGreaterThan(8); expect(t.parent.length).toBeGreaterThan(8); }
+  });
+});
+
+describe('搜索', () => {
+  const index = buildIndex('uiuc');
+  it('忽略大小写、空格和连字符', () => {
+    expect(norm('I-765')).toBe('i765');
+    expect(search('i765', index).length).toBeGreaterThan(0);
+    expect(search('I 765', index).length).toBeGreaterThan(0);
+  });
+  it('能搜到步骤、名词、工具和学校的要求', () => {
+    const kinds = (q: string) => new Set(search(q, index).map((h) => h.kind));
+    expect(kinds('旅行签字').has('名词')).toBe(true);
+    expect(kinds('失业').has('工具')).toBe(true);
+    expect(kinds('iSTART').has('怎么办')).toBe(true);
+    expect(kinds('加急').has('费用')).toBe(true);
+    expect(search('旅行签字', index)[0].kind).toBe('名词');
+  });
+  it('多个词要同时命中；搜不到就是空', () => {
+    expect(search('OPT 照片', index).every((h) => norm(h.title + h.text + (h.keys ?? '')).includes('照片'))).toBe(true);
+    expect(search('火星移民', index)).toEqual([]);
+    expect(search('   ', index)).toEqual([]);
+  });
+  it('没收录的学校搜不到 UIUC 的做法', () => {
+    const other = buildIndex('other');
+    expect(search('iSTART', other).filter((h) => h.kind === '怎么办' || h.kind === '学校要求')).toEqual([]);
+  });
+  it('标出命中的部分', () => {
+    expect(splitMarks('递交 I-765 并缴费', 'i-765')).toEqual([{ s: '递交 ', hit: false }, { s: 'I-765', hit: true }, { s: ' 并缴费', hit: false }]);
+  });
+});

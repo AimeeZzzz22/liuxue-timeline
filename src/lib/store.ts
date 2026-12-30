@@ -23,6 +23,12 @@ export interface Profile {
   lastShared?: string;
   /** 同步用的两串随机字符和状态。owner 证明"这条分享是我的"；token 在给爸妈的链接里，没有 token 表示现在没有在分享 */
   sync?: { owner: string; token?: string; pushed?: string; pushedAt?: string; failed?: boolean };
+  /** 证件的日期。只存日期，不存号码和照片；只留在这台手机上，不会发给爸妈 */
+  docs?: { passport?: string; visa?: string; travelSig?: string; eadStart?: string; eadEnd?: string };
+  /** OPT 期间的每一段工作，只记起止日期。没有 end 表示还在做 */
+  jobs?: { start: string; end?: string }[];
+  /** 出入境前检查：打算哪天回美国、是哪种情况、哪些东西已经准备好 */
+  trip?: { back?: string; mode?: 'study' | 'pending' | 'opt'; packed?: Record<string, boolean> };
   /** 是否开声音 */
   sound: boolean;
   /** true 表示还在用示例数据，没有做过首次设置 */
@@ -86,6 +92,14 @@ export function isShared(p: Profile, key: string): boolean {
 
 export function setShare(patch: Partial<Profile['share']>): void {
   update({ share: { ...state.share, ...patch } });
+}
+
+export function setDocs(patch: NonNullable<Profile['docs']>): void {
+  update({ docs: { ...state.docs, ...patch } });
+}
+
+export function setTrip(patch: NonNullable<Profile['trip']>): void {
+  update({ trip: { ...state.trip, ...patch } });
 }
 
 export function toggleTodo(key: string): void {

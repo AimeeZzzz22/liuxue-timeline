@@ -31,8 +31,16 @@ const fns = {
     if (cur.owner !== hash(p_owner ?? '')) return 'forbidden';
     cur.revoked = true; cur.snapshot = null;
     return 'ok';
+  },
+  report_put({ p_place, p_body, p_link }) {
+    const body = (p_body ?? '').trim();
+    if (!p_place || p_place.length > 80 || body.length < 5 || body.length > 600 || (p_link ?? '').length > 300) return 'bad_request';
+    reports.push({ place: p_place, body, link: p_link ?? '' });
+    console.log('report', JSON.stringify(reports[reports.length - 1]));
+    return 'ok';
   }
 };
+const reports = [];
 
 const port = Number(process.env.PORT ?? 54321);
 createServer((req, res) => {

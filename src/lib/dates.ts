@@ -58,3 +58,18 @@ export function fmtShortCN(iso: string): string {
   const [, m, d] = iso.split('-').map(Number);
   return `${m} 月 ${d} 日`;
 }
+
+/** 往后推几个月；目标月份没有这一天时（比如 8 月 31 日加 6 个月），取那个月的最后一天 */
+export function addMonths(iso: string, n: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + n, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return fromUTC(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(d, last)));
+}
+
+/** "还有 3 年 2 个月""还有 23 天"这样的说法；过去的日期返回"已过 5 天" */
+export function fmtSpan(days: number): string {
+  const n = Math.abs(days);
+  const text = n >= 730 ? `${Math.floor(n / 365)} 年` : n >= 365 ? `1 年 ${Math.floor((n - 365) / 30)} 个月`.replace(' 0 个月', '') : n >= 90 ? `${Math.floor(n / 30)} 个月` : `${n} 天`;
+  return days < 0 ? `已过 ${text}` : days === 0 ? '今天' : `还有 ${text}`;
+}

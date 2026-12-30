@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Arrow, Chevron } from '../components/Icons';
+import { Arrow, Chevron, Search } from '../components/Icons';
 import { RollNumber, useTilt } from '../components/Motion';
 import { Section, Source, Todos } from '../components/Parts';
 import { UNCOVERED_NOTE, schoolById } from '../content/schools';
@@ -8,6 +8,7 @@ import { fmtMD, todayLocal } from '../lib/dates';
 import { REDUCED, mix, rise, spring, sweep } from '../lib/motion';
 import { countdownFor, doneCount, stateOf, visibleStations } from '../lib/progress';
 import { useProfile } from '../lib/store';
+import { docAlerts, unemployment, unemploymentLimit } from '../lib/tools';
 import { useNav, useRootCovered } from '../nav';
 
 function greeting(h: number): string {
@@ -30,6 +31,10 @@ export function Home() {
   const note = school.notes[s.id];
   const around = list.slice(Math.max(0, pos - 1), pos + 2);
   const done = doneCount(p, s);
+  // 工具里填过日期之后，快到期的东西在这里提醒
+  const alerts = docAlerts(p, today);
+  const un = p.docs?.eadStart && p.current >= 6 ? unemployment(p.docs.eadStart, p.docs.eadEnd, p.jobs ?? [], today, unemploymentLimit(p)) : null;
+  const unWarn = un && un.phase === 'running' && !un.employedToday && un.left <= 30 ? un : null;
 
   const root = useRef<HTMLDivElement>(null), ticket = useRef<HTMLButtonElement>(null), lift = useRef<HTMLDivElement>(null);
   const intro = useRef(!entered).current;
@@ -69,6 +74,8 @@ export function Home() {
           <span className="school-pill"><i />{school.short}</span>
         </header>
 
+        <button className="search-btn pressable rise" onClick={() => nav.push({ name: 'search' })}><Search /><span>搜一搜：I-765、旅行签字、加急…</span></button>
+
         <div className="lift rise" ref={lift}>
           <button className="ticket" ref={ticket} onClick={() => nav.push({ name: 'detail', id: s.id })} aria-label={`当前这一站：${s.name}，查看详情`}>
             <span className="ticket-top">
@@ -98,6 +105,21 @@ export function Home() {
             </span>
           </button>
         </div>
+
+        {(alerts.length > 0 || unWarn) && (
+          <div className="card notice rise" aria-label="要留意">
+            {alerts.map((a) => (
+              <button key={a.key} className={'notice-row pressable' + (a.state === 'expired' ? ' is-bad' : '')} onClick={() => nav.push({ name: 'docs' })}>
+                <i /><b>{a.name}{a.state === 'expired' ? '已过期' : `还有 ${a.daysLeft} 天到期`}</b><Chevron />
+              </button>
+            ))}
+            {unWarn && (
+              <button className={'notice-row pressable' + (unWarn.left < 0 ? ' is-bad' : '')} onClick={() => nav.push({ name: 'unemployed' })}>
+                <i /><b>{unWarn.left < 0 ? `失业天数已超过 ${unWarn.limit} 天` : `失业天数还剩 ${unWarn.left} 天`}</b><Chevron />
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="rise">
           <Section title="接下来要做" right={<span className={'count' + (done === s.todos.length ? ' is-all' : '')}>完成 <RollNumber value={done} intro={false} /> / {s.todos.length}</span>}>

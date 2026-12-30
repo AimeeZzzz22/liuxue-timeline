@@ -2,7 +2,8 @@
 // 同时写进浏览器历史，这样安卓的返回键和 iOS 的边缘右滑都能用。
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
-export type Route = { name: 'route' } | { name: 'detail'; id: number } | { name: 'setup' } | { name: 'share' } | { name: 'parent' } | { name: 'card'; station: number; key: string } | { name: 'ask' } | { name: 'rumors' } | { name: 'welcome' } | { name: 'remind' };
+export type Route = { name: 'route' } | { name: 'detail'; id: number } | { name: 'setup' } | { name: 'share' } | { name: 'parent' } | { name: 'card'; station: number; key: string } | { name: 'ask' } | { name: 'rumors' } | { name: 'welcome' } | { name: 'remind' }
+  | { name: 'search'; q?: string } | { name: 'glossary'; parent?: boolean; focus?: string } | { name: 'docs' } | { name: 'unemployed' } | { name: 'trip' } | { name: 'report'; place: string } | { name: 'pstation'; id: number };
 
 interface Entry { key: number; route: Route; leaving: boolean }
 interface Nav { push: (r: Route) => void; back: () => void }

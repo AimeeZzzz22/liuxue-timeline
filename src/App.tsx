@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Flag, People, Person } from './components/Icons';
+import { Flag, Grid, People, Person } from './components/Icons';
 import { SheetHost } from './components/Sheet';
 import { schoolById } from './content/schools';
 import { todayLocal } from './lib/dates';
@@ -11,6 +11,14 @@ import { ViewProfile, useProfile } from './lib/store';
 import { Navigator, type Route } from './nav';
 import { Ask } from './screens/Ask';
 import { Detail } from './screens/Detail';
+import { Docs } from './screens/Docs';
+import { Glossary } from './screens/Glossary';
+import { ParentStation } from './screens/ParentStation';
+import { Report } from './screens/Report';
+import { Search } from './screens/Search';
+import { Tools } from './screens/Tools';
+import { Trip } from './screens/Trip';
+import { Unemployed } from './screens/Unemployed';
 import { Family } from './screens/Family';
 import { Home } from './screens/Home';
 import { Me } from './screens/Me';
@@ -23,10 +31,11 @@ import { Setup } from './screens/Setup';
 import { Share } from './screens/Share';
 import { Welcome } from './screens/Welcome';
 
-type Tab = 'route' | 'family' | 'me';
+type Tab = 'route' | 'tools' | 'family' | 'me';
 
 const TABS: { id: Tab; label: string; icon: () => React.JSX.Element }[] = [
   { id: 'route', label: '路线', icon: Flag },
+  { id: 'tools', label: '工具', icon: Grid },
   { id: 'family', label: '家人', icon: People },
   { id: 'me', label: '我的', icon: Person }
 ];
@@ -37,6 +46,7 @@ function Root() {
     <>
       <div className="tab-body">
         {tab === 'route' && <Home />}
+        {tab === 'tools' && <Tools />}
         {tab === 'family' && <Family />}
         {tab === 'me' && <Me />}
       </div>
@@ -62,6 +72,13 @@ function render(r: Route) {
   if (r.name === 'rumors') return <Rumors />;
   if (r.name === 'welcome') return <Welcome />;
   if (r.name === 'remind') return <Remind />;
+  if (r.name === 'search') return <Search q0={r.q} />;
+  if (r.name === 'glossary') return <Glossary parent={r.parent} focus={r.focus} />;
+  if (r.name === 'docs') return <Docs />;
+  if (r.name === 'unemployed') return <Unemployed />;
+  if (r.name === 'trip') return <Trip />;
+  if (r.name === 'report') return <Report place={r.place} />;
+  if (r.name === 'pstation') return <ParentStation id={r.id} />;
   return <Detail id={r.id} />;
 }
 
@@ -112,6 +129,8 @@ function ParentApp({ kind, snap, live = false, updatedAt }: { kind: LinkKind; sn
     if (r.name === 'card') return <ParentCard station={r.station} k={r.key} />;
     if (r.name === 'ask') return <Ask />;
     if (r.name === 'rumors') return <Rumors />;
+    if (r.name === 'pstation') return <ParentStation id={r.id} />;
+    if (r.name === 'glossary') return <Glossary parent focus={r.focus} />;
     return null;
   };
   return (

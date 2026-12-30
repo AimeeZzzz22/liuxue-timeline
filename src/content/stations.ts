@@ -66,7 +66,7 @@ export const STATIONS: Station[] = [
   {
     id: 6, name: 'OPT 第一年', from: 'OPT', to: '工作', goal: '凭 EAD 工卡工作，累计失业不超过 90 天', when: '毕业后',
     deadline: '累计失业不能超过 90 天',
-    todos: ['收到 EAD 卡之后才能开始工作', '换工作后 10 天内在 SEVP Portal 更新', '留意自己的失业天数'],
+    todos: ['收到 EAD 卡之后才能开始工作', '开始工作、换工作后 10 天内报告雇主信息', '留意自己的失业天数'],
     source: { name: 'Study in the States', url: SDH + 'sevis-help-hub/student-records/fm-student-employment/unemployment-counter' },
     parent: { alias: '凭工卡工作', what: '这一年孩子凭 EAD 工卡上班，工作要和专业相关。', normal: '毕业后过几个月才找到工作的人很多。', help: '少问“找到没有”，多问“需要我做什么”。' }
   },

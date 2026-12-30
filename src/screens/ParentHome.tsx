@@ -28,6 +28,7 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
   const schoolNote = school.parentNotes[s.id];
   const nav = useNav();
   const news = [...p.stamps].reverse().slice(0, 3);
+  const next = list[pos + 1];
   const root = useRef<HTMLDivElement>(null), ticket = useRef<HTMLDivElement>(null);
   useTilt(ticket);
   useEffect(() => {
@@ -92,6 +93,24 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
           <button className="outline pressable" onClick={() => nav.push({ name: 'rumors' })}>最近流传的说法</button>
         </div>
 
+        <div className="card list rise">
+          <button className="nav-row pressable" onClick={() => nav.push({ name: 'pstation', id: s.id })}>
+            <span><b>这一站的详细说明</b><small>孩子一般要做什么、会听到哪些词、家长常问的</small></span><Chevron />
+          </button>
+          <button className="nav-row pressable" onClick={() => nav.push({ name: 'glossary', parent: true })}>
+            <span><b>名词表</b><small>I-20、EAD 这些词是什么意思</small></span><Chevron />
+          </button>
+        </div>
+
+        {next && (
+          <button className="card pad next-card pressable rise" style={{ textAlign: 'left', width: '100%' }} onClick={() => nav.push({ name: 'pstation', id: next.id })}>
+            <span className="kicker">下一站 · {next.when}</span>
+            <b>{next.name}，也就是{next.parent.alias}</b>
+            <span>{next.parent.what}</span>
+            <span className="small muted">点开可以提前了解</span>
+          </button>
+        )}
+
         {news.length > 0 && (
           <section className="rise">
             <div className="section-head"><h2>孩子的好消息</h2></div>
@@ -109,12 +128,12 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
         )}
 
         <section className="rise">
-          <div className="section-head"><h2>整条路线</h2></div>
+          <div className="section-head"><h2>整条路线</h2><span className="small muted">点任意一站看说明</span></div>
           <ol className="mini-route all">
             {list.map((x) => {
               const st = stateOf(p, x.id);
               return (
-                <li key={x.id} className={'is-' + st}>
+                <li key={x.id} className={'is-' + st + ' pressable'} role="button" tabIndex={0} onClick={() => nav.push({ name: 'pstation', id: x.id })}>
                   <i />
                   <span className="name">{x.name}<small>{x.parent.alias}</small></span>
                   <span className="when">{st === 'done' ? '已完成' : st === 'now' ? '现在' : x.when}</span>

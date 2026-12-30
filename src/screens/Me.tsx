@@ -45,7 +45,7 @@ export function Me() {
           </button>
         </div>
 
-        <p className="footnote">你填的内容现在只保存在这台手机上，不会上传。登录和分享给爸妈在下一批加入。</p>
+        <p className="footnote">你填的内容保存在这台手机上。只有你在“家人”里选择分享的那几项会发给爸妈；“工具”里填的证件日期和工作日期不会发给任何人。</p>
       </div>
     </div>
   );

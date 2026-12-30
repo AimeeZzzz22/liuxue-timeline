@@ -21,3 +21,9 @@ export const Person = () => (
 export const Arrow = () => (
   <svg width="96" height="14" viewBox="0 0 96 14" strokeWidth="2" {...base}><path d="M2 7h84" strokeDasharray="5 5" /><path d="M84 2l8 5-8 5" /></svg>
 );
+export const Grid = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" strokeWidth="2" {...base}><rect x="4" y="4" width="6.500" height="6.500" rx="1.800" /><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.800" /><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.800" /><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.800" /></svg>
+);
+export const Search = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" strokeWidth="2.2" {...base}><circle cx="11" cy="11" r="7" /><path d="M16.500 16.500L21 21" /></svg>
+);

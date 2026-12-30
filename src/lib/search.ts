@@ -1,0 +1,108 @@
+// 孩子这边的搜索：在知识库里找，不联网，不用 AI。
+// 能搜到的东西：8 站的规则、每一步怎么办、材料、费用、常见的坑、学校的要求、名词、家长常问、流传的说法、三个工具。
+import { GUIDES } from '../content/guides';
+import { TERMS } from '../content/glossary';
+import { QUESTIONS } from '../content/questions';
+import { RUMORS } from '../content/rumors';
+import { schoolById } from '../content/schools';
+import { STATIONS } from '../content/stations';
+import type { Route } from '../nav';
+
+export type Kind = '站点' | '怎么办' | '材料' | '费用' | '常见的坑' | '学校要求' | '名词' | '家长常问' | '流传的说法' | '工具';
+
+export interface Entry {
+  id: string;
+  kind: Kind;
+  title: string;
+  text: string;
+  /** 点了去哪里；没有的话就在原地看全文 */
+  go?: Route;
+  /** 排序时的加分：越贴近"我现在要办的事"越高 */
+  boost: number;
+  /** 额外的关键词，不显示 */
+  keys?: string;
+  /** 这一条本来的名字。搜的词和名字一模一样时排最前，比如搜"旅行签字"先出名词解释 */
+  names?: string[];
+}
+
+export interface Hit extends Entry { score: number }
+
+/** 比较时忽略大小写、空格和连字符，这样 i765、I-765、I 765 都能搜到 */
+export function norm(s: string): string {
+  return s.toLowerCase().replace(/[\s\-‐‑–—_·]/g, '');
+}
+
+export function buildIndex(schoolId: string): Entry[] {
+  const school = schoolById(schoolId);
+  const out: Entry[] = [];
+  for (const s of STATIONS) {
+    const go: Route = { name: 'detail', id: s.id };
+    out.push({ id: 's' + s.id, kind: '站点', title: s.name, text: `${s.goal}。${s.deadline}。`, keys: s.todos.join(' '), go, boost: 3 });
+    const g = GUIDES[s.id];
+    if (g) {
+      g.steps.forEach((st, i) => {
+        const extra = st.school?.[school.id];
+        out.push({ id: `g${s.id}-${i}`, kind: '怎么办', title: `${s.name} · 第 ${i + 1} 步：${st.t}`, text: [st.d, extra ? `${school.short}：${extra}` : ''].filter(Boolean).join(' '), go, boost: 2 });
+      });
+      if (g.docs.length) out.push({ id: `d${s.id}`, kind: '材料', title: `${s.name} · 要准备的材料`, text: g.docs.join('；'), go, boost: 1 });
+      if (g.costs.length) out.push({ id: `c${s.id}`, kind: '费用', title: `${s.name} · 费用和等待`, text: g.costs.map((c) => `${c.k}：${c.v}`).join('；'), keys: '多少钱 费用 收费 多久 等多久 加急', go, boost: 1 });
+      g.pitfalls.forEach((t, i) => out.push({ id: `p${s.id}-${i}`, kind: '常见的坑', title: s.name, text: t, go, boost: 1 }));
+    }
+    const note = school.notes[s.id];
+    if (school.covered && note) out.push({ id: `n${s.id}`, kind: '学校要求', title: `${school.short} · ${s.name}`, text: note.text, go, boost: 2 });
+  }
+  for (const t of TERMS) out.push({ id: 't' + t.id, kind: '名词', title: `${t.term}（${t.cn}）`, text: t.kid, names: [t.term, t.cn], go: { name: 'glossary', focus: t.id }, boost: 2 });
+  out.push({ id: 'tool-docs', kind: '工具', title: '证件有效期', text: '护照、签证、旅行签字、EAD 哪天到期，快到期时提醒你。', keys: '护照 签证 过期 到期 旅行签字 EAD 工卡', go: { name: 'docs' }, boost: 2 });
+  out.push({ id: 'tool-un', kind: '工具', title: 'OPT 失业天数', text: '按你的工作起止日期，算已经用了几天、还剩几天。', keys: '失业 90 天 150 天 unemployment 找工作 没工作', go: { name: 'unemployed' }, boost: 2 });
+  out.push({ id: 'tool-trip', kind: '工具', title: '出入境前检查', text: '回国或出境之前，对一遍证件够不够。', keys: '回国 出境 入境 旅行 机票 travel 海关', go: { name: 'trip' }, boost: 2 });
+  for (const [id, list] of Object.entries(QUESTIONS)) {
+    list.forEach((x, i) => { if (!x.askKid) out.push({ id: `q${id}-${i}`, kind: '家长常问', title: x.q, text: x.a, boost: 0 }); });
+  }
+  for (const r of RUMORS) out.push({ id: 'r' + r.id, kind: '流传的说法', title: `“${r.claim}”`, text: `${r.label}。${r.fact}`, boost: 0 });
+  return out;
+}
+
+export function search(query: string, index: Entry[], limit = 40): Hit[] {
+  const tokens = query.trim().split(/\s+/).map(norm).filter(Boolean);
+  if (tokens.length === 0) return [];
+  const hits: Hit[] = [];
+  for (const e of index) {
+    const title = norm(e.title), body = norm(e.text), keys = norm(e.keys ?? '');
+    let score = e.boost;
+    const names = (e.names ?? []).map(norm);
+    let all = true;
+    for (const t of tokens) {
+      if (names.includes(t)) score += 14;
+      else if (title.includes(t)) score += 6;
+      else if (body.includes(t)) score += 3;
+      else if (keys.includes(t)) score += 2;
+      else { all = false; break; }
+    }
+    if (all) hits.push({ ...e, score });
+  }
+  return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
+/** 把一段文字按关键词切开，界面上把命中的部分标出来。按原文的字符匹配（忽略大小写） */
+export function splitMarks(text: string, query: string): { s: string; hit: boolean }[] {
+  const tokens = query.trim().split(/\s+/).filter(Boolean).map((t) => t.toLowerCase());
+  if (!tokens.length) return [{ s: text, hit: false }];
+  const lower = text.toLowerCase();
+  const marks = new Array<boolean>(text.length).fill(false);
+  for (const t of tokens) {
+    let from = 0;
+    for (;;) {
+      const i = lower.indexOf(t, from);
+      if (i < 0) break;
+      for (let k = i; k < i + t.length; k++) marks[k] = true;
+      from = i + t.length;
+    }
+  }
+  const out: { s: string; hit: boolean }[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const last = out[out.length - 1];
+    if (last && last.hit === marks[i]) last.s += text[i];
+    else out.push({ s: text[i], hit: marks[i] });
+  }
+  return out;
+}
