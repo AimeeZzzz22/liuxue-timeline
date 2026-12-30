@@ -28,7 +28,7 @@ export default defineConfig({
         ]
       },
       // motion.html 是独立的动效对比页，不能被当成 app 的页面拦截
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'], navigateFallbackDenylist: [/motion\d*\.html/] }
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'], navigateFallbackDenylist: [/motion\d*\.html/, /home-drafts\.html/] }
     })
   ]
 });

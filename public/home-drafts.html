@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#16211F" />
+<title>第一屏 · 三个粗稿</title>
+<style>
+/* 粗稿：只为了比较三个方向，不是最终样子。颜色、字体、票面沿用 app 里已经定的。 */
+:root { --bg:#F2F5F4; --ink:#16211F; --muted:#4D5C59; --line:#E4EAE8; --ring:#9FB1AC; --primary:#13294B; --accent:#FF5F05; --soft:#E8EDF4;
+  --font:-apple-system,BlinkMacSystemFont,'PingFang SC','HarmonyOS Sans SC','MiSans','Noto Sans SC','Microsoft YaHei',system-ui,sans-serif;
+  --grad:linear-gradient(168deg, color-mix(in srgb, var(--accent) 86%, #fff) 0%, var(--accent) 46%, color-mix(in srgb, var(--accent) 91%, #000) 100%);
+  --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px); }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; margin:0; }
+body { font-family:var(--font); color:var(--ink); background:#C9D1CE; overflow:hidden; -webkit-user-select:none; user-select:none; }
+button { font:inherit; color:inherit; border:0; background:none; padding:0; cursor:pointer; text-align:inherit; }
+.frame { height:100dvh; max-width:430px; margin:0 auto; display:flex; flex-direction:column; background:var(--bg); }
+
+/* 上面这一条是给你切换粗稿用的，不属于 app */
+.ctl { flex:none; background:#16211F; color:#fff; padding:calc(8px + var(--safe-t)) 12px 8px; display:flex; flex-direction:column; gap:8px; }
+.ctl-row { display:flex; gap:6px; }
+.ctl button { flex:1; min-height:36px; border-radius:10px; background:#2A3835; font-size:13px; font-weight:700; text-align:center; color:#C9D6D2; }
+.ctl button.on { background:#fff; color:#16211F; }
+.ctl small { font-size:11px; color:#9FB1AC; text-align:center; }
+
+.app { flex:1; min-height:0; display:flex; flex-direction:column; position:relative; }
+.body { flex:1; min-height:0; overflow-y:auto; padding:18px 20px 20px; display:flex; flex-direction:column; gap:14px; }
+.tabs { flex:none; display:flex; background:#fff; border-top:1px solid var(--line); padding-bottom:var(--safe-b); }
+.tabs span { flex:1; min-height:54px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:11px; color:var(--muted); position:relative; }
+.tabs span.on { color:var(--primary); font-weight:800; }
+.tabs i { width:20px; height:20px; border-radius:6px; border:2px solid currentColor; }
+.tabs em { position:absolute; top:9px; left:calc(50% + 9px); width:8px; height:8px; border-radius:4px; background:#C77700; }
+.fade { animation:fade .42s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes fade { from { opacity:0; transform:translateY(10px); } }
+.press { transition:transform .12s; } .press:active { transform:scale(.97); }
+.btn { width:100%; min-height:54px; border-radius:18px; background:var(--primary); color:#fff; font-size:17px; font-weight:800; text-align:center; box-shadow:0 8px 18px -8px color-mix(in srgb, var(--primary) 55%, transparent); }
+.btn:disabled { background:#C5CFCB; box-shadow:none; }
+.hello { display:flex; justify-content:space-between; align-items:flex-end; }
+.hello small { font-size:13px; color:var(--muted); display:block; }
+.hello b { font-size:22px; font-weight:900; }
+.pill { padding:6px 12px; border-radius:999px; background:#fff; font-size:13px; font-weight:800; display:flex; align-items:center; gap:6px; box-shadow:0 4px 12px -4px rgba(22,33,31,.12); }
+.pill i { width:8px; height:8px; border-radius:4px; background:var(--accent); }
+
+/* 票 */
+.tk { border-radius:26px; background:#fff; box-shadow:0 2px 4px rgba(22,33,31,.05), 0 22px 40px -22px rgba(22,33,31,.42); position:relative; display:flex; flex-direction:column; }
+.tk-top { background:var(--grad); color:#1A1A1A; border-radius:26px 26px 0 0; padding:20px 20px 22px; display:flex; flex-direction:column; gap:12px; box-shadow:inset 0 1px 0 rgba(255,255,255,.4); }
+.tk-cut { position:relative; height:0; border-top:2px dashed rgba(22,33,31,.16); margin:0 16px; }
+.tk-cut::before, .tk-cut::after { content:''; position:absolute; top:-12px; width:22px; height:22px; border-radius:11px; background:var(--bg); }
+.tk-cut::before { left:-27px; } .tk-cut::after { right:-27px; }
+.tk-stub { padding:18px 20px 20px; display:flex; flex-direction:column; gap:12px; }
+.kick { font-size:12px; font-weight:800; letter-spacing:.04em; display:flex; justify-content:space-between; align-items:center; }
+.chip { padding:3px 10px; border-radius:999px; background:var(--primary); color:#fff; font-size:12px; font-weight:800; }
+.od { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; }
+.od span { display:flex; flex-direction:column; } .od span:last-child { text-align:right; }
+.od small { font-size:12px; font-weight:700; opacity:.8; }
+.od b { font-size:44px; font-weight:900; line-height:1.05; letter-spacing:-.01em; }
+.od svg { flex:1; min-width:30px; max-width:110px; margin-bottom:16px; }
+.dots { display:flex; gap:6px; align-items:center; }
+.dots i { flex:1; height:6px; border-radius:3px; background:rgba(26,26,26,.22); }
+.dots i.d { background:#1A1A1A; } .dots i.n { background:#fff; box-shadow:0 0 0 2px #1A1A1A; }
+
+/* A：一张票 */
+.a-count { display:flex; align-items:baseline; gap:10px; }
+.a-count b { font-size:64px; font-weight:900; line-height:1; color:var(--primary); font-variant-numeric:tabular-nums; }
+.a-count span { font-size:15px; font-weight:700; color:var(--muted); line-height:1.4; }
+.a-next { display:flex; align-items:center; gap:12px; padding:14px; border-radius:16px; background:var(--soft); }
+.a-next i { flex:none; width:26px; height:26px; border-radius:9px; border:2.500px solid var(--primary); background:#fff; }
+.a-next span { flex:1; display:flex; flex-direction:column; } .a-next small { font-size:12px; font-weight:700; color:var(--muted); } .a-next b { font-size:16px; }
+.a-next em { font-style:normal; font-size:12px; font-weight:800; color:var(--primary); background:#fff; padding:4px 10px; border-radius:999px; }
+.a-links { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.a-links button { min-height:60px; border-radius:16px; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+.a-links b { font-size:15px; } .a-links small { font-size:11px; color:var(--muted); }
+.blank b { opacity:.34; } .blank .kick { opacity:.75; }
+.a-field { display:flex; flex-direction:column; gap:8px; padding:12px 0; }
+.a-field + .a-field { border-top:1px solid var(--line); }
+.a-field > span { font-size:13px; font-weight:700; color:var(--muted); }
+.a-field:first-child { padding-top:0; } .a-field:last-child { padding-bottom:0; }
+.opts { display:flex; gap:8px; flex-wrap:wrap; }
+.opts button { min-height:38px; padding:0 13px; border-radius:999px; border:2px solid #CBD6D2; background:#fff; font-size:14px; font-weight:700; }
+.opts button.on { background:var(--primary); border-color:var(--primary); color:#fff; }
+.lead { font-size:28px; font-weight:900; line-height:1.3; }
+.sub { font-size:15px; line-height:1.6; color:var(--muted); }
+
+/* B：一条线 */
+.line { position:relative; display:flex; flex-direction:column; padding-left:42px; }
+.line::before { content:''; position:absolute; left:10px; top:8px; bottom:8px; width:6px; border-radius:3px; background:#CBD6D2; }
+.line .past::after { content:''; position:absolute; left:-32px; top:-8px; bottom:-8px; width:6px; background:var(--primary); }
+.st { position:relative; min-height:36px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.st::before { content:''; position:absolute; left:-37px; top:50%; width:16px; height:16px; margin-top:-8px; border-radius:8px; background:var(--bg); border:4px solid #CBD6D2; z-index:1; }
+.st > b { font-size:15px; font-weight:700; color:var(--muted); } .st > small { font-size:12px; color:var(--muted); }
+.st.past::before { background:var(--primary); border-color:var(--primary); }
+.st.past:first-child::after { top:50%; border-radius:3px 3px 0 0; }
+.st.past > b { color:var(--ink); } .st.past > small::before { content:'✓ '; }
+.st.now { align-items:stretch; margin:10px 0; }
+.st.now::before { top:34px; width:26px; height:26px; margin-top:0; left:-42px; border-radius:13px; background:var(--accent); border:5px solid #fff; box-shadow:0 0 0 3px var(--primary); }
+.st.now::after { content:''; position:absolute; left:-32px; top:-18px; height:54px; width:6px; background:var(--primary); border-radius:0 0 3px 3px; }
+.b-tk { flex:1; }
+.b-tk .tk-top { padding:16px 18px 18px; gap:8px; border-radius:22px 22px 0 0; } .b-tk { border-radius:22px; }
+.b-tk .od b { font-size:32px; } .b-tk .od svg { margin-bottom:10px; }
+.b-tk .tk-stub { padding:14px 18px 16px; gap:10px; }
+.b-row { display:flex; justify-content:space-between; align-items:baseline; }
+.b-row b { font-size:30px; font-weight:900; color:var(--primary); } .b-row span { font-size:13px; font-weight:700; color:var(--muted); }
+.pick { min-height:56px; cursor:pointer; }
+.pick > b { font-size:17px; color:var(--ink); }
+.pick.sel::before { background:var(--accent); border-color:#fff; box-shadow:0 0 0 3px var(--primary); width:24px; height:24px; margin-top:-12px; left:-41px; border-radius:12px; }
+.pick.sel > b { font-weight:900; }
+.pick.before::before { background:var(--primary); border-color:var(--primary); }
+.foot { flex:none; padding:10px 20px calc(16px + var(--safe-b)); display:flex; flex-direction:column; gap:8px; background:linear-gradient(to top, var(--bg) 70%, transparent); }
+
+/* C：一句话 */
+.c-strip { border-radius:18px; background:var(--grad); color:#1A1A1A; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; font-weight:800; position:relative; box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 10px 20px -12px rgba(22,33,31,.4); }
+.c-strip::before, .c-strip::after { content:''; position:absolute; top:50%; margin-top:-9px; width:18px; height:18px; border-radius:9px; background:var(--bg); }
+.c-strip::before { left:-9px; } .c-strip::after { right:-9px; }
+.c-strip small { font-size:12px; opacity:.85; display:block; } .c-strip b { font-size:18px; font-weight:900; }
+.c-big { display:flex; flex-direction:column; gap:2px; padding:10px 0 2px; }
+.c-big small { font-size:16px; font-weight:800; color:var(--muted); }
+.c-big b { font-size:112px; font-weight:900; line-height:.95; letter-spacing:-.04em; color:var(--primary); font-variant-numeric:tabular-nums; }
+.c-big b span { font-size:34px; letter-spacing:0; margin-left:6px; }
+.c-big em { font-style:normal; font-size:17px; font-weight:700; line-height:1.5; }
+.c-do { border-radius:22px; background:#fff; padding:18px; display:flex; flex-direction:column; gap:12px; box-shadow:0 12px 28px -18px rgba(22,33,31,.35); }
+.c-do small { font-size:12px; font-weight:800; color:var(--muted); } .c-do b { font-size:21px; font-weight:900; line-height:1.35; }
+.c-more { display:flex; flex-direction:column; }
+.c-more button { min-height:48px; display:flex; justify-content:space-between; align-items:center; font-size:15px; font-weight:700; color:var(--primary); }
+.c-more button + button { border-top:1px solid var(--line); }
+.c-q { flex:1; display:flex; flex-direction:column; justify-content:center; gap:18px; }
+.c-q .lead { font-size:34px; }
+.c-ans { display:flex; flex-direction:column; gap:10px; }
+.c-ans button { min-height:60px; padding:0 20px; border-radius:18px; background:#fff; font-size:18px; font-weight:800; border:2px solid transparent; box-shadow:0 6px 16px -10px rgba(22,33,31,.25); }
+.c-ans button.on { border-color:var(--primary); }
+.step { display:flex; gap:6px; } .step i { flex:1; height:5px; border-radius:3px; background:#CBD6D2; } .step i.on { background:var(--primary); }
+.c-hero { flex:1; display:flex; flex-direction:column; justify-content:center; gap:16px; }
+.c-hero .lead { font-size:34px; line-height:1.3; }
+.c-hero .lead u { text-decoration:none; background:linear-gradient(transparent 62%, color-mix(in srgb, var(--accent) 55%, #fff) 62%); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="ctl">
+    <div class="ctl-row" id="dirs"></div>
+    <div class="ctl-row" id="stages"></div>
+    <small id="hint"></small>
+  </div>
+  <div class="app" id="app"></div>
+</div>
+<script>
+const ARROW = '<svg height="14" viewBox="0 0 96 14" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h84" stroke-dasharray="5 5"/><path d="M84 2l8 5-8 5"/></svg>';
+const TABS = (dot) => `<nav class="tabs"><span class="on"><i></i>路线</span><span><i></i>工具${dot ? '<em></em>' : ''}</span><span><i></i>家人</span><span><i></i>我的</span></nav>`;
+const STATIONS = [['签证与 I-20','入学前'],['入学报到','开学时'],['保持学生身份','在读期间'],['CPT 实习','读满一学年后'],['申请 OPT','毕业前后'],['OPT 第一年','毕业后'],['STEM OPT 延期','OPT 到期前'],['H-1B 抽签','每年 3 月']];
+const DIRS = { A: '一张票', B: '一条线', C: '一句话' };
+const HINT = {
+  A: '主角是票。首页只剩这一张票；第一次打开，票是空的，填两项就出票。',
+  B: '主角是整条路线。一眼看到走过哪几站、现在在哪、后面还有什么；第一次打开，在线上点自己那一站。',
+  C: '主角是一句话和一个大数字。票缩成顶上一条；第一次打开，先一句话说清这是什么，再问三个问题。'
+};
+const S = { dir: 'A', stage: 'first', a: { school: 'UIUC', end: '' }, b: { pick: -1, ask: false }, c: { step: 0, ans: [] } };
+
+function ticket(cls, body) {
+  return `<div class="tk ${cls}"><div class="tk-top"><div class="kick"><span>第 5 站 · 共 8 站</span><span class="chip">办理中</span></div>
+    <div class="od"><span><small>从</small><b>在读</b></span>${ARROW}<span><small>到</small><b>OPT</b></span></div>
+    <div class="dots">${STATIONS.map((_, i) => `<i class="${i < 4 ? 'd' : i === 4 ? 'n' : ''}"></i>`).join('')}</div></div>
+    <div class="tk-cut"></div><div class="tk-stub">${body}</div></div>`;
+}
+
+const VIEW = {
+  A_first: () => `<div class="body fade">
+      <div><div class="lead">先出一张<br>你自己的票</div><div class="sub">填两项就够。之后每一步什么时候办、怎么办，都印在这张票上。</div></div>
+      <div class="tk blank"><div class="tk-top"><div class="kick"><span>留学路线</span><span>还没出票</span></div>
+        <div class="od"><span><small>从</small><b>— —</b></span>${ARROW}<span><small>到</small><b>— —</b></span></div>
+        <div class="dots">${STATIONS.map(() => '<i></i>').join('')}</div></div>
+        <div class="tk-cut"></div>
+        <div class="tk-stub" style="gap:0">
+          <div class="a-field"><span>学校</span><div class="opts">${['UIUC', '其他学校'].map((x) => `<button class="press ${S.a.school === x ? 'on' : ''}" data-act="a-school" data-v="${x}">${x}</button>`).join('')}</div></div>
+          <div class="a-field"><span>哪天毕业</span><div class="opts">${['2026 年 12 月', '2027 年 5 月', '别的日期'].map((x) => `<button class="press ${S.a.end === x ? 'on' : ''}" data-act="a-end" data-v="${x}">${x}</button>`).join('')}</div></div>
+        </div></div>
+    </div>
+    <div class="foot"><button class="btn press" data-act="done" ${S.a.end ? '' : 'disabled'}>出票</button></div>`,
+
+  A_home: () => `<div class="body fade">
+      <div class="hello"><div><small>晚上好</small><b>我的留学路线</b></div><span class="pill"><i></i>UIUC</span></div>
+      ${ticket('', `<div class="a-count"><b>46</b><span>天后截止<br>最晚 2 月 14 日递交</span></div>
+        <div class="a-next"><i></i><span><small>下一件事</small><b>递交 I-765 并缴费</b></span><em>还剩 21 天</em></div>`)}
+      <div class="a-links"><button class="press"><b>1 / 3</b><small>这一站的待办</small></button><button class="press"><b>8 站</b><small>整条路线</small></button><button class="press"><b>搜一搜</b><small>查规则和名词</small></button></div>
+    </div>${TABS(true)}`,
+
+  B_first: () => S.b.ask ? `<div class="body fade">
+      <div><div class="lead">${STATIONS[S.b.pick][0]}，<br>记下了。</div><div class="sub">再告诉我们哪天毕业，就能算出你的截止日期。</div></div>
+      <div class="c-ans">${['2026 年 12 月', '2027 年 5 月', '别的日期'].map((x) => `<button class="press" data-act="done">${x}</button>`).join('')}</div>
+    </div>` : `<div class="body fade">
+      <div><div class="lead">你现在走到<br>哪一站？</div><div class="sub">留学的手续是一条固定的路线。在线上点一下你现在的位置。</div></div>
+      <div class="line">${STATIONS.map((s, i) => `<div class="st pick ${i === S.b.pick ? 'sel' : i < S.b.pick ? 'before' : ''}" data-act="b-pick" data-v="${i}"><b>${s[0]}</b><small>${s[1]}</small></div>`).join('')}</div>
+    </div>
+    <div class="foot"><button class="btn press" data-act="b-next" ${S.b.pick < 0 ? 'disabled' : ''}>${S.b.pick < 0 ? '点一下你在的那一站' : '就是这一站'}</button></div>`,
+
+  B_home: () => `<div class="body fade">
+      <div class="hello"><div><small>晚上好</small><b>我的留学路线</b></div><span class="pill"><i></i>UIUC</span></div>
+      <div class="line">
+        ${STATIONS.slice(0, 4).map((s) => `<div class="st past"><b>${s[0]}</b><small>已走完</small></div>`).join('')}
+        <div class="st now">${ticket('b-tk', `<div class="b-row"><b>46 天</b><span>最晚 2 月 14 日递交</span></div>
+          <div class="a-next"><i></i><span><small>下一件事</small><b>递交 I-765 并缴费</b></span><em>21 天</em></div>`)}</div>
+        ${STATIONS.slice(5).map((s) => `<div class="st"><b>${s[0]}</b><small>${s[1]}</small></div>`).join('')}
+      </div>
+    </div>${TABS(true)}`,
+
+  C_first: () => {
+    const Q = [['你在哪所学校？', ['UIUC', '其他学校']], ['哪天毕业？', ['2026 年 12 月', '2027 年 5 月', '别的日期']], ['现在办到哪一步了？', ['还在读', '正在申请 OPT', '已经在 OPT 工作']]];
+    if (S.c.step === 0) return `<div class="body fade"><div class="c-hero">
+        <div class="lead">在美国读书，<br>每一步<u>什么时候办</u>、<br><u>怎么办</u>，<br>都在这里。</div>
+        <div class="sub" style="font-size:17px">爸妈也能看懂你走到了哪一步，不用一直问。</div></div></div>
+      <div class="foot"><button class="btn press" data-act="c-go">开始，只问三个问题</button></div>`;
+    const [q, ans] = Q[S.c.step - 1];
+    return `<div class="body fade"><div class="step">${Q.map((_, i) => `<i class="${i < S.c.step ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="c-q"><div class="lead">${q}</div><div class="c-ans">${ans.map((x) => `<button class="press" data-act="c-ans">${x}</button>`).join('')}</div></div></div>`;
+  },
+
+  C_home: () => `<div class="body fade">
+      <button class="c-strip press"><span><small>第 5 站 · 共 8 站</small><b>在读 → OPT</b></span><span class="chip">办理中</span></button>
+      <div class="c-big"><small>申请 OPT，还有</small><b>46<span>天</span></b><em>最晚 2 月 14 日递交</em></div>
+      <div class="c-do"><small>现在只要做这一件事</small><b>递交 I-765 并缴费</b><div class="sub" style="font-size:14px;margin-top:-6px">新 I-20 签发后 30 天内要被 USCIS 收到，还剩 21 天。</div><button class="btn press">做完了，打勾</button></div>
+      <div class="c-more"><button class="press">这一站的 3 件事 <span>›</span></button><button class="press">整条路线，8 站 <span>›</span></button><button class="press">UIUC 的要求 <span>›</span></button></div>
+    </div>${TABS(true)}`
+};
+
+function render() {
+  document.getElementById('dirs').innerHTML = Object.entries(DIRS).map(([k, v]) => `<button class="${S.dir === k ? 'on' : ''}" data-act="dir" data-v="${k}">${k} · ${v}</button>`).join('');
+  document.getElementById('stages').innerHTML = [['first', '第一次打开'], ['home', '填好之后的首页']].map(([k, v]) => `<button class="${S.stage === k ? 'on' : ''}" data-act="stage" data-v="${k}">${v}</button>`).join('');
+  document.getElementById('hint').textContent = HINT[S.dir];
+  // 只有换了一屏才播进场；同一屏里点选项不重播，免得闪
+  const key = [S.dir, S.stage, S.b.ask, S.c.step].join('|');
+  const html = VIEW[S.dir + '_' + S.stage]();
+  document.getElementById('app').innerHTML = key === lastKey ? html.replace(' fade"', '"') : html;
+  lastKey = key;
+}
+let lastKey = '';
+function reset() { S.a = { school: 'UIUC', end: '' }; S.b = { pick: -1, ask: false }; S.c = { step: 0, ans: [] }; }
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const act = el.dataset.act, v = el.dataset.v;
+  if (act === 'dir') { S.dir = v; S.stage = 'first'; reset(); }
+  else if (act === 'stage') { S.stage = v; reset(); }
+  else if (act === 'a-school') S.a.school = v;
+  else if (act === 'a-end') S.a.end = v;
+  else if (act === 'b-pick') S.b.pick = Number(v);
+  else if (act === 'b-next') S.b.ask = true;
+  else if (act === 'c-go') S.c.step = 1;
+  else if (act === 'c-ans') { if (S.c.step >= 3) S.stage = 'home'; else S.c.step++; }
+  else if (act === 'done') S.stage = 'home';
+  render();
+});
+const h = new URLSearchParams(location.search);
+if (h.get('d') in DIRS) S.dir = h.get('d');
+if (h.get('s') === 'home') S.stage = 'home';
+render();
+</script>
+</body>
+</html>
