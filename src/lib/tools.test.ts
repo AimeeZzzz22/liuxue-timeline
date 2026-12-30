@@ -318,3 +318,35 @@ describe('报平安带照片和一句话', () => {
     expect(back.safe).toBeTruthy();
   });
 });
+
+import { pathChain, pathDone, pathFromTo, pathRows, pickPath } from './path';
+import { visibleStations } from './progress';
+
+describe('选路线', () => {
+  it('一个一个路口出现；博士没有“继续读书”', () => {
+    expect(pathRows({}).map((r) => r.key)).toEqual(['level']);
+    expect(pathRows({ level: 'ug' }).map((r) => r.key)).toEqual(['level', 'after']);
+    expect(pathRows({ level: 'ug', after: 'work' }).map((r) => r.key)).toEqual(['level', 'after', 'stem']);
+    expect(pathRows({ level: 'ms', after: 'study' })[2].opts.map((o) => o.id)).toEqual(['phd', 'ms']);
+    expect(pathRows({ level: 'phd' })[1].opts.map((o) => o.id)).toEqual(['work', 'unsure']);
+  });
+  it('改前面的路口，后面选过的作废；再点一次是取消', () => {
+    const a = { level: 'ug', after: 'work', stem: 'yes' } as const;
+    expect(pickPath(a, 'after', 'study')).toEqual({ level: 'ug', after: 'study' });
+    expect(pickPath(a, 'level', 'ms')).toEqual({ level: 'ms' });
+    expect(pickPath(a, 'stem', 'yes')).toEqual({ level: 'ug', after: 'work' });
+  });
+  it('选完才算完成；路线和票面上的字', () => {
+    expect(pathDone({ level: 'ug', after: 'work' })).toBe(false);
+    expect(pathDone({ level: 'ug', after: 'unsure' })).toBe(true);
+    expect(pathChain({ level: 'ug', after: 'work', stem: 'yes' })).toEqual(['本科', 'OPT 工作', 'STEM 延期', '工作签证或回国']);
+    expect(pathChain({ level: 'ms', after: 'study', next: 'ms' })).toEqual(['硕士', '第二个硕士', '毕业时再选']);
+    expect(pathFromTo({ level: 'ms', after: 'study', next: 'phd' })).toEqual(['硕士', '博士']);
+    expect(pathFromTo({ level: 'phd', after: 'work', stem: 'no' })).toEqual(['博士', 'OPT']);
+  });
+  it('继续读书的路线上没有工作那几站；老用户不受影响', () => {
+    expect(visibleStations({ ...DEMO, path: { level: 'ug', after: 'study', next: 'ms' } }).map((s) => s.id)).toEqual([1, 2, 3, 4]);
+    expect(visibleStations(DEMO).length).toBe(8);
+    expect(visibleStations({ ...DEMO, stem: false, path: { level: 'ms', after: 'work' } }).length).toBe(7);
+  });
+});

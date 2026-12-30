@@ -4,8 +4,12 @@ import { daysBetween, earlier, i765Deadline, optWindow } from './dates';
 import type { Profile } from './store';
 
 export type StationState = 'done' | 'now' | 'next';
+/** 继续读书的路线目前排到这一站（实习 CPT）为止 */
+export const LAST_STUDY_STATION = 4;
 
 export function visibleStations(p: Profile): Station[] {
+  // 毕业后继续读书的：工作那几站（申请 OPT 之后的）不出现
+  if (p.path?.after === 'study') return STATIONS.filter((s) => s.id <= LAST_STUDY_STATION);
   return STATIONS.filter((s) => p.stem || s.id !== 7);
 }
 

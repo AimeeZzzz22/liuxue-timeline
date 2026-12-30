@@ -48,6 +48,8 @@ export interface Profile {
   peek?: boolean;
   /** 刚出票，还没问过专业是不是 STEM */
   askStem?: boolean;
+  /** 出票前选的路线：现在读什么、毕业后打算、接着读什么。老用户没有这一项，按“本科、毕业后工作”处理 */
+  path?: { level: 'ug' | 'ms' | 'phd'; after: 'work' | 'study' | 'unsure'; next?: 'ms' | 'phd' };
 }
 
 // 示例数据：2026 年 12 月毕业的 UIUC 本科生，正在申请 OPT。首次设置做好后会被用户自己的数据替换。

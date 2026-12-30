@@ -1,47 +1,101 @@
-// 第一次打开看到的：一张空票。填学校和毕业日期，点"出票"，就是自己的路线。
+// 第一次打开看到的：先选出自己的路线（一个一个路口选），再在空票上填学校和毕业日期，点"出票"。
 import { useEffect, useRef, useState } from 'react';
 import { Arrow } from '../components/Icons';
+import { PathPicker } from '../components/PathPicker';
 import { SCHOOLS } from '../content/schools';
 import { STATIONS } from '../content/stations';
 import { todayLocal } from '../lib/dates';
 import { rise } from '../lib/motion';
-import { inferCurrent } from '../lib/progress';
+import { pathChain, pathDone, pathFromTo, type PathAnswers } from '../lib/path';
+import { LAST_STUDY_STATION, inferCurrent } from '../lib/progress';
 import { SFX, haptic } from '../lib/sound';
 import { update } from '../lib/store';
 
 export function FirstTicket() {
+  const [step, setStep] = useState<'path' | 'ticket'>('path');
+  const [path, setPath] = useState<PathAnswers>({});
   const [school, setSchool] = useState('uiuc');
   const [end, setEnd] = useState('');
   const root = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (root.current) rise(root.current.querySelectorAll('.rise'), { start: 120, gap: 70 }); }, []);
+  const done = pathDone(path);
+  const chain = pathChain(path);
+  const [from, to] = pathFromTo(path);
+
+  useEffect(() => {
+    if (!root.current) return;
+    rise(root.current.querySelectorAll('.rise'), { start: 120, gap: 70 });
+    root.current.scrollTop = 0;
+  }, [step]);
+  // 每选一个路口，新长出来的部分滚进视野（只滚这一页自己的滚动区）
+  useEffect(() => {
+    const el = root.current;
+    if (step !== 'path' || !el) return;
+    const t = setTimeout(() => el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }), 260);
+    return () => clearTimeout(t);
+  }, [path, step]);
   // 学校的颜色跟着选的走，票面当场变色
   useEffect(() => {
+    if (step !== 'ticket') return;
     const t = (SCHOOLS[school] ?? SCHOOLS.other).theme, el = document.documentElement.style;
     el.setProperty('--primary', t.primary); el.setProperty('--accent', t.accent); el.setProperty('--soft', t.soft);
     // 离开这一屏时交还给 app 自己设颜色（先清掉，回到默认；出票后 app 会按选的学校重新设）
     return () => { el.removeProperty('--primary'); el.removeProperty('--accent'); el.removeProperty('--soft'); };
-  }, [school]);
+  }, [school, step]);
 
   const issue = () => {
-    if (!end) return;
+    if (!end || !done || !path.level || !path.after) return;
     SFX.chime();
     haptic();
-    update({ school, programEnd: end, stem: true, current: inferCurrent(end, todayLocal()), demo: false, peek: false, askStem: true, checked: {}, i20Issued: undefined, doneWhen: {}, stamps: [] });
+    const guess = inferCurrent(end, todayLocal());
+    const study = path.after === 'study';
+    update({
+      school, programEnd: end,
+      // "不确定"和"还没想好"先按 STEM 排，出票后首页会再问一次
+      stem: path.stem !== 'no',
+      askStem: path.after === 'unsure' || path.stem === 'unsure',
+      path: { level: path.level, after: path.after, next: path.next },
+      current: study ? Math.min(guess, LAST_STUDY_STATION) : guess,
+      demo: false, peek: false, checked: {}, i20Issued: undefined, doneWhen: {}, stamps: []
+    });
   };
+
+  if (step === 'path') return (
+    <div className="screen first">
+      <div className="scroll" ref={root}>
+        <div className="first-lead rise">
+          <span className="brand"><b>留学路线</b> SeaSync<i>测试版</i></span>
+          <h1>先选出你的路线</h1>
+          <span>每个路口选一个。没选的会退到雾里，想换就点它。</span>
+        </div>
+        <div className="rise"><PathPicker value={path} onChange={setPath} /></div>
+        {done && (
+          <div className="card pad pp-result">
+            <span className="card-title">你的路线</span>
+            <span className="pp-chain">{chain.map((t, i) => <span key={i}><b>{t}</b>{i < chain.length - 1 && <i aria-hidden="true">→</i>}</span>)}</span>
+          </div>
+        )}
+      </div>
+      <div className="footer">
+        <button className="primary pressable" disabled={!done} onClick={() => setStep('ticket')}>{done ? '下一步：填学校和毕业日期' : '选完再往下'}</button>
+        <button className="text-btn pressable" onClick={() => update({ peek: true })}>先看看示例</button>
+        <span className="first-note">不用注册。你填的内容只存在这台手机上。</span>
+      </div>
+    </div>
+  );
 
   return (
     <div className="screen first">
       <div className="scroll" ref={root}>
         <div className="first-lead rise">
           <span className="brand"><b>留学路线</b> SeaSync<i>测试版</i></span>
-          <h1>先出一张<br />你自己的票</h1>
-          <span>到了美国之后，签证、实习、OPT 这些手续每一步什么时候办、怎么办，都印在这张票上；爸妈也能看懂你走到了哪一步。填两项就够。</span>
+          <h1>再填两项<br />就出票</h1>
+          <span>签证、实习、毕业前后的手续，每一步什么时候办、怎么办，都印在这张票上；爸妈也能看懂你走到了哪一步。</span>
         </div>
 
-        <div className="lift rise"><div className="ticket is-blank">
+        <div className="lift rise"><div className="ticket is-blank has-path">
           <span className="ticket-top">
             <span className="ticket-row"><span className="ticket-kicker">SeaSync</span><span className="ticket-kicker">还没出票</span></span>
-            <span className="ticket-route"><span><small>从</small><b>— —</b></span><Arrow /><span className="right"><small>到</small><b>— —</b></span></span>
+            <span className="ticket-route"><span><small>从</small><b>{from}</b></span><Arrow /><span className="right"><small>到</small><b>{to}</b></span></span>
             <span className="ticket-dashes" aria-hidden="true">{STATIONS.map((x) => <i key={x.id} />)}</span>
           </span>
           <div className="ticket-stub col first-fields">
@@ -57,7 +111,7 @@ export function FirstTicket() {
       </div>
       <div className="footer">
         <button className="primary pressable" disabled={!end} onClick={issue}>出票</button>
-        <button className="text-btn pressable" onClick={() => update({ peek: true })}>先看看示例</button>
+        <button className="text-btn pressable" onClick={() => setStep('path')}>回去改路线</button>
         <span className="first-note">不用注册。你填的内容只存在这台手机上。</span>
       </div>
     </div>

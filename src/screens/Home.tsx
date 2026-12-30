@@ -107,6 +107,12 @@ export function Home() {
           </button>
         </div>
 
+        {p.path?.after === 'study' && !p.demo && (
+          <button className="card pad ask-card rise pressable" onClick={() => nav.push({ name: 'grad' })}>
+            <span><b>毕业后接着读{p.path.next === 'phd' ? '博士' : '硕士'}</b><small>路线上没有工作那几站。申请学校的截止日期和进度，可以记在“接着读书”里。</small></span>
+          </button>
+        )}
+
         {p.askStem && (
           <div className="card pad ask-card rise">
             <span><b>票出好了。再问一句：你的专业是 STEM 吗？</b><small>理工科可以多一站“STEM OPT 延期”。不确定就先选“是”，之后能改。</small></span>
