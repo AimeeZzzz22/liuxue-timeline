@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon.png'],
       manifest: {
-        name: '留学家庭时间线',
-        short_name: '留学路线',
+        name: '留学进度 SeaSync',
+        short_name: '留学进度',
         description: '孩子和爸妈共用的一条留学时间线',
         lang: 'zh-CN',
         start_url: '.',

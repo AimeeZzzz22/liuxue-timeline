@@ -33,13 +33,14 @@ export function FirstTicket() {
     <div className="screen first">
       <div className="scroll" ref={root}>
         <div className="first-lead rise">
+          <span className="brand"><b>留学进度</b> SeaSync<i>测试版</i></span>
           <h1>先出一张<br />你自己的票</h1>
-          <span>填两项就够。之后每一步什么时候办、怎么办，都印在这张票上；爸妈也能看懂你走到了哪一步。</span>
+          <span>到了美国之后，签证、实习、OPT 这些手续每一步什么时候办、怎么办，都印在这张票上；爸妈也能看懂你走到了哪一步。填两项就够。</span>
         </div>
 
         <div className="lift rise"><div className="ticket is-blank">
           <span className="ticket-top">
-            <span className="ticket-row"><span className="ticket-kicker">留学路线</span><span className="ticket-kicker">还没出票</span></span>
+            <span className="ticket-row"><span className="ticket-kicker">SeaSync</span><span className="ticket-kicker">还没出票</span></span>
             <span className="ticket-route"><span><small>从</small><b>— —</b></span><Arrow /><span className="right"><small>到</small><b>— —</b></span></span>
             <span className="ticket-dashes" aria-hidden="true">{STATIONS.map((x) => <i key={x.id} />)}</span>
           </span>
