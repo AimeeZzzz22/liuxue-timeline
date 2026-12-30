@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Header } from '../components/Parts';
 import { SCHOOLS } from '../content/schools';
-import { STATIONS } from '../content/stations';
 import { fmtCN, optWindow, todayLocal } from '../lib/dates';
-import { inferCurrent } from '../lib/progress';
+import { inferCurrent, visibleStations } from '../lib/progress';
 import { update, useProfile } from '../lib/store';
 import { useNav } from '../nav';
 
@@ -26,7 +25,8 @@ export function Setup() {
   const [current, setCurrent] = useState<number | null>(p.demo ? null : p.current);
 
   const isStem = stem === 'yes';
-  const list = STATIONS.filter((s) => isStem || s.id !== 7);
+  // 和首页用同一套规则：继续读书的路线没有工作那几站，多一站“毕业后升学”
+  const list = visibleStations({ ...p, stem: isStem });
   const win = end ? optWindow(end) : null;
   const guess = end ? inferCurrent(end, today) : 3;
   const picked = current !== null && list.some((s) => s.id === current) ? current : guess;

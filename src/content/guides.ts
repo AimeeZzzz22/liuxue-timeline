@@ -5,7 +5,8 @@
 
 export const GUIDES_VERIFIED_ON = '2026-12-29';
 
-export interface Step { t: string; d?: string; school?: Record<string, string> }
+/** schoolGrad：硕士、博士看到的学校说明（和本科不一样的地方才写） */
+export interface Step { t: string; d?: string; school?: Record<string, string>; schoolGrad?: Record<string, string> }
 
 export interface Guide {
   steps: Step[];
@@ -48,7 +49,7 @@ export const GUIDES: Record<number, Guide> = {
     steps: [
       { t: '入境后保存 I-94', d: '在 CBP 的 I-94 网站查到自己的入境记录，确认类别是 F-1，存一份。' },
       { t: '按学校通知的日期报到', d: '报到之后，学生身份的记录才会生效。', school: { uiuc: '在 iSTART 里完成，并登记你在美国的住址。' } },
-      { t: '注册满全日制学分', school: { uiuc: '本科每学期至少 12 学分；网课只有一门（最多 3 学分）可以计入。' } },
+      { t: '注册满全日制学分', school: { uiuc: '本科秋、春每学期至少 12 学分；网课只有一门（最多 3 学分）可以计入。暑假只有第一个或最后一个学期才要求全日制（6 学分）。' }, schoolGrad: { uiuc: '研究生秋、春每学期至少 8 学分；暑假只有第一个或最后一个学期才要求全日制（4 学分）。有助教、助研或只注册论文学分的另有规定，先问 ISSS。' } },
       { t: '之后每次搬家，10 天内更新地址', school: { uiuc: '在 iSTART 里更新。' } }
     ],
     docs: ['护照和签证', 'I-20', 'I-94 入境记录'],
@@ -228,6 +229,34 @@ export const GUIDES: Record<number, Guide> = {
     sources: [
       { name: 'USCIS · H-1B 登记', url: 'https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/h-1b-electronic-registration-process' },
       { name: 'USCIS 公告 · 2026 年登记期', url: 'https://content.govdelivery.com/accounts/USDHSCIS/bulletins/406da02' }
+    ]
+  },
+  9: {
+    steps: [
+      { t: '拿到新项目的录取，看清开学日期', d: '新项目要在毕业（或 OPT 结束）之后 5 个月内开学，才能接着用现在的学生记录。' },
+      { t: '留在本校：向学校申请新项目的 I-20', d: '要在毕业后 60 天的宽限期结束之前办好。', school: { uiuc: '研究生换学位或专业，在 iSTART 提交 Change of Graduate Program。本科毕业后接着在本校读研的，ISSS 的页面没有写用哪张表，先问 ISSS。一般最多 10 个工作日。' } },
+      { t: '换学校：请现在的学校把记录转过去', d: '要选一个“转出日期”，一般在这边课程结束之后、新学校开学之前。已经毕业的，要在毕业后 60 天内、离开美国之前办。', school: { uiuc: '在 iSTART 提交 Transfer Out，附新学校的录取信和它的 SEVIS 学校代码；新学校要求的话，再加它的转入表。' } },
+      { t: '换学校：向新学校要新的 I-20', d: '记录转过去之后，原来的学校就不能再给你出 I-20 了。' },
+      { t: '开学后 15 天内向新学校报到' }
+    ],
+    docs: ['新项目的录取信（写明入学学期或开学日期）', '新学校的 SEVIS 学校代码（15 位，换学校才需要）', '新学校的转入表（对方要求才需要）', '资金证明（学校要求时）'],
+    costs: [
+      { k: '最晚什么时候办', v: '毕业后 60 天内' },
+      { k: '两个项目之间最多隔多久', v: '不到 5 个月' },
+      { k: '学校处理时间', v: 'UIUC 一般最多 10 个工作日' }
+    ],
+    pitfalls: [
+      '过了毕业后 60 天还没办：学生记录会关闭，就转不了了。',
+      '先离开美国再办转学：学校要求在离开美国之前办好。',
+      '转出日期一到，原学校批的校内工作和 CPT 都要停，最后一个工作日是转出的前一天。',
+      '正在 OPT 上的：先停止工作再转；等待期间失业天数不能超过 90 天。',
+      '新项目超过 5 个月才开学：不能接着用现在的记录，要重新办一份全新的 I-20。'
+    ],
+    sources: [
+      { name: 'Study in the States · 换学位', url: SDH + 'sevis-help-hub/student-records/certificates-of-eligibility/change-education-level' },
+      { name: 'Study in the States · 转学', url: SDH + 'sevis-help-hub/student-records/transfers/manage-transfer-of-f-1-sevis-record' },
+      { name: 'ISSS 官网 · 转出', url: ISSS + 'transferring-out/' },
+      { name: 'ISSS 官网 · 表格', url: ISSS + 'student-forms/' }
     ]
   }
 };

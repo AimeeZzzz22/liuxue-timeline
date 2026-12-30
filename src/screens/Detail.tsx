@@ -5,7 +5,7 @@ import { useSheet } from '../components/Sheet';
 import { UNCOVERED_NOTE, schoolById } from '../content/schools';
 import { VERIFIED_ON, stationById } from '../content/stations';
 import { fmtMD, todayLocal } from '../lib/dates';
-import { countdownFor, stateOf, visibleStations } from '../lib/progress';
+import { countdownFor, isGrad, stateOf, visibleStations } from '../lib/progress';
 import { MILESTONES, milestone } from '../content/milestones';
 import { Seal } from '../components/Seal';
 import { buildICS, saveICS } from '../lib/ics';
@@ -27,7 +27,7 @@ export function Detail({ id }: { id: number }) {
   const pos = list.findIndex((x) => x.id === id);
   const st = stateOf(p, id);
   const cd = st === 'now' ? countdownFor(p, id, today) : null;
-  const note = school.notes[id];
+  const note = (isGrad(p) && school.gradNotes?.[id]) || school.notes[id];
   const nav = useNav();
   const sheet = useSheet();
   // 刚盖的章：面板收起之后，它在这一页弹出来

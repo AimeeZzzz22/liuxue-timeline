@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { FEE_NOTE, GUIDES, GUIDES_VERIFIED_ON, hasFees } from '../content/guides';
 import type { School } from '../content/schools';
+import { isGrad } from '../lib/progress';
 import { SFX, haptic } from '../lib/sound';
 import { toggleTodo, type Profile } from '../lib/store';
 import { Fold } from './Accordion';
@@ -25,7 +26,7 @@ export function GuideBlock({ id, p, school, startOpen }: { id: number; p: Profil
       <Fold open={open === 'steps'} onToggle={() => flip('steps')} head={head('一步步来', `${g.steps.length} 步`)}>
         <ol className="how stretch">
           {g.steps.map((s) => {
-            const extra = s.school?.[school.id];
+            const extra = (isGrad(p) && s.schoolGrad?.[school.id]) || s.school?.[school.id];
             return (
               <li key={s.t}>
                 <b>{s.t}</b>

@@ -1,4 +1,5 @@
-// 知识库：全美通用的 8 站。由团队维护，不是用户生成的内容。
+// 知识库：全美通用的 8 站，外加一站“毕业后升学”（id 9，只在选了“毕业后继续读书”的路线上出现，排在实习之后）。
+// 由团队维护，不是用户生成的内容。
 // 每条规则都要有官方来源和核对日期；改内容时同时更新 VERIFIED_ON。
 // parent 字段是父母版的解释文字（示例文案，上线前需要再核对一遍）。
 
@@ -53,7 +54,7 @@ export const STATIONS: Station[] = [
     todos: ['读满一学年、拿到 offer 后向学校申请 CPT', '新 I-20 上有 CPT 才能开始上班', '全职 CPT 累计不要满 12 个月'],
     source: { name: 'Study in the States', url: SDH + 'students/work/applying-for-practical-training' },
     policy: { name: '收紧 CPT 的联邦通告', status: 'stayed' },
-    parent: { alias: '实习许可', what: 'CPT 是学校批准的校外实习许可，不用移民局审批。', normal: '大二没找到实习很常见，大三暑假才是重点。', help: '不拿别人家的孩子比较，问问生活费够不够周转。' }
+    parent: { alias: '实习许可', what: 'CPT 是学校批准的校外实习许可，不用移民局审批。', normal: '一时没找到实习很常见，不代表之后找不到工作。', help: '不拿别人家的孩子比较，问问生活费够不够周转。' }
   },
   {
     id: 5, name: '申请 OPT', from: '在读', to: 'OPT', goal: '申请毕业后的工作许可', when: '毕业前后',
@@ -84,6 +85,13 @@ export const STATIONS: Station[] = [
     source: { name: 'USCIS', url: 'https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/h-1b-electronic-registration-process' },
     policy: { name: '按工资加权抽签', status: 'effective' },
     parent: { alias: '工作签证抽签', what: 'H-1B 是正式的工作签证，名额有限，要靠抽签。', normal: '一次没抽中很常见，理工科通常可以抽好几年。', help: '结果出来前不用反复问，抽签结果谁也控制不了。' }
+  },
+  {
+    id: 9, name: '毕业后升学', from: '毕业', to: '升学', goal: '换成新项目的 I-20，接着读下一个学位', when: '毕业前后',
+    deadline: '毕业后 60 天内办好；新项目要在 5 个月内开学',
+    todos: ['拿到录取后，确认是留在本校还是换学校', '毕业后 60 天内：本校换新 I-20，或把记录转到新学校', '开学后 15 天内向新学校报到'],
+    source: { name: 'Study in the States', url: SDH + 'sevis-help-hub/student-records/certificates-of-eligibility/change-education-level' },
+    parent: { alias: '接着读书', what: '孩子毕业后接着读下一个学位。学生身份可以接着用，但要换一份新项目的 I-20。', normal: '两个学位之间隔一个暑假很常见，只要新项目在 5 个月内开学就可以。', help: '新的 I-20 有时要重新提供资金证明，孩子开口要材料时帮忙准备。' }
   }
 ];
 

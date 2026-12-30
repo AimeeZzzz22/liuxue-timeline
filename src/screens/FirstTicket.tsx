@@ -7,7 +7,7 @@ import { STATIONS } from '../content/stations';
 import { todayLocal } from '../lib/dates';
 import { rise } from '../lib/motion';
 import { pathChain, pathDone, pathFromTo, type PathAnswers } from '../lib/path';
-import { LAST_STUDY_STATION, inferCurrent } from '../lib/progress';
+import { STUDY_STATION, inferCurrent } from '../lib/progress';
 import { SFX, haptic } from '../lib/sound';
 import { update } from '../lib/store';
 
@@ -54,7 +54,8 @@ export function FirstTicket() {
       stem: path.stem !== 'no',
       askStem: path.after === 'unsure' || path.stem === 'unsure',
       path: { level: path.level, after: path.after, next: path.next },
-      current: study ? Math.min(guess, LAST_STUDY_STATION) : guess,
+      // 继续读书的：到了毕业前后，就是“毕业后升学”这一站
+      current: study && guess >= 5 ? STUDY_STATION : guess,
       demo: false, peek: false, checked: {}, i20Issued: undefined, doneWhen: {}, stamps: []
     });
   };
@@ -96,7 +97,7 @@ export function FirstTicket() {
           <span className="ticket-top">
             <span className="ticket-row"><span className="ticket-kicker">SeaSync</span><span className="ticket-kicker">还没出票</span></span>
             <span className="ticket-route"><span><small>从</small><b>{from}</b></span><Arrow /><span className="right"><small>到</small><b>{to}</b></span></span>
-            <span className="ticket-dashes" aria-hidden="true">{STATIONS.map((x) => <i key={x.id} />)}</span>
+            <span className="ticket-dashes" aria-hidden="true">{STATIONS.slice(0, path.after === 'study' ? 5 : path.stem === 'no' ? 7 : 8).map((x) => <i key={x.id} />)}</span>
           </span>
           <div className="ticket-stub col first-fields">
             <span className="label">学校</span>

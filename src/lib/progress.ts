@@ -4,13 +4,15 @@ import { daysBetween, earlier, i765Deadline, optWindow } from './dates';
 import type { Profile } from './store';
 
 export type StationState = 'done' | 'now' | 'next';
-/** 继续读书的路线目前排到这一站（实习 CPT）为止 */
-export const LAST_STUDY_STATION = 4;
+/** “毕业后升学”这一站：只在继续读书的路线上出现，排在实习（第 4 站）之后 */
+export const STUDY_STATION = 9;
+/** 硕士、博士：有些学校规定和本科不一样 */
+export const isGrad = (p: Profile): boolean => p.path?.level === 'ms' || p.path?.level === 'phd';
 
 export function visibleStations(p: Profile): Station[] {
   // 毕业后继续读书的：工作那几站（申请 OPT 之后的）不出现
-  if (p.path?.after === 'study') return STATIONS.filter((s) => s.id <= LAST_STUDY_STATION);
-  return STATIONS.filter((s) => p.stem || s.id !== 7);
+  if (p.path?.after === 'study') return STATIONS.filter((s) => s.id <= 4 || s.id === STUDY_STATION);
+  return STATIONS.filter((s) => s.id !== STUDY_STATION && (p.stem || s.id !== 7));
 }
 
 export function stateOf(p: Profile, id: number): StationState {

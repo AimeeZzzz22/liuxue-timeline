@@ -44,6 +44,10 @@ export const MILESTONES: Record<number, Milestone[]> = {
   8: [
     { key: 'registered', label: '雇主帮我登记抽签了', seal: '抽签已登记', parent: { title: '雇主帮孩子登记了 H-1B 抽签', means: '孩子进入了今年的抽签名单。', next: '结果出来前不用反复问，抽签结果谁也控制不了。' } },
     { key: 'selected', label: '我抽中 H-1B 了', seal: 'H-1B 抽中', parent: { title: '孩子抽中了 H-1B', means: '抽中只是第一步。', next: '接下来雇主要正式递交申请，批准后才算拿到工作签证。' } }
+  ],
+  9: [
+    { key: 'admitted', label: '我拿到新项目的录取了', seal: '录取', parent: { title: '孩子拿到了下一个学位的录取', means: '毕业后可以接着读，学生身份不会断。', next: '接下来孩子要换一份新项目的 I-20。' } },
+    { key: 'newi20', label: '我拿到新项目的 I-20 了', seal: '新 I-20', parent: { title: '孩子拿到了新项目的 I-20', means: '升学的手续办好了。', next: '开学后按时向学校报到就可以。' } }
   ]
 };
 

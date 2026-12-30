@@ -54,6 +54,8 @@ a { color: inherit; }
   max-width: 480px;
   margin: 0 auto;
   overflow: hidden;
+  /* clip：连程序触发的滚动也不允许，藏在屏幕下面的面板不会把整个 app 顶上去（旧浏览器退回 hidden） */
+  overflow: clip;
   /* 面板升起时，后面的页面会缩小，露出这层深色 */
   background: #0E1514;
 }

@@ -20,7 +20,7 @@ export const TERMS: Term[] = [
   { id: 'isss', term: 'ISSS', cn: 'UIUC 的国际学生办公室', stations: [2, 3, 4, 5, 6, 7], kid: 'International Student and Scholar Services，UIUC 的 DSO 都在这里。', parent: '孩子学校的国际学生办公室。拿不准的事，孩子会去问他们。' },
   { id: 'istart', term: 'iSTART', cn: 'UIUC 的网上办事系统', stations: [2, 3, 4, 5, 6, 7], kid: 'UIUC 国际学生提交各种申请的网站：旅行签字、CPT、OPT、更新地址和雇主，都在这里。', parent: '孩子学校的网上办事系统。孩子说“在 iSTART 里交了申请”，意思就是已经向学校提交了。' },
   { id: 'i94', term: 'I-94', cn: '入境记录', stations: [2, 3, 5], kid: '每次入境生成的电子记录，在 CBP 的 I-94 网站可以查和打印。申请 OPT 时要附一份。', parent: '孩子每次入境美国时，海关生成的一条电子记录。' },
-  { id: 'fulltime', term: 'Full course load', cn: '全日制学分', stations: [2, 3], kid: '保持身份要求的最低学分。UIUC 本科是每学期 12 学分。', parent: '每学期最少要修的学分。修够了，学生身份才有效。' },
+  { id: 'fulltime', term: 'Full course load', cn: '全日制学分', stations: [2, 3], kid: '保持身份要求的最低学分。UIUC 本科是每学期 12 学分，研究生是 8 学分。', parent: '每学期最少要修的学分。修够了，学生身份才有效。' },
   { id: 'travelsig', term: 'Travel signature', cn: '旅行签字', stations: [3, 6], kid: '学校在 I-20 第 2 页的签字，出境后再入境时要有效。在读期间管 12 个月，OPT 期间管 6 个月。', parent: '孩子回国前要请学校在文件上签的一个字，回美国入境时要看。在读时一年签一次就够，毕业后工作期间是半年一次。' },
   { id: 'grace', term: 'Grace period', cn: '宽限期', stations: [3, 5, 6], kid: '项目结束或 OPT 结束后的 60 天。可以留在美国准备离境、转学或换身份，但不能工作；这期间出境就不能用现在的身份回来。', parent: '毕业或工作许可到期之后，还可以在美国停留的 60 天，用来收拾和安排下一步。' },
   { id: 'cpt', term: 'CPT', cn: '在读期间的实习许可', stations: [4], kid: 'Curricular Practical Training。在读期间、和专业相关的校外实习，由学校批准，写在新 I-20 上。', parent: '孩子在读期间去校外实习的许可，由学校批准，不需要移民局审批。' },

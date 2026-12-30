@@ -344,8 +344,16 @@ describe('选路线', () => {
     expect(pathFromTo({ level: 'ms', after: 'study', next: 'phd' })).toEqual(['硕士', '博士']);
     expect(pathFromTo({ level: 'phd', after: 'work', stem: 'no' })).toEqual(['博士', 'OPT']);
   });
+  it('继续读书的路线带到爸妈那边；乱写的值不接受', () => {
+    const p = { ...DEMO, demo: false, path: { level: 'ms', after: 'study', next: 'phd' } } as const;
+    const wire = toWire(buildSnapshot(p, '2026-12-30'));
+    expect(wire.w).toBe(1);
+    expect(visibleStations(snapshotToProfile(fromWire(wire)!)).map((s) => s.id)).toEqual([1, 2, 3, 4, 9]);
+    expect(fromWire({ ...wire, w: 'x' })).toBeNull();
+    expect(toWire(buildSnapshot(DEMO, '2026-12-30')).w).toBeUndefined();
+  });
   it('继续读书的路线上没有工作那几站；老用户不受影响', () => {
-    expect(visibleStations({ ...DEMO, path: { level: 'ug', after: 'study', next: 'ms' } }).map((s) => s.id)).toEqual([1, 2, 3, 4]);
+    expect(visibleStations({ ...DEMO, path: { level: 'ug', after: 'study', next: 'ms' } }).map((s) => s.id)).toEqual([1, 2, 3, 4, 9]);
     expect(visibleStations(DEMO).length).toBe(8);
     expect(visibleStations({ ...DEMO, stem: false, path: { level: 'ms', after: 'work' } }).length).toBe(7);
   });
