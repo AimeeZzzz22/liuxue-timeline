@@ -1,3 +1,4 @@
+import { myTiles } from '../lib/mine';
 import { useEffect, useRef } from 'react';
 import { Arrow, Chevron, Search } from '../components/Icons';
 import { RollNumber, useTilt } from '../components/Motion';
@@ -31,9 +32,13 @@ export function Home() {
   const around = list.slice(Math.max(0, pos - 1), pos + 2);
   const done = doneCount(p, s);
   // 工具里填过日期之后，快到期的东西在这里提醒
-  const alerts = docAlerts(p, today);
+  const allAlerts = docAlerts(p, today);
   const un = p.docs?.eadStart && p.current >= 6 ? unemployment(p.docs.eadStart, p.docs.eadEnd, p.jobs ?? [], today, unemploymentLimit(p)) : null;
-  const unWarn = un && un.phase === 'running' && !un.employedToday && un.left <= 30 ? un : null;
+  const tiles = myTiles(p, today);
+  // 方块里已经显示的，下面的提醒就不再重复
+  const inTiles = new Set(tiles.map((t) => t.key));
+  const alerts = allAlerts.filter((a) => !inTiles.has(a.key));
+  const unWarn = !inTiles.has('un') && un && un.phase === 'running' && !un.employedToday && un.left <= 30 ? un : null;
 
   const root = useRef<HTMLDivElement>(null), ticket = useRef<HTMLButtonElement>(null), lift = useRef<HTMLDivElement>(null);
   const intro = useRef(!entered).current;
@@ -105,6 +110,20 @@ export function Home() {
               )}
             </span>
           </button>
+        </div>
+
+        <div className="rise">
+          <Section title="我的情况" right={<span className="count">只存在这台手机上</span>}>
+            <div className="my-tiles">
+              {tiles.map((t) => (
+                <button key={t.key} className={'my-tile pressable is-' + t.tone} onClick={() => nav.push({ name: t.to })}>
+                  <small>{t.label}</small>
+                  <span><b>{t.value}</b>{t.unit && <i>{t.unit}</i>}</span>
+                  <em>{t.note}</em>
+                </button>
+              ))}
+            </div>
+          </Section>
         </div>
 
         {p.path?.after === 'study' && !p.demo && (

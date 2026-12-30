@@ -74,7 +74,11 @@ let state: Profile = load();
 function load(): Profile {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEMO, ...(JSON.parse(raw) as Partial<Profile>) };
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<Profile>;
+      // 用户自己的资料里没有的项目，不能拿示例数据来补：示例里那个 I-20 签发日只属于示例
+      return saved.demo === false ? { ...DEMO, i20Issued: undefined, doneWhen: {}, checked: {}, ...saved } : { ...DEMO, ...saved };
+    }
   } catch {
     // 隐私模式下 localStorage 可能不可用，这时只在内存里保存
   }

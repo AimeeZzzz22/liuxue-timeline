@@ -380,3 +380,33 @@ describe('出票之后改路线', () => {
     expect(r.checked).toBeUndefined();
   });
 });
+
+import { myTiles, spanParts } from './mine';
+
+describe('首页“我的情况”', () => {
+  const base = { ...DEMO, demo: false, programEnd: '2027-05-15', docs: undefined, app: undefined, jobs: undefined, trip: undefined };
+  it('永远是三块；没填的显示“还没填”', () => {
+    const t = myTiles({ ...base, current: 3 }, '2026-12-30');
+    expect(t.map((x) => x.key)).toEqual(['passport', 'travelSig', 'visa']);
+    expect(t.every((x) => x.tone === 'empty' && x.value === '还没填')).toBe(true);
+  });
+  it('申请 OPT 这一站：递交后等了几天、护照、旅行签字', () => {
+    const t = myTiles({ ...base, current: 5, app: { kind: 'opt', steps: { filed: '2026-12-07' } }, docs: { passport: '2027-06-02' } }, '2026-12-30');
+    expect(t[0]).toMatchObject({ key: 'wait', value: '23', unit: '天', to: 'apply' });
+    expect(t[1]).toMatchObject({ key: 'passport', value: '5', unit: '个月', tone: 'hot' });
+    expect(t[2].tone).toBe('empty');
+  });
+  it('OPT 期间：失业天数排第一；快用完变橙色，超过变红', () => {
+    const p = { ...base, current: 6, docs: { eadStart: '2026-10-01', eadEnd: '2027-09-30', passport: '2030-01-01' }, jobs: [] };
+    const t = myTiles(p, '2026-12-30');
+    expect(t.map((x) => x.key)).toEqual(['un', 'ead', 'passport']);
+    expect(t[0]).toMatchObject({ value: '90', unit: '/ 90 天', tone: 'hot' });
+    expect(myTiles(p, '2027-01-10')[0].tone).toBe('bad');
+    expect(myTiles({ ...p, jobs: [{ start: '2026-10-05' }] }, '2026-12-30')[0]).toMatchObject({ value: '4', tone: 'ok', note: '现在有工作，不再累计' });
+  });
+  it('多少天怎么写', () => {
+    expect(spanParts(9)).toEqual({ value: '9', unit: '天' });
+    expect(spanParts(154)).toEqual({ value: '5', unit: '个月' });
+    expect(spanParts(1200)).toEqual({ value: '3', unit: '年' });
+  });
+});

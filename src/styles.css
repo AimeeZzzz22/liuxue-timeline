@@ -754,3 +754,18 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
   .pp-row, .pp-result { animation: none; }
   .pp-stem, .pp-q, .pp-fan, .pp-line, .pp-opt, .pp-opt b, .pp-opt small { transition: none; }
 }
+
+/* ---------- 首页“我的情况”：票下面的三个小方块 ---------- */
+.my-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.my-tile { min-height: 104px; padding: 12px 10px; border-radius: 18px; border: 2px solid #FFFFFF; background: #FFFFFF; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; text-align: left; }
+.my-tile small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.my-tile span { display: flex; align-items: baseline; gap: 3px; flex-wrap: wrap; }
+.my-tile b { font-size: 30px; font-weight: 900; line-height: 1.05; }
+.my-tile i { font-style: normal; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.my-tile em { font-style: normal; font-size: 11px; font-weight: 600; line-height: 1.35; color: var(--muted); }
+.my-tile.is-empty { border-color: #C3CCD9; background: transparent; }
+.my-tile.is-empty b { font-size: 17px; }
+.my-tile.is-hot { border-color: var(--accent); background: #FFF1E8; }
+.my-tile.is-hot em { color: var(--ink); }
+.my-tile.is-bad { border-color: var(--danger, #C62828); background: #FDECEC; }
+.my-tile.is-bad em { color: var(--ink); }
