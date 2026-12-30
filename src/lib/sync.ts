@@ -52,6 +52,8 @@ export async function getShare(token: string): Promise<GetResult> {
   try {
     const r = (await rpc('share_get', { p_token: token })) as { status?: string; snapshot?: unknown; updated_at?: unknown } | null;
     if (r?.status === 'revoked') return { status: 'revoked' };
+    // 服务器说今天请求太多：当作暂时连不上，而不是“链接不存在”
+    if (r?.status === 'busy') return { status: 'offline' };
     if (r?.status !== 'ok') return { status: 'not_found' };
     const snap = fromWire(r.snapshot);
     // 服务器上的内容对不上格式，当作链接坏了，不显示
