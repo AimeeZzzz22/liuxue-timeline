@@ -1,10 +1,9 @@
 // 爸妈点开邀请后看到的第一屏。现在是给孩子看的预览。
 import { useEffect, useRef } from 'react';
-import { useTilt } from '../components/Motion';
 import { Header } from '../components/Parts';
 import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
-import { rise, sweep } from '../lib/motion';
+import { rise } from '../lib/motion';
 import { visibleStations } from '../lib/progress';
 import { isShared, useIsPreview, useViewProfile } from '../lib/store';
 import { useNav } from '../nav';
@@ -18,26 +17,19 @@ export function Welcome({ onStart }: { onStart?: () => void }) {
   const list = visibleStations(p);
   const pos = list.findIndex((x) => x.id === s.id);
   const [y, m] = p.programEnd.split('-').map(Number);
-  const root = useRef<HTMLDivElement>(null), ticket = useRef<HTMLDivElement>(null);
-  useTilt(ticket);
-  useEffect(() => {
-    if (root.current) rise(root.current.querySelectorAll('.rise'), { start: 220, gap: 70 });
-    const t = setTimeout(() => ticket.current && sweep(ticket.current), 800);
-    return () => clearTimeout(t);
-  }, []);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (root.current) rise(root.current.querySelectorAll('.rise'), { start: 220, gap: 70 }); }, []);
 
   return (
     <div className="screen parent">
       {preview ? <Header title="爸妈第一次打开" sub="预览 · 他们点开链接后看到的" /> : <div className="top-pad" />}
       <div className="scroll" ref={root}>
         <div className="hello rise"><span className="muted">您好</span><h1>孩子邀请您<br />查看留学路线</h1></div>
-        <div className="lift rise"><div className="ticket" ref={ticket}>
-          <div className="ticket-top">
-            <span className="ticket-kicker">{schoolById(p.school).short}{isShared(p, 'deadlines') ? ` · ${y} 年 ${m} 月毕业` : ''}</span>
-            <b className="welcome-big">现在走到第 {pos + 1} 站，共 {list.length} 站</b>
-          </div>
-          <div className="ticket-stub col"><span>孩子现在在“{s.name}”这一站，也就是{s.parent.alias}。</span></div>
-        </div></div>
+        <div className="p-now rise">
+          <small className="kicker">{schoolById(p.school).short}{isShared(p, 'deadlines') ? ` · ${y} 年 ${m} 月毕业` : ''}</small>
+          <h2>现在走到第 {pos + 1} 步，<br />共 {list.length} 步</h2>
+          <span>孩子现在在“{s.name}”这一步，也就是{s.parent.alias}。</span>
+        </div>
 
         <span className="label rise">在这里，您可以</span>
         <div className="card list rise">

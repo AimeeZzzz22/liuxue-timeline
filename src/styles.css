@@ -610,3 +610,69 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 .safe-row > span { display: flex; flex-direction: column; gap: 1px; }
 .safe-row b { font-size: 16px; }
 .safe-row small { font-size: 13px; color: var(--muted); }
+
+/* ---------- 定下来的首页（票为主）和第一次打开 ---------- */
+.ticket-dashes { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+.ticket-dashes i { flex: 1; height: 6px; border-radius: 3px; background: rgba(26, 26, 26, 0.22); }
+.ticket-dashes .is-done { background: #1A1A1A; }
+.ticket-dashes .is-now { background: #FFFFFF; box-shadow: 0 0 0 2px #1A1A1A; }
+.ticket-stub > .count-row { flex-direction: row; align-items: baseline; gap: 10px; }
+.count-row .big { font-size: 52px; font-weight: 900; line-height: 1; color: var(--primary); font-variant-numeric: tabular-nums; }
+.count-row .big.danger { color: #A3231A; }
+.count-row > span { display: flex; flex-direction: column; gap: 1px; }
+.count-row > span b { font-size: 15px; }
+.count-row > span small { font-size: 13px; color: var(--muted); }
+.home .ticket-route b { font-size: 34px; }
+.warn-card { padding: 2px 14px; border-radius: 14px; background: #FFF6E3; }
+.warn-card .notice-row b { color: #5A3A00; }
+.warn-card .notice-row { color: #8A6A2A; min-height: 46px; }
+.warn-card .notice-row + .notice-row { border-top-color: rgba(90, 58, 0, 0.12); }
+.ask-card { gap: 10px; }
+.ask-card > span { display: flex; flex-direction: column; gap: 4px; }
+.ask-card b { font-size: 15px; line-height: 1.5; }
+.ask-card small { font-size: 13px; line-height: 1.55; color: var(--muted); }
+.ask-card .two-btn button { min-height: 46px; }
+.peek { width: 100%; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 2px dashed var(--ring); display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); }
+.peek b { color: var(--primary); }
+.first .scroll { padding-top: calc(28px + var(--safe-top)); gap: 18px; }
+.first-lead { display: flex; flex-direction: column; gap: 8px; }
+.first-lead h1 { font-size: 30px; font-weight: 900; line-height: 1.28; }
+.first-lead span { font-size: 15px; line-height: 1.6; color: var(--muted); }
+.ticket.is-blank .ticket-route b { opacity: 0.34; }
+.first-fields { gap: 8px; padding-top: 12px; }
+.first-fields .label { padding-top: 4px; margin-bottom: 0; }
+.first-fields input[type='date'] { width: 100%; }
+.seg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ---------- 定下来的父母版：一条线。字大，一条线从上读到下，不用票 ---------- */
+.pline-screen .scroll { gap: 16px; }
+.p-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 0 0; }
+.p-head b { font-size: 22px; font-weight: 900; }
+.p-safe { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; }
+.p-safe i { flex: none; width: 12px; height: 12px; border-radius: 6px; background: #1F8A4C; box-shadow: 0 0 0 5px #DDEFE4; margin-left: 5px; }
+.p-line { position: relative; padding-left: 46px; display: flex; flex-direction: column; }
+.p-line::before { content: ''; position: absolute; left: 13px; top: 20px; bottom: 20px; width: 6px; border-radius: 3px; background: #CBD6D2; }
+.p-st { position: relative; width: 100%; min-height: 62px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1px; text-align: left; font-size: 19px; line-height: 1.35; color: var(--muted); }
+.p-st::before { content: attr(data-n); position: absolute; left: -46px; top: 15px; width: 32px; height: 32px; border-radius: 16px; background: #E3E8E6; color: #2F3B38; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900; z-index: 1; }
+.p-st > small { font-size: 14px; color: var(--muted); }
+.p-st.is-done { color: var(--ink); }
+.p-st.is-done::before { background: var(--primary); color: #FFFFFF; }
+.p-st.is-done::after, .p-st.is-now::after { content: ''; position: absolute; left: -33px; top: -16px; height: 34px; width: 6px; background: var(--primary); }
+.p-st.is-done:first-child::after, .p-st.is-now:first-child::after { display: none; }
+.p-st.is-now { margin: 10px 0; }
+.p-st.is-now::before { top: 24px; background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px #FFFFFF, 0 0 0 7px var(--primary); }
+.p-st.is-now::after { height: 42px; }
+.p-now { align-self: stretch; border-radius: 22px; background: #FFFFFF; padding: 18px 20px 14px; display: flex; flex-direction: column; gap: 6px; color: var(--ink); box-shadow: 0 2px 4px rgba(22, 33, 31, 0.04), 0 14px 28px -18px rgba(22, 33, 31, 0.4); }
+.p-now h2 { font-size: 24px; font-weight: 900; line-height: 1.35; }
+.p-now > small { font-size: 15px; font-weight: 800; color: var(--primary); padding-top: 8px; }
+.p-now > small.kicker { color: var(--muted); padding-top: 0; }
+.p-now > span { font-size: 18px; line-height: 1.65; }
+.p-now .p-school { margin-top: 8px; padding: 12px 14px; border-radius: 14px; background: var(--soft); font-size: 16px; }
+.p-flag { align-self: stretch; margin-top: 8px; padding: 12px 14px; border-radius: 14px; background: #FFF1E6; color: #7A3300; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.p-flag span { font-size: 17px; font-weight: 800; line-height: 1.4; }
+.p-flag small { font-size: 14px; opacity: 0.85; }
+.p-more { align-self: stretch; margin-top: 8px; min-height: 52px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 17px; font-weight: 800; color: var(--primary); }
+.p-btns { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.p-btn { width: 100%; min-height: 62px; border-radius: 20px; font-size: 20px; font-weight: 800; text-align: center; background: var(--primary); color: #FFFFFF; box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--primary) 55%, transparent); }
+.p-btn.is-ghost { background: #FFFFFF; color: var(--primary); border: 2.5px solid var(--primary); box-shadow: none; }
+.p-link { min-height: 48px; font-size: 16px; font-weight: 700; color: var(--primary); text-align: center; text-decoration: underline; text-underline-offset: 4px; }

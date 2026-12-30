@@ -35,6 +35,10 @@ export interface Profile {
   sound: boolean;
   /** true 表示还在用示例数据，没有做过首次设置 */
   demo: boolean;
+  /** 还没出票，但选了"先看看示例" */
+  peek?: boolean;
+  /** 刚出票，还没问过专业是不是 STEM */
+  askStem?: boolean;
 }
 
 // 示例数据：2026 年 12 月毕业的 UIUC 本科生，正在申请 OPT。首次设置做好后会被用户自己的数据替换。
@@ -78,7 +82,7 @@ export function update(patch: Partial<Profile>): void {
 
 /** 换回示例数据（给别人演示时用） */
 export function resetToDemo(): void {
-  state = { ...DEMO, sound: state.sound, sync: state.sync, lastShared: state.lastShared };
+  state = { ...DEMO, peek: true, sound: state.sound, sync: state.sync, lastShared: state.lastShared };
   try {
     localStorage.removeItem(KEY);
   } catch {

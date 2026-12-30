@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Arrow, Chevron, Search } from '../components/Icons';
 import { RollNumber, useTilt } from '../components/Motion';
-import { Section, Source, Todos } from '../components/Parts';
-import { UNCOVERED_NOTE, schoolById } from '../content/schools';
+import { Section, Todos } from '../components/Parts';
+import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
-import { fmtMD, todayLocal } from '../lib/dates';
+import { fmtShortCN, todayLocal } from '../lib/dates';
 import { REDUCED, mix, rise, spring, sweep } from '../lib/motion';
 import { countdownFor, doneCount, stateOf, visibleStations } from '../lib/progress';
-import { useProfile } from '../lib/store';
+import { update, useProfile } from '../lib/store';
 import { docAlerts, unemployment, unemploymentLimit } from '../lib/tools';
 import { useNav, useRootCovered } from '../nav';
 
@@ -28,7 +28,6 @@ export function Home() {
   const s = stationById(p.current);
   const pos = list.findIndex((x) => x.id === s.id);
   const cd = countdownFor(p, s.id, today);
-  const note = school.notes[s.id];
   const around = list.slice(Math.max(0, pos - 1), pos + 2);
   const done = doneCount(p, s);
   // 工具里填过日期之后，快到期的东西在这里提醒
@@ -64,7 +63,7 @@ export function Home() {
   }, [p.current, covered]);
 
   return (
-    <div className="screen">
+    <div className="screen home">
       <div className="scroll" ref={root}>
         <header className="home-head rise">
           <div>
@@ -73,6 +72,10 @@ export function Home() {
           </div>
           <span className="school-pill"><i />{school.short}</span>
         </header>
+
+        {p.demo && (
+          <button className="peek pressable rise" onClick={() => update({ peek: false })}><span>现在看的是示例</span><b>出我自己的票 ›</b></button>
+        )}
 
         <button className="search-btn pressable rise" onClick={() => nav.push({ name: 'search' })}><Search /><span>搜一搜：I-765、旅行签字、加急…</span></button>
 
@@ -89,25 +92,31 @@ export function Home() {
                 <span className="right"><small>到</small><b>{s.to}</b></span>
               </span>
               <span className="ticket-goal">{s.goal}</span>
+              <span className="ticket-dashes" aria-hidden="true">{list.map((x, i) => <i key={x.id} className={i < pos ? 'is-done' : i === pos ? 'is-now' : ''} />)}</span>
             </span>
             <span className="ticket-stub">
               {cd ? (
-                <>
-                  <span><small>最晚递交</small><b className="num">{fmtMD(cd.date)}</b></span>
-                  <span><small>{cd.overdue ? '已超过' : '还剩'}</small><b className={'num' + (cd.overdue ? ' danger' : '')}><RollNumber value={Math.abs(cd.daysLeft)} intro={intro} stagger={90} /> 天</b></span>
-                </>
+                <span className="count-row">
+                  <b className={'big' + (cd.overdue ? ' danger' : '')}><RollNumber value={Math.abs(cd.daysLeft)} intro={intro} stagger={90} /></b>
+                  <span><b>{cd.overdue ? '天前已截止' : '天后截止'}</b><small>最晚 {fmtShortCN(cd.date)}递交</small></span>
+                </span>
               ) : (
                 <span className="wide"><small>要注意的时间</small><b className="stub-text">{s.deadline}</b></span>
-              )}
-              {cd && (
-                <span><small>学校出件</small><b className="stub-text">{school.i20BusinessDays ? `${school.i20BusinessDays} 工作日` : '以学校为准'}</b></span>
               )}
             </span>
           </button>
         </div>
 
+        {p.askStem && (
+          <div className="card pad ask-card rise">
+            <span><b>票出好了。再问一句：你的专业是 STEM 吗？</b><small>理工科可以多一站“STEM OPT 延期”。不确定就先选“是”，之后能改。</small></span>
+            <div className="two-btn"><button className="outline pressable" onClick={() => update({ stem: true, askStem: false })}>是</button><button className="outline pressable" onClick={() => update({ stem: false, askStem: false })}>不是</button></div>
+            <button className="text-btn left pressable" onClick={() => nav.push({ name: 'setup' })}>现在这一站不对？改一下</button>
+          </div>
+        )}
+
         {(alerts.length > 0 || unWarn) && (
-          <div className="card notice rise" aria-label="要留意">
+          <div className="warn-card rise" aria-label="要留意">
             {alerts.map((a) => (
               <button key={a.key} className={'notice-row pressable' + (a.state === 'expired' ? ' is-bad' : '')} onClick={() => nav.push({ name: 'docs' })}>
                 <i /><b>{a.name}{a.state === 'expired' ? '已过期' : `还有 ${a.daysLeft} 天到期`}</b><Chevron />
@@ -144,18 +153,6 @@ export function Home() {
           </Section>
         </div>
 
-        <div className="soft-card rise">
-          <span className="soft-title">{school.covered ? `${school.short} 的要求` : '你学校的要求'}</span>
-          <span>{school.covered ? (note ? note.text : '这一站没有学校另外的要求，按全美通用的规则办。') : UNCOVERED_NOTE}</span>
-          {school.covered && note && <Source name={school.officeName} url={note.url} on={school.verifiedOn} />}
-        </div>
-
-        {p.demo && (
-          <button className="demo-card pressable rise" onClick={() => nav.push({ name: 'setup' })}>
-            <span><b>现在显示的是示例数据</b><small>填上你的学校和毕业日期，换成你自己的路线</small></span>
-            <Chevron />
-          </button>
-        )}
       </div>
     </div>
   );

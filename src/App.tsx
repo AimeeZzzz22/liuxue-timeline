@@ -20,6 +20,7 @@ import { Tools } from './screens/Tools';
 import { Trip } from './screens/Trip';
 import { Unemployed } from './screens/Unemployed';
 import { Family } from './screens/Family';
+import { FirstTicket } from './screens/FirstTicket';
 import { Home } from './screens/Home';
 import { Me } from './screens/Me';
 import { ParentCard } from './screens/ParentCard';
@@ -41,7 +42,10 @@ const TABS: { id: Tab; label: string; icon: () => React.JSX.Element }[] = [
 ];
 
 function Root() {
+  const p = useProfile();
   const [tab, setTab] = useState<Tab>('route');
+  // 第一次打开：还没出票，也没选"先看看示例"，就只有出票这一屏，没有底部导航
+  if (p.demo && !p.peek) return <FirstTicket />;
   return (
     <>
       <div className="tab-body">

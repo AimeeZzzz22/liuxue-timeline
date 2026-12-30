@@ -4,12 +4,13 @@ import { termsFor } from '../content/glossary';
 import { QUESTIONS } from '../content/questions';
 import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
-import { stateOf, visibleStations } from '../lib/progress';
-import { useIsPreview, useViewProfile } from '../lib/store';
+import { fmtShortCN, todayLocal } from '../lib/dates';
+import { countdownFor, doneCount, stateOf, visibleStations } from '../lib/progress';
+import { isShared, useIsPreview, useViewProfile } from '../lib/store';
 import { useNav } from '../nav';
 import { QAList } from './Ask';
 
-const STATE_LABEL = { done: '孩子已经走完', now: '孩子现在在这一站', next: '还没到' } as const;
+const STATE_LABEL = { done: '孩子已经走完', now: '孩子现在在这一步', next: '还没到' } as const;
 
 export function ParentStation({ id }: { id: number }) {
   const p = useViewProfile();
@@ -23,10 +24,13 @@ export function ParentStation({ id }: { id: number }) {
   const note = school.parentNotes[id];
   const terms = termsFor(id);
   const qs = QUESTIONS[id] ?? [];
+  // 孩子分享了"截止日期和待办进度"时，在孩子现在这一步的说明里显示；没分享就没有这一块
+  const mine = st === 'now' && isShared(p, 'deadlines');
+  const cd = mine ? countdownFor(p, id, todayLocal()) : null;
 
   return (
     <div className="screen parent">
-      <Header title={s.name} sub={(preview ? '爸妈版预览 · ' : '') + `第 ${pos + 1} 站，共 ${list.length} 站 · ${STATE_LABEL[st]}`} />
+      <Header title={s.name} sub={(preview ? '爸妈版预览 · ' : '') + `第 ${pos + 1} 步，共 ${list.length} 步 · ${STATE_LABEL[st]}`} />
       <div className="scroll">
         <div className="card pad explain">
           <span className="soft-title">这是什么</span>
@@ -39,24 +43,32 @@ export function ParentStation({ id }: { id: number }) {
           <span>{s.parent.help}</span>
         </div>
 
+        {mine && (
+          <div className="card pad explain">
+            <span className="soft-title">孩子这一步的时间和进度</span>
+            {cd && <span>{cd.overdue ? `最晚递交日是 ${fmtShortCN(cd.date)}，已经过了 ${Math.abs(cd.daysLeft)} 天。` : `最晚 ${fmtShortCN(cd.date)}递交，还有 ${cd.daysLeft} 天。`}</span>}
+            <span>这一步要做的 {s.todos.length} 件事，孩子已经做完 {doneCount(p, s)} 件。</span>
+          </div>
+        )}
+
         {note && <div className="soft-card"><span>{note}</span></div>}
 
         <div className="card pad">
-          <span className="card-title">这一站孩子一般要做的事</span>
+          <span className="card-title">这一步孩子一般要做的事</span>
           <ul className="plain-list">{s.todos.map((t) => <li key={t}>{t}</li>)}</ul>
           <span className="small muted">这是每个留学生都要走的步骤，不是孩子的个人进度。</span>
         </div>
 
         {terms.length > 0 && (
           <section>
-            <div className="section-head"><h2>这一站会听到的词</h2></div>
+            <div className="section-head"><h2>这一步会听到的词</h2></div>
             <div className="term-chips">{terms.map((t) => <button key={t.id} className="pressable" onClick={() => nav.push({ name: 'glossary', parent: true, focus: t.id })}>{t.term} · {t.cn}</button>)}</div>
           </section>
         )}
 
         {qs.length > 0 && (
           <section>
-            <div className="section-head"><h2>这一站，家长常问的</h2></div>
+            <div className="section-head"><h2>这一步，家长常问的</h2></div>
             <QAList qs={qs} first={-1} />
           </section>
         )}
