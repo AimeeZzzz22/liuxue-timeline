@@ -63,9 +63,9 @@ npm run build    # 构建到 dist/
 
 ## 自动同步和可以失效的链接（需要 Supabase）
 
-代码已经写好，默认是关着的。`src/config.ts` 里的地址和公开密钥留空时，app 不连服务器，用上面的离线链接。
+已经开启，连的是 Supabase 上的 liuxue_timeline 项目（东京区域）。`src/config.ts` 里的地址和公开密钥都留空时，app 不连服务器，用上面的离线链接。
 
-开启的步骤：
+换一个项目时的步骤：
 
 1. 在 Supabase 新建一个项目。
 2. 打开 SQL Editor，把 `supabase/migrations/0001_shares.sql` 整段粘进去运行一次。
