@@ -29,6 +29,12 @@ export interface Profile {
   jobs?: { start: string; end?: string }[];
   /** 出入境前检查：打算哪天回美国、是哪种情况、哪些东西已经准备好 */
   trip?: { back?: string; mode?: 'study' | 'pending' | 'opt'; packed?: Record<string, boolean> };
+  /** 申请进度：OPT 或 STEM 延期的 I-765 每一步是哪天。只留在这台手机上 */
+  app?: { kind: 'opt' | 'stem'; steps: Record<string, string | undefined> };
+  /** 倒推计划：想哪天开始上班、打不打算加急 */
+  plan?: { start?: string; premium?: boolean };
+  /** 读研读博的申请：每个项目的名字、截止日期和状态。只留在这台手机上 */
+  grad?: { id: number; school: string; program: string; due?: string; status: string }[];
   /** 最近一次报平安的时间（毫秒）。只有在分享设置里打开了"报平安"才会发给爸妈 */
   safe?: number;
   /** 是否开声音 */

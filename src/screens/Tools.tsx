@@ -4,7 +4,7 @@ import { Chevron, Search } from '../components/Icons';
 import { fmtShortCN, todayLocal } from '../lib/dates';
 import { useProfile } from '../lib/store';
 import { defaultTripMode, docAlerts, docInfos, tripChecks, unemployment, unemploymentLimit } from '../lib/tools';
-import { useNav } from '../nav';
+import { useNav, type Route } from '../nav';
 
 export function Tools() {
   const p = useProfile();
@@ -32,10 +32,25 @@ export function Tools() {
     : fix ? { cls: 'is-bad', text: `${fmtShortCN(back)} 回美国 · ${fix} 项要处理` }
     : { cls: '', text: `${fmtShortCN(back)} 回美国 · 目前没有要处理的` };
 
-  const rows = [
-    { name: 'docs' as const, title: '证件有效期', line: docLine },
-    { name: 'unemployed' as const, title: 'OPT 失业天数', line: unLine },
-    { name: 'trip' as const, title: '出入境前检查', line: tripLine }
+  const steps = Object.values(p.app?.steps ?? {}).filter(Boolean).length;
+  const grad = p.grad ?? [];
+  const groups: { title: string; rows: { route: Route; title: string; line: { cls: string; text: string } }[] }[] = [
+    { title: '办手续', rows: [
+      { route: { name: 'apply' }, title: '申请进度', line: { cls: '', text: steps ? `走完 ${steps} 步，共 6 步` : 'OPT 或 STEM 延期的 I-765 走到哪一步' } },
+      { route: { name: 'plan' }, title: '倒推计划', line: { cls: '', text: p.plan?.start ? `想 ${fmtShortCN(p.plan.start)} 入职，看每件事哪天做` : '想哪天上班，往回算每件事哪天做' } }
+    ] },
+    { title: '平时用', rows: [
+      { route: { name: 'docs' }, title: '证件有效期', line: docLine },
+      { route: { name: 'unemployed' }, title: 'OPT 失业天数', line: unLine },
+      { route: { name: 'trip' }, title: '出入境前检查', line: tripLine }
+    ] },
+    { title: '接着读书', rows: [
+      { route: { name: 'grad' }, title: '读研读博的申请', line: { cls: '', text: grad.length ? `记了 ${grad.length} 个项目` : '每个项目的截止日期和结果' } }
+    ] },
+    { title: '看懂', rows: [
+      { route: { name: 'status' }, title: '身份说明', line: { cls: '', text: 'F-1 身份本身，和毕业后的几条路' } },
+      { route: { name: 'glossary' }, title: '名词表', line: { cls: '', text: 'I-20、SEVIS、EAD 这些词是什么意思' } }
+    ] }
   ];
 
   return (
@@ -45,19 +60,18 @@ export function Tools() {
 
         <button className="search-btn pressable" onClick={() => nav.push({ name: 'search' })}><Search /><span>搜一搜：I-765、旅行签字、加急…</span></button>
 
-        <div className="card list">
-          {rows.map((r) => (
-            <button key={r.name} className="nav-row tool-row pressable" onClick={() => nav.push({ name: r.name })}>
-              <span><b>{r.title}</b><small className={r.line.cls}>{r.line.text}</small></span><Chevron />
-            </button>
-          ))}
-        </div>
-
-        <div className="card list">
-          <button className="nav-row pressable" onClick={() => nav.push({ name: 'glossary' })}>
-            <span><b>名词表</b><small>I-20、SEVIS、EAD 这些词是什么意思</small></span><Chevron />
-          </button>
-        </div>
+        {groups.map((g) => (
+          <section key={g.title}>
+            <span className="label">{g.title}</span>
+            <div className="card list">
+              {g.rows.map((r) => (
+                <button key={r.title} className="nav-row tool-row pressable" onClick={() => nav.push(r.route)}>
+                  <span><b>{r.title}</b><small className={r.line.cls}>{r.line.text}</small></span><Chevron />
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
 
         <p className="footnote">这里填的日期只保存在这台手机上，不会发给爸妈，也不会上传。我们不需要、也不保存证件号码和照片。</p>
       </div>

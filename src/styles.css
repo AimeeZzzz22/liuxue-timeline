@@ -676,3 +676,19 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 .p-btn { width: 100%; min-height: 62px; border-radius: 20px; font-size: 20px; font-weight: 800; text-align: center; background: var(--primary); color: #FFFFFF; box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--primary) 55%, transparent); }
 .p-btn.is-ghost { background: #FFFFFF; color: var(--primary); border: 2.5px solid var(--primary); box-shadow: none; }
 .p-link { min-height: 48px; font-size: 16px; font-weight: 700; color: var(--primary); text-align: center; text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------- 新工具：申请进度、倒推计划、读研读博、身份说明 ---------- */
+.alert.is-info { background: var(--soft); color: var(--ink); }
+.alert small { font-size: 13px; line-height: 1.6; }
+.date-row > span { flex: 1 1 auto; white-space: normal; line-height: 1.35; }
+.date-row input[type='date'] { flex: 0 0 168px; }
+.plan-list li.is-past { opacity: 0.5; }
+.plan-list b { font-variant-numeric: tabular-nums; }
+.path-list b { font-size: 16px; }
+.grad { gap: 10px; }
+.grad-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; }
+.grad-head > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.grad-head b { font-size: 16px; }
+.grad-head small { font-size: 13px; color: var(--muted); }
+.opts.wrap { justify-content: flex-start; }
+.danger-text { color: #A3231A; }

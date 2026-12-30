@@ -75,6 +75,7 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
         <div className="p-btns rise">
           <button className="p-btn pressable" onClick={() => nav.push({ name: 'ask' })}>我还想问</button>
           <button className="p-btn is-ghost pressable" onClick={() => nav.push({ name: 'glossary', parent: true })}>这些词是什么意思</button>
+          <button className="p-btn is-ghost pressable" onClick={() => nav.push({ name: 'status', parent: true })}>孩子在美国是什么身份</button>
           <button className="p-link pressable" onClick={() => nav.push({ name: 'rumors' })}>看到文章拿不准？最近流传的说法</button>
         </div>
 

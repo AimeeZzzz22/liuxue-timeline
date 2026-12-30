@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GUIDES } from '../content/guides';
 import { TERMS } from '../content/glossary';
 import { STATIONS } from '../content/stations';
+import { appView, makePlan } from './apply';
 import { addMonths, fmtSpan } from './dates';
 import { buildIndex, norm, search, splitMarks } from './search';
 import { fmtWhen, freshSafe } from './safe';
@@ -229,5 +230,55 @@ describe('报平安（被动版）', () => {
     expect(fmtWhen(new Date(2026, 11, 29, 8, 5).getTime(), now)).toBe('今天 08:05');
     expect(fmtWhen(new Date(2026, 11, 28, 23, 50).getTime(), now)).toBe('昨天 23:50');
     expect(fmtWhen(new Date(2026, 11, 27, 9, 0).getTime(), now)).toBe('12 月 27 日 09:00');
+  });
+});
+
+describe('申请进度', () => {
+  it('拿到新 I-20 还没递交：OPT 是 30 天，STEM 是 60 天', () => {
+    expect(appView('opt', { asked: '2026-12-10', i20: '2026-12-21' }, '2026-12-29').fileBy).toBe('2027-01-20');
+    expect(appView('stem', { i20: '2026-12-21' }, '2026-12-29').fileBy).toBe('2027-02-19');
+    expect(appView('opt', { i20: '2026-11-01' }, '2026-12-29').notes[0].tone).toBe('bad');
+  });
+  it('递交之后数等了几天；超过 120 天提醒', () => {
+    const v = appView('opt', { i20: '2026-12-21', filed: '2026-12-24' }, '2026-12-29');
+    expect(v.waited).toBe(5);
+    expect(v.done).toBe(2);
+    expect(appView('opt', { filed: '2026-08-01', receipt: '2026-08-15' }, '2026-12-29').notes.some((n) => n.text.includes('超过学校说的平均时间'))).toBe(true);
+    expect(appView('opt', { filed: '2026-08-01', receipt: '2026-08-15', approved: '2026-10-01' }, '2026-12-29').waited).toBeUndefined();
+  });
+  it('日期顺序不对会提醒', () => {
+    expect(appView('opt', { i20: '2026-12-21', filed: '2026-12-01' }, '2026-12-29').notes[0].text).toContain('比前一步还早');
+  });
+});
+
+describe('倒推计划', () => {
+  const get = (p: ReturnType<typeof makePlan>, key: string) => p.items.find((x) => x.key === key)!.date;
+  it('没填入职日期：给出整个窗口', () => {
+    const p = makePlan('2027-05-15', undefined, false, '2026-12-29');
+    expect(get(p, 'earliest')).toBe('2027-02-14');
+    expect(get(p, 'latest')).toBe('2027-07-14');
+    expect(p.optStart).toBe('2027-05-16');
+  });
+  it('正常情况：入职日往回 120 天递交，再往回两周找学校', () => {
+    const p = makePlan('2027-05-15', '2027-07-01', false, '2026-12-29');
+    expect(p.optStart).toBe('2027-07-01');
+    expect(get(p, 'file')).toBe('2027-03-03');
+    expect(get(p, 'ask')).toBe('2027-02-17');
+    expect(p.warns).toEqual([]);
+  });
+  it('入职太早，平均时间来不及：从最早那天递交，并建议加急', () => {
+    const p = makePlan('2027-05-15', '2027-05-20', false, '2026-12-29');
+    expect(get(p, 'file')).toBe('2027-02-14');
+    expect(p.warns.some((w) => w.text.includes('加急'))).toBe(true);
+    expect(makePlan('2027-05-15', '2027-05-20', true, '2026-12-29').warns).toEqual([]);
+  });
+  it('入职晚于毕业后 60 天：开始日期只能选到第 60 天，中间算失业', () => {
+    const p = makePlan('2027-05-15', '2027-08-13', false, '2026-12-29');
+    expect(p.optStart).toBe('2027-07-14');
+    expect(p.warns[0].text).toContain('30 天会算作失业天数');
+    expect(makePlan('2027-05-15', '2027-11-01', false, '2026-12-29').warns[0].tone).toBe('bad');
+  });
+  it('入职早于毕业：提醒要用 CPT', () => {
+    expect(makePlan('2027-05-15', '2027-04-01', false, '2026-12-29').warns[0].text).toContain('CPT');
   });
 });

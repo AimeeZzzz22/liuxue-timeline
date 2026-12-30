@@ -6,9 +6,10 @@ import { QUESTIONS } from '../content/questions';
 import { RUMORS } from '../content/rumors';
 import { schoolById } from '../content/schools';
 import { STATIONS } from '../content/stations';
+import { F1_BASICS, PATHS } from '../content/status';
 import type { Route } from '../nav';
 
-export type Kind = '站点' | '怎么办' | '材料' | '费用' | '常见的坑' | '学校要求' | '名词' | '家长常问' | '流传的说法' | '工具';
+export type Kind = '身份说明' | '站点' | '怎么办' | '材料' | '费用' | '常见的坑' | '学校要求' | '名词' | '家长常问' | '流传的说法' | '工具';
 
 export interface Entry {
   id: string;
@@ -55,6 +56,10 @@ export function buildIndex(schoolId: string): Entry[] {
   out.push({ id: 'tool-docs', kind: '工具', title: '证件有效期', text: '护照、签证、旅行签字、EAD 哪天到期，快到期时提醒你。', keys: '护照 签证 过期 到期 旅行签字 EAD 工卡', go: { name: 'docs' }, boost: 2 });
   out.push({ id: 'tool-un', kind: '工具', title: 'OPT 失业天数', text: '按你的工作起止日期，算已经用了几天、还剩几天。', keys: '失业 90 天 150 天 unemployment 找工作 没工作', go: { name: 'unemployed' }, boost: 2 });
   out.push({ id: 'tool-trip', kind: '工具', title: '出入境前检查', text: '回国或出境之前，对一遍证件够不够。', keys: '回国 出境 入境 旅行 机票 travel 海关', go: { name: 'trip' }, boost: 2 });
+  out.push({ id: 'tool-apply', kind: '工具', title: '申请进度', text: 'OPT 或 STEM 延期的 I-765 走到哪一步，等了多久。', keys: '进度 等多久 收据 批准 receipt track 跟踪', go: { name: 'apply' }, boost: 2 });
+  out.push({ id: 'tool-plan', kind: '工具', title: '倒推计划', text: '想哪天开始上班，往回算每件事最晚哪天做。', keys: '计划 入职 什么时候申请 开始日期 来得及 时间表', go: { name: 'plan' }, boost: 2 });
+  out.push({ id: 'tool-grad', kind: '工具', title: '读研读博的申请', text: '每个项目的截止日期和结果。', keys: '研究生 博士 硕士 master phd 申请学校 升学', go: { name: 'grad' }, boost: 2 });
+  for (const x of [...F1_BASICS, ...PATHS]) out.push({ id: 'st' + x.id, kind: '身份说明', title: x.title, text: x.kid, go: { name: 'status' }, boost: 1 });
   for (const [id, list] of Object.entries(QUESTIONS)) {
     list.forEach((x, i) => { if (!x.askKid) out.push({ id: `q${id}-${i}`, kind: '家长常问', title: x.q, text: x.a, boost: 0 }); });
   }
