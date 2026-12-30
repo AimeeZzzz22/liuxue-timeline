@@ -3,13 +3,22 @@ import { stationById } from '../content/stations';
 import { fmtCN } from '../lib/dates';
 import { Switch } from '../components/Switch';
 import { SFX, setSoundOn } from '../lib/sound';
-import { resetToDemo, update, useProfile } from '../lib/store';
+import { useState } from 'react';
+import { stopShare } from '../lib/sharing';
+import { update, useProfile, wipeAll } from '../lib/store';
 import { Chevron } from '../components/Icons';
 import { useNav } from '../nav';
 
 export function Me() {
   const p = useProfile();
   const nav = useNav();
+  // 删除数据要点两次；删之前先让发给爸妈的链接失效，免得服务器上留着一份没人能管的内容
+  const [del, setDel] = useState<'idle' | 'ask' | 'busy' | 'offline'>('idle');
+  const wipe = async () => {
+    setDel('busy');
+    if ((await stopShare(p)) === 'offline') { setDel('offline'); return; }
+    wipeAll();
+  };
   return (
     <div className="screen">
       <div className="scroll">
@@ -30,7 +39,6 @@ export function Me() {
         )}
 
         <button className="primary pressable" onClick={() => nav.push({ name: 'setup' })}>{p.demo ? '填我自己的信息' : '修改'}</button>
-        {!p.demo && <button className="text-btn pressable" onClick={resetToDemo}>换回示例数据</button>}
 
         <div className="card list">
           <button className="nav-row pressable" onClick={() => nav.push({ name: 'remind' })}>
@@ -44,6 +52,26 @@ export function Me() {
             <Switch on={p.sound} />
           </button>
         </div>
+
+        <div className="card list">
+          <button className="nav-row pressable" onClick={() => nav.push({ name: 'about' })}>
+            <span><b>隐私和使用说明</b><small>存了什么、存在哪、怎么删</small></span><Chevron />
+          </button>
+          <button className="nav-row pressable" onClick={() => nav.push({ name: 'report', place: '意见和建议' })}>
+            <span><b>给我们提意见</b><small>哪里不好用、哪里不对，都可以说</small></span><Chevron />
+          </button>
+        </div>
+
+        {!p.demo && (
+          <div className="card pad">
+            <span className="card-title">删除我的数据</span>
+            <span className="small">会先让发给爸妈的链接失效，再清空这台手机上你填的全部内容。删了找不回来。</span>
+            {del === 'offline' && <span className="small danger-text" role="alert">没连上服务器，链接还没失效，所以先没有删。连上网后再试一次。</span>}
+            {del === 'idle' || del === 'offline'
+              ? <button className="outline pressable" onClick={() => setDel('ask')}>删除我的数据</button>
+              : <div className="two-btn"><button className="outline pressable" disabled={del === 'busy'} onClick={() => setDel('idle')}>先不删</button><button className="outline danger-btn pressable" disabled={del === 'busy'} onClick={() => void wipe()}>{del === 'busy' ? '正在删除…' : '确定删除'}</button></div>}
+          </div>
+        )}
 
         <p className="footnote">你填的内容保存在这台手机上。只有你在“家人”里选择分享的那几项会发给爸妈；“工具”里填的证件日期和工作日期不会发给任何人。</p>
       </div>

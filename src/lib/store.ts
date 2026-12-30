@@ -89,9 +89,9 @@ export function update(patch: Partial<Profile>): void {
   listeners.forEach((l) => l());
 }
 
-/** 换回示例数据（给别人演示时用） */
-export function resetToDemo(): void {
-  state = { ...DEMO, peek: true, sound: state.sound, sync: state.sync, lastShared: state.lastShared };
+/** 清空这台手机上的全部内容，回到第一次打开的样子。调用之前要先让分享链接失效（见 Me.tsx） */
+export function wipeAll(): void {
+  state = { ...DEMO, sound: state.sound };
   try {
     localStorage.removeItem(KEY);
   } catch {

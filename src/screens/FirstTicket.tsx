@@ -57,6 +57,7 @@ export function FirstTicket() {
       <div className="footer">
         <button className="primary pressable" disabled={!end} onClick={issue}>出票</button>
         <button className="text-btn pressable" onClick={() => update({ peek: true })}>先看看示例</button>
+        <span className="first-note">不用注册。你填的内容只存在这台手机上。</span>
       </div>
     </div>
   );

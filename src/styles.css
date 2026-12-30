@@ -705,3 +705,8 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 .p-safe-card img { width: 100%; max-height: 360px; border-radius: 14px; object-fit: cover; background: var(--soft); }
 .p-safe-card .p-safe { padding: 0 6px; }
 .p-say { padding: 0 8px; font-size: 20px; font-weight: 700; line-height: 1.5; }
+
+/* 隐私和使用说明、删除数据 */
+.about .card.pad { gap: 10px; }
+.about .plain-list li { line-height: 1.6; }
+.first-note { font-size: 12px; color: var(--muted); text-align: center; }

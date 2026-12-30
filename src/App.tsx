@@ -10,6 +10,7 @@ import { setSoundOn } from './lib/sound';
 import { ViewProfile, useProfile } from './lib/store';
 import { Navigator, type Route } from './nav';
 import { Ask } from './screens/Ask';
+import { About } from './screens/About';
 import { Apply } from './screens/Apply';
 import { Detail } from './screens/Detail';
 import { Grad } from './screens/Grad';
@@ -87,6 +88,7 @@ function render(r: Route) {
   if (r.name === 'trip') return <Trip />;
   if (r.name === 'report') return <Report place={r.place} />;
   if (r.name === 'pstation') return <ParentStation id={r.id} />;
+  if (r.name === 'about') return <About parent={r.parent} />;
   if (r.name === 'apply') return <Apply />;
   if (r.name === 'plan') return <Plan />;
   if (r.name === 'grad') return <Grad />;
@@ -144,6 +146,7 @@ function ParentApp({ kind, snap, live = false, updatedAt }: { kind: LinkKind; sn
     if (r.name === 'pstation') return <ParentStation id={r.id} />;
     if (r.name === 'glossary') return <Glossary parent focus={r.focus} />;
     if (r.name === 'status') return <Status parent />;
+    if (r.name === 'about') return <About parent />;
     return null;
   };
   return (

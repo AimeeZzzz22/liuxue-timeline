@@ -7,12 +7,6 @@ import { rise } from '../lib/motion';
 import { calendarEvents, upcomingReminders } from '../lib/reminders';
 import { useProfile } from '../lib/store';
 
-const LATER = [
-  ['手机通知', '到时间直接弹出来'],
-  ['邮件', '发到你的学校邮箱'],
-  ['政策有变动时通知我', '只通知和你当前这一站有关的'],
-  ['同时提醒爸妈', '需要先在分享设置里分享截止日期']
-];
 
 export function Remind() {
   const p = useProfile();
@@ -42,13 +36,6 @@ export function Remind() {
 
         {events.length > 0 && <button className="primary pressable rise" onClick={() => void saveICS(buildICS(events, today), 'opt-deadlines.ics')}>把这些加到手机日历</button>}
         <p className="footnote rise">现在的提醒靠手机自带的日历：加进去之后，日历会在截止日之前提醒你。日期是按你填的项目结束日期和通用规则算的。</p>
-
-        <span className="label rise">以后会有的提醒方式</span>
-        <div className="card rows rise">
-          {LATER.map(([name, note]) => (
-            <div key={name} className="kv is-off"><span className="ink two"><b>{name}</b><small>{note}</small></span><small className="chip policy-proposed">还没上线</small></div>
-          ))}
-        </div>
       </div>
     </div>
   );

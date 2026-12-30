@@ -1,0 +1,86 @@
+// 隐私说明和使用说明。写的是这个 app 现在实际在做的事；功能变了，这一页要跟着改。
+import { Header } from '../components/Parts';
+import { SAFE_TTL_DAYS } from '../lib/safe';
+import { useNav } from '../nav';
+
+export const ABOUT_UPDATED = '2026 年 12 月 30 日';
+
+export function About({ parent = false }: { parent?: boolean }) {
+  const nav = useNav();
+  return (
+    <div className={'screen' + (parent ? ' parent' : '')}>
+      <Header title="隐私和使用说明" sub={`更新于 ${ABOUT_UPDATED}`} />
+      <div className="scroll about">
+        <div className="card pad">
+          <span className="card-title">先说最要紧的</span>
+          <span>不用注册。我们不要你的名字、手机号和证件号码，也不记录你的位置。大部分内容只存在你自己的手机上；只有你主动把链接发给爸妈时，你选的那几项才会存到服务器。</span>
+        </div>
+
+        <section>
+          <div className="section-head"><h2>只存在你手机上的</h2></div>
+          <div className="card pad">
+            <ul className="plain-list">
+              <li>学校、毕业日期、走到哪一站、勾过的待办、盖过的章</li>
+              <li>“工具”里填的东西：证件的日期、工作的起止日期、申请进度、倒推计划、读研读博的项目</li>
+            </ul>
+            <span className="small muted">这些不会上传，也不会发给爸妈。</span>
+          </div>
+        </section>
+
+        <section>
+          <div className="section-head"><h2>会存到服务器的</h2></div>
+          <div className="card pad">
+            <span><b>把链接发给爸妈时：</b>学校和现在走到哪一站。另外这几项要你自己打开才有：截止日期和待办进度、你选择告诉爸妈的好消息、报平安的时间、照片和那句话。</span>
+            <span><b>报告内容过时或提意见时：</b>你写的那段话，和你附上的网址。不带任何能认出你的信息，所以请不要在里面写个人信息。</span>
+            <span className="small muted">服务器用的是 Supabase，机房在日本东京。我们存的不是链接本身，而是它算出来的一串指纹，所以只有拿到链接的人才打得开。</span>
+          </div>
+        </section>
+
+        <section>
+          <div className="section-head"><h2>谁能看到</h2></div>
+          <div className="card pad"><span>拿到链接的人都能看到你分享的那几项，所以链接只发给你想让他看的人。没分享的内容，在爸妈那边不会出现，也不会提示“有一项没分享”。</span></div>
+        </section>
+
+        <section>
+          <div className="section-head"><h2>怎么删</h2></div>
+          <div className="card pad">
+            <ul className="plain-list">
+              <li>“家人”里点“让这个链接失效”：服务器上那一份立刻清空，链接再也打不开。</li>
+              <li>报平安的时间、照片和那句话：超过 {SAFE_TTL_DAYS} 天后，爸妈那边不再显示；下一次有人打开链接时，服务器上的也一并删掉。</li>
+              <li>“我的”里点“删除我的数据”：先让链接失效，再清空这台手机上的全部内容。</li>
+            </ul>
+          </div>
+        </section>
+
+        <section>
+          <div className="section-head"><h2>我们不做的事</h2></div>
+          <div className="card pad">
+            <ul className="plain-list">
+              <li>不放广告，不用第三方的统计工具。</li>
+              <li>不把你的内容卖给或交给别人。</li>
+              <li>照片上传之前，会去掉它自带的拍摄地点和手机型号。但画面里能看出在哪的话，看照片的人也看得出。</li>
+              <li>不会向你或爸妈要钱、要银行信息。有人用我们的名义要，那不是我们。</li>
+            </ul>
+            <span className="small muted">页面放在 GitHub Pages，分享的内容放在 Supabase。这两家服务会按它们自己的规则记录访问时的技术信息，比如 IP 地址；我们不用这些信息来辨认是谁。</span>
+          </div>
+        </section>
+
+        <section>
+          <div className="section-head"><h2>使用说明</h2></div>
+          <div className="card pad">
+            <ul className="plain-list">
+              <li><b>这是测试版。</b>内容可能有错，功能也可能调整。发现不对的地方，请告诉我们。</li>
+              <li><b>不是法律意见。</b>这里的内容整理自官方页面，带来源和核对日期。具体怎么办，以学校国际学生办公室和官方页面为准；重要的决定请先问学校或移民律师。</li>
+              <li><b>日期和天数是估算。</b>倒计时、失业天数、倒推计划都是按通用规则算的，不能代替官方的记录。</li>
+              <li><b>和学校、政府没有关系。</b>这不是任何学校或政府机构的官方产品。</li>
+              <li><b>你决定分享什么。</b>照片里有别人的话，请先问过对方。</li>
+            </ul>
+          </div>
+        </section>
+
+        {!parent && <button className="outline pressable" onClick={() => nav.push({ name: 'report', place: '意见和建议' })}>给我们提意见</button>}
+        <p className="footnote">这一页写的是这个 app 现在实际在做的事。以后有变化，会先改这一页，并更新上面的日期。</p>
+      </div>
+    </div>
+  );
+}

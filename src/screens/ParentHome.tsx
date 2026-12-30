@@ -88,6 +88,7 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
 
         {!preview && sentAt && <p className="footnote rise">{live ? `内容会自动更新，最近一次更新是 ${fmtShortCN(sentAt)}。` : `这是孩子在 ${fmtShortCN(sentAt)} 发给您的。之后有变化，孩子会再发一次新的链接。`}</p>}
         <p className="footnote rise">您看到的内容由孩子决定。这里不会显示孩子的位置，也不会要求您转账或提供银行信息。</p>
+        <button className="p-link pressable rise" onClick={() => nav.push({ name: 'about', parent: true })}>隐私和使用说明</button>
       </div>
     </div>
   );

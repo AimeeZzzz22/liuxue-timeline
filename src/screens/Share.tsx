@@ -22,18 +22,13 @@ export function Share() {
         <span className="label">或者一项一项选</span>
         <div className="card rows">
           <div className="kv"><span className="ink">{ALWAYS_SHARED}</span><small className="muted">始终同步</small></div>
-          {SHARE_ITEMS.map((x) => {
+          {SHARE_ITEMS.filter((x) => x.ready).map((x) => {
             const on = isShared(p, x.key);
-            return x.ready ? (
+            return (
               <button key={x.key} className="kv pressable" role="switch" aria-checked={on} disabled={all} onClick={() => setShare({ items: { ...p.share.items, [x.key]: !on } })}>
                 <span className="ink two"><b>{x.label}</b>{x.note && <small>{x.note}</small>}</span>
                 <Switch on={on} />
               </button>
-            ) : (
-              <div key={x.key} className="kv is-off">
-                <span className="ink two"><b>{x.label}</b>{x.note && <small>{x.note}</small>}</span>
-                <small className="chip policy-proposed">还没上线</small>
-              </div>
             );
           })}
         </div>

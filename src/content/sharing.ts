@@ -1,4 +1,4 @@
-// 可以分享给爸妈的内容。ready 为 false 的项对应的功能还没上线，先在设置里列出来，不能开关。
+// 可以分享给爸妈的内容。ready 为 false 的项对应的功能还没做，界面上不显示；做好之后改成 true。
 export interface ShareItem { key: string; label: string; note: string; ready: boolean }
 
 export const SHARE_ITEMS: ShareItem[] = [
