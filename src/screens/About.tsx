@@ -12,7 +12,7 @@ export function About({ parent = false }: { parent?: boolean }) {
       <Header title="隐私和使用说明" sub={`更新于 ${ABOUT_UPDATED}`} />
       <div className="scroll about">
         <div className="card pad">
-          <span className="card-title">留学进度 SeaSync · 先说最要紧的</span>
+          <span className="card-title">留学路线 SeaSync · 先说最要紧的</span>
           <span>不用注册。我们不要你的名字、手机号和证件号码，也不记录你的位置。大部分内容只存在你自己的手机上；只有你主动把链接发给爸妈时，你选的那几项才会存到服务器。</span>
         </div>
 

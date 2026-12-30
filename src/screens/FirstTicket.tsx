@@ -33,7 +33,7 @@ export function FirstTicket() {
     <div className="screen first">
       <div className="scroll" ref={root}>
         <div className="first-lead rise">
-          <span className="brand"><b>留学进度</b> SeaSync<i>测试版</i></span>
+          <span className="brand"><b>留学路线</b> SeaSync<i>测试版</i></span>
           <h1>先出一张<br />你自己的票</h1>
           <span>到了美国之后，签证、实习、OPT 这些手续每一步什么时候办、怎么办，都印在这张票上；爸妈也能看懂你走到了哪一步。填两项就够。</span>
         </div>
