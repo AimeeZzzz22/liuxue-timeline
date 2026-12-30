@@ -112,6 +112,11 @@ export function Home() {
             <span><b>毕业后接着读{p.path.next === 'phd' ? '博士' : '硕士'}</b><small>路线上没有工作那几站。申请学校的截止日期和进度，可以记在“接着读书”里。</small></span>
           </button>
         )}
+        {p.path?.after === 'unsure' && !p.demo && (
+          <button className="card pad ask-card rise pressable" onClick={() => nav.push({ name: 'path' })}>
+            <span><b>毕业后的打算还没定</b><small>路线先按“工作”排着。想好了点这里改，路线会跟着变。</small></span>
+          </button>
+        )}
 
         {p.askStem && (
           <div className="card pad ask-card rise">

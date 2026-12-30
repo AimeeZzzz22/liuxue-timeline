@@ -320,7 +320,7 @@ describe('报平安带照片和一句话', () => {
 });
 
 import { pathChain, pathDone, pathFromTo, pathRows, pickPath } from './path';
-import { visibleStations } from './progress';
+import { applyPath, visibleStations } from './progress';
 
 describe('选路线', () => {
   it('一个一个路口出现；博士没有“继续读书”', () => {
@@ -356,5 +356,27 @@ describe('选路线', () => {
     expect(visibleStations({ ...DEMO, path: { level: 'ug', after: 'study', next: 'ms' } }).map((s) => s.id)).toEqual([1, 2, 3, 4, 9]);
     expect(visibleStations(DEMO).length).toBe(8);
     expect(visibleStations({ ...DEMO, stem: false, path: { level: 'ms', after: 'work' } }).length).toBe(7);
+  });
+});
+
+describe('出票之后改路线', () => {
+  const base = { ...DEMO, demo: false, programEnd: '2027-05-15', current: 5, checked: { '5-0': true }, path: { level: 'ug', after: 'work' } } as const;
+  it('从工作改成继续读书：到“毕业后升学”，这一站的勾选清空', () => {
+    const r = applyPath(base, { level: 'ug', after: 'study', next: 'ms' }, '2027-03-01');
+    expect(r.current).toBe(9);
+    expect(r.checked).toEqual({});
+    expect(r.path).toEqual({ level: 'ug', after: 'study', next: 'ms' });
+  });
+  it('从继续读书改回工作：回到工作那条路上的一站', () => {
+    const study = { ...base, current: 9, path: { level: 'ms', after: 'study', next: 'phd' } } as const;
+    const r = applyPath(study, { level: 'ms', after: 'work', stem: 'no' }, '2027-03-01');
+    expect(r.current).toBe(5);
+    expect(r.stem).toBe(false);
+    expect(visibleStations({ ...study, ...r }).length).toBe(7);
+  });
+  it('只改层次、站没变：勾选留着', () => {
+    const r = applyPath(base, { level: 'ms', after: 'work', stem: 'yes' }, '2027-03-01');
+    expect(r.current).toBe(5);
+    expect(r.checked).toBeUndefined();
   });
 });

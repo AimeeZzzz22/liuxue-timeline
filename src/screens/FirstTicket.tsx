@@ -50,9 +50,9 @@ export function FirstTicket() {
     const study = path.after === 'study';
     update({
       school, programEnd: end,
-      // "不确定"和"还没想好"先按 STEM 排，出票后首页会再问一次
+      // STEM 选“不确定”的：先按 STEM 排，出票后首页再问一次。“还没想好”的先不问，等改路线时选了“工作”再问，首页不堆两张卡
       stem: path.stem !== 'no',
-      askStem: path.after === 'unsure' || path.stem === 'unsure',
+      askStem: path.stem === 'unsure',
       path: { level: path.level, after: path.after, next: path.next },
       // 继续读书的：到了毕业前后，就是“毕业后升学”这一站
       current: study && guess >= 5 ? STUDY_STATION : guess,

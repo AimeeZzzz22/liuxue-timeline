@@ -1,6 +1,7 @@
 // 把"用户数据 + 知识库"算成界面要显示的东西。界面里不做任何日期判断。
 import { STATIONS, type Station } from '../content/stations';
 import { daysBetween, earlier, i765Deadline, optWindow } from './dates';
+import type { PathAnswers } from './path';
 import type { Profile } from './store';
 
 export type StationState = 'done' | 'now' | 'next';
@@ -58,4 +59,22 @@ export function inferCurrent(programEnd: string, today: string): number {
   if (daysBetween(today, w.earliest) > 0) return 3;
   if (daysBetween(today, w.latest) >= 0) return 5;
   return 6;
+}
+
+/** 改路线之后要存的东西。现在这一站如果不在新路线上，就换到最接近的一站；这时这一站勾过的待办不再适用 */
+export function applyPath(p: Profile, a: PathAnswers, today: string): Partial<Profile> {
+  if (!a.level || !a.after) return {};
+  const next: Profile = {
+    ...p,
+    path: { level: a.level, after: a.after, next: a.after === 'study' ? a.next : undefined },
+    stem: a.after === 'work' ? a.stem !== 'no' : p.stem,
+    askStem: a.after === 'work' && a.stem === 'unsure'
+  };
+  let current = p.current;
+  if (!visibleStations(next).some((s) => s.id === current)) {
+    const guess = inferCurrent(p.programEnd, today);
+    current = a.after === 'study' ? STUDY_STATION : guess === 6 && p.current <= 5 ? 5 : guess;
+  }
+  const moved = current !== p.current;
+  return { path: next.path, stem: next.stem, askStem: next.askStem, current, ...(moved ? { checked: {}, i20Issued: undefined } : {}) };
 }

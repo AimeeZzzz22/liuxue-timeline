@@ -10,6 +10,7 @@ import { setSoundOn } from './lib/sound';
 import { ViewProfile, useProfile } from './lib/store';
 import { Navigator, type Route } from './nav';
 import { Ask } from './screens/Ask';
+import { PathEdit } from './screens/PathEdit';
 import { About } from './screens/About';
 import { Apply } from './screens/Apply';
 import { Detail } from './screens/Detail';
@@ -89,6 +90,7 @@ function render(r: Route) {
   if (r.name === 'report') return <Report place={r.place} />;
   if (r.name === 'pstation') return <ParentStation id={r.id} />;
   if (r.name === 'about') return <About parent={r.parent} />;
+  if (r.name === 'path') return <PathEdit />;
   if (r.name === 'apply') return <Apply />;
   if (r.name === 'plan') return <Plan />;
   if (r.name === 'grad') return <Grad />;
