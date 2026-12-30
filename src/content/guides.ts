@@ -87,7 +87,7 @@ export const GUIDES: Record<number, Guide> = {
   },
   4: {
     steps: [
-      { t: '确认读满了一学年', school: { uiuc: '要连续读满秋、春两个学期的全日制。' } },
+      { t: '确认读满了一学年', school: { uiuc: '要连续读满秋、春两个学期的全日制。' }, schoolGrad: { uiuc: '要连续读满秋、春两个学期的全日制。研究生的项目如果本身要求一入学就实习，可以不受这一条限制，先问 ISSS。' } },
       { t: '拿到 offer 后，先找学业导师谈', d: '实习要和专业直接相关，是学业的一部分。' },
       { t: '向学校提交 CPT 申请', school: { uiuc: '在 iSTART 填 CPT 申请；导师会收到邮件，在链接里填他的那部分。' } },
       { t: '等学校签发带 CPT 的新 I-20', school: { uiuc: 'ISSS 处理大约需要 10 个工作日。' } },
@@ -130,8 +130,8 @@ export const GUIDES: Record<number, Guide> = {
       '申请费'
     ],
     costs: [
-      { k: 'I-765 申请费', v: '网上 470 美元，纸质 520 美元' },
-      { k: '加急（可选）', v: '另加 1,780 美元，30 个工作日内出结果' },
+      { k: 'I-765 申请费', v: '网上 470 美元，纸质 520 美元。这是多所大学国际学生办公室给的数字，递交前以 USCIS 的收费表为准' },
+      { k: '加急（可选）', v: '另加 1,780 美元（2026 年 3 月 1 日起），30 个工作日内出结果' },
       { k: '一般要等多久', v: '学校页面写的平均是 90 到 120 天。最近常常更久，要好几个月；以 USCIS 的处理时间页面为准' }
     ],
     pitfalls: [
@@ -145,6 +145,7 @@ export const GUIDES: Record<number, Guide> = {
     sources: [
       { name: 'USCIS · I-765', url: 'https://www.uscis.gov/i-765' },
       { name: 'USCIS · 处理时间查询', url: 'https://egov.uscis.gov/processing-times/' },
+      { name: '联邦公报 · 加急费调整', url: 'https://www.govinfo.gov/content/pkg/FR-2026-01-12/html/2026-00321.htm' },
       { name: 'ISSS 官网 · OPT', url: ISSS + 'employment/f1-opt/' }
     ]
   },
@@ -193,8 +194,8 @@ export const GUIDES: Record<number, Guide> = {
       'I-983（交给学校，不交给 USCIS）'
     ],
     costs: [
-      { k: 'I-765 申请费', v: '网上 470 美元，纸质 520 美元' },
-      { k: '加急（可选）', v: '另加 1,780 美元，30 个工作日内出结果' }
+      { k: 'I-765 申请费', v: '网上 470 美元，纸质 520 美元。这是多所大学国际学生办公室给的数字，递交前以 USCIS 的收费表为准' },
+      { k: '加急（可选）', v: '另加 1,780 美元（2026 年 3 月 1 日起），30 个工作日内出结果' }
     ],
     pitfalls: [
       '必须是有薪工作，每周至少 20 小时，不能自雇。',
