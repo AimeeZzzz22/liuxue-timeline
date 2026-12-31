@@ -383,7 +383,10 @@ describe('首页“我的情况”', () => {
 describe('递交之后，票不再倒数', () => {
   const base = { ...DEMO, demo: false, programEnd: '2027-05-15', current: 5, i20Issued: '2026-12-21', checked: {} };
   it('没递交：有截止日和“还剩几天”', () => {
-    expect(countdownFor(base, 5, '2026-12-30')).not.toBeNull();
+    // 新 I-20 已经签发：30 天内要交到，比项目结束后 60 天早
+    expect(countdownFor(base, 5, '2026-12-30')).toEqual({ date: '2027-01-20', daysLeft: 21, overdue: false });
+    expect(countdownFor({ ...base, i20Issued: undefined }, 5, '2026-12-30')!.date).toBe('2027-07-14');
+    expect(countdownFor({ ...base, i20Issued: '2027-07-01' }, 5, '2027-07-02')!.date).toBe('2027-07-14');
     expect(todoChip(base, 5, 1, '2026-12-30')).toBe('还剩 21 天');
   });
   it('勾了那条待办，或填了递交日期：都算已递交', () => {

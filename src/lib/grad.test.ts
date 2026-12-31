@@ -4,7 +4,7 @@ import sql from '../../supabase/migrations/0006_calendar.sql?raw';
 import { FIELDS, PROGRAMS, SURE_ID, UIUC_SURE, programById } from '../content/programs';
 import { addDays, toUTC } from './dates';
 import { EVENTS, activeEvents, askFrom, askLater, didOf, dueRows, eventList, lineOf, markStep, nextRow, planRows, relationOf, routeOf, unmarkStep, type Answers } from './events';
-import { addBlank, addProgram, applySteps, dropItems, firstOn, hasSure, headOf, insightOf, isBlank, lettersOf, mineOf, needsOf, patchItem, seenDates, setStatus, tagsOf, whereOf } from './grad';
+import { addBlank, addProgram, applySteps, dropItems, firstNews, firstOn, hasSure, headOf, insightOf, isBlank, lettersOf, mineOf, needsOf, patchItem, seenDates, setStatus, tagsOf, whereOf } from './grad';
 import { buildICS } from './ics';
 import { calendarOf, calendarState } from './plan';
 import { buildIndex, search } from './search';
@@ -27,7 +27,13 @@ describe('项目库里的每一条', () => {
       expect(x.id, x.id).toMatch(/^[a-z]+(-[a-z]+)+-f27$/);
       expect(x.due).toMatch(/^2027-\d{2}-\d{2}$/);
       if (x.early) expect(toUTC(x.early.date), x.id).toBeLessThan(toUTC(x.due));
-      if (x.decision) expect(toUTC(x.decision), x.id).toBeGreaterThan(toUTC(x.due));
+      if (x.result) {
+        const { text, from, to, roll } = x.result;
+        expect(text.length, x.id).toBeGreaterThan(3);
+        expect(!!(from || to || roll), x.id).toBe(true);
+        if (to) expect(toUTC(to), x.id).toBeGreaterThan(toUTC(x.due));
+        if (from && to) expect(toUTC(to), x.id).toBeGreaterThan(toUTC(from));
+      }
       expect(x.sources.length, x.id).toBeGreaterThan(0);
       for (const s of x.sources) expect(s.url, x.id).toMatch(/^https:\/\/[a-z.]+\.edu\//);
       expect(x.on, x.id).toMatch(/^2026-12-\d{2}$/);
@@ -35,7 +41,9 @@ describe('项目库里的每一条', () => {
     }
   });
   it('没核到的不装作核到了', () => {
-    expect(tagsOf(programById('usc-cs-f27')!)).toBe('推荐信和 GRE 看官网');
+    expect(tagsOf(programById('duke-ece-f27')!)).toBe('推荐信和 GRE 看官网');
+    expect(tagsOf(programById('usc-cs-f27')!)).toBe('推荐信看官网 · 不用 GRE');
+    expect(tagsOf(programById('neu-cs-f27')!)).toBe('推荐信可交可不交 · GRE 可交可不交');
     expect(tagsOf(programById('uiuc-mcs-f27')!)).toBe('不用推荐信 · 不用 GRE');
     expect(tagsOf(programById('uci-mcs-f27')!)).toBe('3 封推荐信 · GRE 可交可不交');
   });
@@ -53,9 +61,9 @@ describe('选了学校', () => {
     expect(insightOf(p, T)).toBe('3 封推荐信，今天就去问');
   });
   it('几个项目合起来说要准备什么', () => {
-    const p = pick(kid, ['uiuc-mcs', 'uci-mcs', 'usc-cs']);
-    expect(need(p, 'letters')).toMatchObject({ name: '3 封推荐信', state: 'bad', text: 'UC Irvine 要。USC 要几封，看官网。' });
-    expect(need(p, 'gre')).toMatchObject({ state: 'unk', text: 'UC Irvine、UIUC 不强制。USC 要不要，看官网。' });
+    const p = pick(kid, ['uiuc-mcs', 'uci-mcs', 'duke-ece']);
+    expect(need(p, 'letters')).toMatchObject({ name: '3 封推荐信', state: 'bad', text: 'UC Irvine 要。Duke 要几封，看官网。' });
+    expect(need(p, 'gre')).toMatchObject({ state: 'unk', text: 'UC Irvine、UIUC 不强制。Duke 要不要，看官网。' });
     expect(need(p, 'extra')!.text).toBe('UC Irvine：两篇文书（申请陈述、个人经历）。UIUC：相关的课程和工作经历（代替推荐信）。');
     const two = pick(kid, ['uci-mcs', 'uci-mds']);
     expect(need(two, 'letters')!.text).toBe('2 个都要，找同一批老师就行。');
@@ -150,13 +158,41 @@ describe('到日子来问', () => {
     expect(rows(miss, '2027-01-17')).toEqual([]);
     expect(activeEvents(miss, '2027-01-17')).toEqual([]);
   });
-  it('学校写了哪天前给结果的按学校说的，没写的截止后两个月来问', () => {
+  it('学校只写了最晚哪天的，放在那天，截止后一个月起来问；没写的，截止后两个月来问', () => {
     const q = mark(p, 'p1', '2027-01-10');
     expect(rows(q, '2027-01-11')[0]).toMatchObject({ key: 'r1', date: '2027-03-16' });
     expect(askFrom(rows(q, '2027-01-11')[0])).toBe('2027-03-16');
     const u = mark(pick(kid, ['uiuc-mcs']), 'p1', '2027-02-01');
-    expect(rows(u, '2027-02-02')[0]).toMatchObject({ date: '2027-06-30', note: '学校写的是 6 月 30 日前给结果' });
+    expect(rows(u, '2027-02-02')[0]).toMatchObject({ date: '2027-06-30', note: '学校写的：最晚 6 月 30 日出结果' });
     expect(askFrom(rows(u, '2027-02-02')[0])).toBe('2027-05-31');
+    expect(rows(q, '2027-01-11')[0].note).toBe('没看到学校写哪天，先按截止后两个月来问你');
+  });
+  it('学校写了大概什么时候出的，那时候才来问；刚交上去的不马上问', () => {
+    const at = (id: string, sent: string) => { const r = rows(mark(pick(kid, [id]), 'p1', sent), addDays(sent, 1))[0]; return [askFrom(r), r.again]; };
+    expect(at('umich-msi', '2027-01-10')).toEqual(['2027-02-15', 14]);
+    expect(at('umich-msi', '2027-02-10')).toEqual(['2027-02-24', 14]);
+    expect(at('nu-mlds', '2027-01-10')).toEqual(['2027-03-01', 14]);
+    expect(at('uchicago-ads', '2027-01-20')).toEqual(['2027-02-26', 14]);
+    // 要等小半年的，隔四周问一次
+    expect(at('usc-cs', '2027-01-14')).toEqual(['2027-01-28', 28]);
+    // 滚动录取：交了以后一个月
+    expect(at('bu-cs', '2027-01-10')).toEqual(['2027-02-09', 14]);
+    expect(at('neu-cs', '2027-03-01')).toEqual(['2027-03-31', 14]);
+    expect(at('bu-stat', '2027-01-10')).toEqual(['2027-03-16', 14]);
+  });
+  it('都交了以后，最上面说最早哪所、什么时候会有消息；到了日子才说可以留意邮箱', () => {
+    const q = mark(mark(pick(kid, ['uci-mcs', 'umich-msi', 'nu-mlds']), 'p1', '2027-01-10'), 'p2', '2027-01-10'), all = mark(q, 'p3', '2027-01-10');
+    expect(headOf(all, '2027-01-11')).toEqual({ head: '都交了，\n安心等结果', sub: '3 个都在等。最早是 UMich，学校写的：2 月中下旬起陆续出结果。35 天以后来问你，现在不用天天看。' });
+    expect(headOf(all, '2027-02-14').sub).toContain('明天来问你');
+    expect(headOf(all, '2027-02-15')).toEqual({ head: '可以留意\n邮箱了', sub: '3 个都在等。最早是 UMich，学校写的：2 月中下旬起陆续出结果。' });
+    const no = { ...all, ...setStatus(all, 2, 'reject', '2027-02-20') };
+    expect(headOf(no, '2027-02-21').sub).toBe('2 个都在等。最早是 Northwestern，学校写的：3 月到 5 月出结果。8 天以后来问你，现在不用天天看。');
+    expect(firstNews(mark(p, 'p1', '2027-01-10'), '2027-01-11')).toBeNull();
+  });
+  it('以前手动记的，没写哪天交的：按哪天记下的算，等得到那一天', () => {
+    const id = Date.UTC(2026, 11, 29, 15), old: Profile = { ...kid, grad: [{ id, school: 'CMU', program: '', status: 'sent' }], events: { apply: { a: {}, on: '2026-12-29' } } };
+    expect(askFrom(rows(old, '2027-01-20')[0])).toBe('2027-02-27');
+    expect(dueRows(rows(old, '2027-02-27'), '2027-02-27').map((r) => r.ask)).toEqual(['CMU 有结果了吗？']);
   });
   it('候补、面试：还在等，过两周再问；没录：这个就结束了', () => {
     const q = mark(p, 'p1', '2027-01-10'), w = mark(q, 'r1', '2027-03-20', { res: 'wait' });

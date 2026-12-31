@@ -70,7 +70,8 @@ export function countdownFor(p: Profile, id: number, today: string): Countdown |
   if (id !== 5) return null;
   // 已经递交了（勾了那条待办，或在“我要毕业了”里记过递交日期），就没有截止日可数了
   if (hasFiled(p)) return null;
-  const date = optWindow(p.programEnd).latest;
+  // 拿到新 I-20 以后，30 天内 USCIS 要收到申请：和“项目结束后 60 天”比，哪个早按哪个
+  const end = optWindow(p.programEnd).latest, date = p.i20Issued ? earlier(i765Deadline(p.i20Issued), end) : end;
   const daysLeft = daysBetween(today, date);
   return { date, daysLeft, overdue: daysLeft < 0 };
 }
@@ -78,8 +79,7 @@ export function countdownFor(p: Profile, id: number, today: string): Countdown |
 /** 单条待办上的小标签，比如"还剩 22 天" */
 export function todoChip(p: Profile, id: number, index: number, today: string): string | null {
   if (id === 5 && index === 1 && p.i20Issued && !hasFiled(p)) {
-    const d = earlier(i765Deadline(p.i20Issued), optWindow(p.programEnd).latest);
-    const left = daysBetween(today, d);
+    const left = countdownFor(p, id, today)!.daysLeft;
     return left < 0 ? '已过期' : left === 0 ? '今天截止' : `还剩 ${left} 天`;
   }
   return null;

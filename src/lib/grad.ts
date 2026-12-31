@@ -50,6 +50,30 @@ export const firstDay = (m: Mine): string | undefined => m.early?.date ?? m.due;
 export const todoOf = (p: P, today: string): Mine[] => mineOf(p, today).filter((m) => m.x.status === 'todo' && m.due && toUTC(m.due) >= toUTC(today)).sort((a, b) => toUTC(firstDay(a)!) - toUTC(firstDay(b)!));
 const waiting = (m: Mine): boolean => ['sent', 'interview', 'wait'].includes(m.x.status);
 
+export interface When {
+  /** 哪天起来问有没有结果 */
+  from: string;
+  /** 计划里排在哪天：学校只写了“最晚哪天”的，放在那天 */
+  at: string;
+  /** 学校自己写的话。没看到学校写的，没有这一项 */
+  text?: string;
+  /** 隔几天再问。要等小半年的，问得稀一点 */
+  again: number;
+}
+/** 什么时候可能出结果。学校写了的按学校说的，没写的先按截止后两个月，不猜 */
+export function resultWhen(m: Mine, today: string): When {
+  // 以前手动记的没有写哪天交的：按哪天记下的算。不能按今天，不然这一天永远在往后跑，永远问不到
+  const r = m.g?.result, sent = m.x.sent ?? (m.x.id > 1e12 ? fromUTC(m.x.id) : today);
+  if (!r) { const d = addDays(later(m.due ?? sent, sent), 60); return { from: d, at: d, again: 14 }; }
+  // 刚交上去的不马上问：至少隔两周；滚动录取的，交了以后一个月
+  const from = r.roll ? later(r.from ?? sent, addDays(sent, 30)) : r.from ? later(r.from, addDays(sent, 14)) : later(addDays(m.due!, 30), addDays(sent, 14));
+  return { from, at: r.from || r.roll ? from : later(r.to!, from), text: r.text, again: r.from && r.to && daysBetween(r.from, r.to) > 120 ? 28 : 14 };
+}
+/** 在等的几个里，最早可能有消息的那个。学校都没写的，是 null */
+export function firstNews(p: P, today: string): { m: Mine; w: When } | null {
+  return mineOf(p, today).filter((m) => waiting(m) && m.g?.result).map((m) => ({ m, w: resultWhen(m, today) })).sort((a, b) => toUTC(a.w.from) - toUTC(b.w.from))[0] ?? null;
+}
+
 export interface Letters { n: number; first: string; who: Mine[]; all: boolean }
 /** 要找几位推荐人、最早哪天用。不用的、都交了的，是 null */
 export function lettersOf(p: P, today: string): Letters | null {
@@ -85,11 +109,10 @@ export function applySteps(p: Profile, today: string, s?: SavedEvent): Step[] {
     }
     const done = m.x.res === today && ['admit', 'reject'].includes(st) ? m.x.res : undefined;
     if (waiting(m) || done) {
-      // 学校写了哪天前给结果的按学校说的；没写的，截止后两个月来问
-      const at = m.g?.decision ?? addDays(m.due ?? m.x.sent ?? today, 60);
+      const w = resultWhen(m, today);
       out.push({
-        key: 'r' + id, date: done ?? later(today, at), title: `看 ${m.short} 有没有结果`, note: m.g?.decision ? `学校写的是 ${day(m.g.decision, today)}前给结果` : '学校没写哪天，先按截止后两个月来问你',
-        ask: `${m.short} 有结果了吗？`, yes: '有了', kind: 'result', ...(m.g?.decision && m.due ? { from: addDays(m.due, 30) } : {}), again: 14, done
+        key: 'r' + id, date: done ?? later(today, w.at), title: `看 ${m.short} 有没有结果`, note: w.text ? `学校写的：${w.text}出结果` : '没看到学校写哪天，先按截止后两个月来问你',
+        ask: `${m.short} 有结果了吗？`, yes: '有了', kind: 'result', from: w.from, again: w.again, done
       });
     }
     // 录取了：决定去哪个，换 I-20 的几步才排得出来
@@ -121,7 +144,14 @@ export function headOf(p: Profile, today: string): Head {
     return { warn: n <= 7, head: `${n === 0 ? '今天' : `${day(d, today)}之前，`}\n交 ${m.short}`, sub: m.early ? `${m.early.why}，最晚 ${day(m.due!, today)}。${rest}` : `${n === 0 ? '今天就截止。' : `还有 ${n} 天。`}${rest}` };
   }
   if (all.some((m) => m.x.status === 'todo')) return { head: '补上截止日，\n到时候来提醒', sub: '点开下面的项目，填上哪天截止。' };
-  if (wait.length) return { head: '都交了，\n等结果', sub: `${wait.length > 1 ? `${wait.length} 个都在等` : `在等 ${wait[0].short}`}，到时候来问你。` };
+  if (wait.length) {
+    const f = firstNews(p, today), lead = wait.length > 1 ? `${wait.length} 个都在等` : `在等 ${wait[0].short}`;
+    if (!f) return { head: '都交了，\n等结果', sub: `${lead}，到时候来问你。` };
+    const n = daysBetween(today, f.w.from), which = wait.length > 1 ? `最早是 ${f.m.short}，学校写的：` : '学校写的：';
+    return n > 0
+      ? { head: '都交了，\n安心等结果', sub: `${lead}。${which}${f.w.text}出结果。${n > 1 ? `${n} 天以后` : '明天'}来问你，现在不用天天看。` }
+      : { head: '可以留意\n邮箱了', sub: `${lead}。${which}${f.w.text}出结果。` };
+  }
   return won.length ? { head: '申请办完了', sub: '换 I-20 的几步，在“我的计划”里。' } : { head: '这几个\n都有结果了', sub: '还想申请的，下面可以接着加。' };
 }
 

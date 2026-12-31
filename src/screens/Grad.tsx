@@ -13,7 +13,7 @@ import { STATUS_VERIFIED_ON } from '../content/status';
 import { useWhere } from '../lib/account';
 import { daysBetween, fmtCN, fmtShortCN, todayLocal, toUTC } from '../lib/dates';
 import { EVENTS, dueRows, planRows } from '../lib/events';
-import { STATUS, STATUS_LABEL, firstDay, hasSure, isBlank, mineOf, type Mine } from '../lib/grad';
+import { STATUS, STATUS_LABEL, firstDay, hasSure, isBlank, mineOf, resultWhen, type Mine } from '../lib/grad';
 import { changeItem, changeStatus, dropProgram, sawDates, sweepBlank } from '../lib/plan';
 import { useProfile } from '../lib/store';
 import { useBelow, useNav } from '../nav';
@@ -107,6 +107,8 @@ function Sure() {
 function ProjectCard({ m, today, open, onToggle }: { m: Mine; today: string; open: boolean; onToggle: () => void }) {
   const { x, g } = m, nav = useNav(), left = m.due ? daysBetween(today, m.due) : null;
   const when = x.status === 'todo' && m.due ? `${fmtShortCN(m.due)}截止，${left! < 0 ? '已经过了' : left === 0 ? '就是今天' : `还有 ${left} 天`}` : x.res ? `${fmtShortCN(x.res)}出的结果` : x.sent ? `${fmtShortCN(x.sent)}交的` : '';
+  // 在等的，直接写学校说的大概什么时候出结果，不用点开找
+  const news = ['sent', 'interview', 'wait'].includes(x.status) ? resultWhen(m, today).text : undefined;
   return (
     <div className="card pad grad">
       <Grow>
@@ -114,12 +116,12 @@ function ProjectCard({ m, today, open, onToggle }: { m: Mine; today: string; ope
           <button className="grad-head pressable" onClick={onToggle} aria-expanded={open}>
             {isBlank(x)
               ? <span><b>自己加一个</b><small>写上学校和截止日，到时候来提醒。</small></span>
-              : <span><b>{m.school}</b>{m.name && <small>{m.name}</small>}{(when || !m.due) && <small>{when || '还没填截止日'}</small>}</span>}
+              : <span><b>{m.school}</b>{m.name && <small>{m.name}</small>}{(when || !m.due) && <small>{when || '还没填截止日'}</small>}{news && <small>{news}出结果</small>}</span>}
             <span className={'chip ' + CHIP[x.status]}>{STATUS_LABEL[x.status]}</span>
           </button>
           {open && (
             <>
-              {g ? <Facts g={g} m={m} today={today} /> : (
+              {g ? <Facts g={g} m={m} /> : (
                 <>
                   <input type="text" value={x.school} maxLength={40} placeholder="学校，比如 Purdue" aria-label="学校" onChange={(e) => changeItem(x.id, { school: e.target.value })} />
                   <input type="text" value={x.program} maxLength={40} placeholder="项目，比如 MS CS" aria-label="项目" onChange={(e) => changeItem(x.id, { program: e.target.value })} />
@@ -141,7 +143,7 @@ function ProjectCard({ m, today, open, onToggle }: { m: Mine; today: string; ope
 }
 
 /** 官网上写的要求。没写在那几页上的，合成一句“看官网” */
-function Facts({ g, m, today }: { g: Program; m: Mine; today: string }) {
+function Facts({ g, m }: { g: Program; m: Mine }) {
   const rows: [string, string][] = [['截止', `${fmtCN(g.due)}${g.tz ? `，${g.tz}晚上 11:59` : ''}。${g.dueNote ?? ''}`]], look: string[] = [];
   if (m.early) rows.push(['更早一点', `${fmtShortCN(m.early.date)}。${m.early.why}。`]);
   if (g.letters === undefined) look.push('推荐信'); else rows.push(['推荐信', g.letters === 0 ? '不强制，有的话会看。' : g.letters === 'opt' ? '可交可不交。' : `${g.letters} 封。${g.lettersNote ? g.lettersNote + '。' : ''}`]);
@@ -149,7 +151,7 @@ function Facts({ g, m, today }: { g: Program; m: Mine; today: string }) {
   if (g.english) rows.push(['托福雅思', g.english.text + '。']); else look.push('托福或雅思');
   if (g.fee) rows.push(['申请费', `${g.fee} 美元。`]); else look.push('申请费');
   if (g.extra) rows.push(['另外准备', g.extra.join('；') + '。']);
-  if (g.decision && toUTC(g.decision) >= toUTC(today)) rows.push(['出结果', `学校写的是 ${fmtShortCN(g.decision)}前。`]);
+  rows.push(['出结果', g.result ? `${g.result.text}出。` : '没看到学校写哪天。先按截止后两个月来问你。']);
   if (g.note) rows.push(['留意', g.note]);
   return (
     <div className="facts">
