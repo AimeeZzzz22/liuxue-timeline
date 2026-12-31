@@ -30,12 +30,15 @@ const DOC_PROMPT: Record<DocKey, string> = {
 };
 const DOC_LABEL: Partial<Record<DocKey, string>> = { visa: '签证', travelSig: '旅行签字', ead: 'EAD 卡' };
 
-function docTile(d: DocInfo, alert: boolean): MyTile {
+/** 差不多一年以后的，写哪年哪月：只写“2 月 28 日”会看成就是今年 */
+const untilText = (d: string, today: string): string => (Math.abs(daysBetween(today, d)) < 300 ? fmtShortCN(d) : `${Number(d.slice(0, 4))} 年 ${Number(d.slice(5, 7))} 月`);
+
+function docTile(d: DocInfo, alert: boolean, today: string): MyTile {
   const label = DOC_LABEL[d.key] ?? d.name;
   if (d.state === 'empty' || d.daysLeft === undefined || !d.until) return { key: d.key, label, value: '还没填', unit: '', note: DOC_PROMPT[d.key], tone: 'empty', to: { name: 'docs' } };
-  if (d.state === 'expired') return { key: d.key, label, value: '已过期', unit: '', note: d.key === 'visa' ? '人在美国不受影响，出境后要重办' : `${fmtShortCN(d.until)}到期的`, tone: alert ? 'bad' : 'ok', to: { name: 'docs' } };
+  if (d.state === 'expired') return { key: d.key, label, value: '已过期', unit: '', note: d.key === 'visa' ? '人在美国不受影响，出境后要重办' : `${untilText(d.until, today)}到期的`, tone: alert ? 'bad' : 'ok', to: { name: 'docs' } };
   const s = spanParts(d.daysLeft);
-  return { key: d.key, label, ...s, note: `${fmtShortCN(d.until)}到期`, tone: alert ? 'hot' : 'ok', to: { name: 'docs' } };
+  return { key: d.key, label, ...s, note: `${untilText(d.until, today)}到期`, tone: alert ? 'hot' : 'ok', to: { name: 'docs' } };
 }
 
 function waitTile(p: Profile, today: string): MyTile {
@@ -67,7 +70,7 @@ function unTile(p: Profile, today: string): MyTile {
 export function myTiles(p: Profile, today: string): MyTile[] {
   const infos = docInfos(p, today);
   const alerts = new Set(docAlerts(p, today).map((x) => x.key));
-  const doc = (k: DocKey) => { const d = infos.find((x) => x.key === k); return d ? docTile(d, alerts.has(k)) : null; };
+  const doc = (k: DocKey) => { const d = infos.find((x) => x.key === k); return d ? docTile(d, alerts.has(k), today) : null; };
   const pending = !!p.app?.steps.filed && !p.app.steps.card;
   let tiles: (MyTile | null)[];
   if (p.current >= 6 && p.current <= 8) tiles = [unTile(p, today), pending ? waitTile(p, today) : doc('ead'), doc('passport')];

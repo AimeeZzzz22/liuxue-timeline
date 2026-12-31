@@ -360,6 +360,9 @@ describe('首页“我的情况”', () => {
     expect(t.every((x) => x.tone === 'empty' && x.value === '还没填')).toBe(true);
   });
   it('申请 OPT 这一站：递交后等了几天、护照、旅行签字', () => {
+    // 差不多一年以后的，写上年份
+    expect(myTiles({ ...base, current: 5, docs: { passport: '2029-02-28' } }, '2026-12-30')[1]).toMatchObject({ value: '2', unit: '年', note: '2029 年 2 月到期' });
+    expect(myTiles({ ...base, current: 5, docs: { passport: '2027-06-02' } }, '2026-12-30')[1].note).toBe('6 月 2 日到期');
     const t = myTiles({ ...base, current: 5, app: { kind: 'opt', steps: { filed: '2026-12-07' } }, docs: { passport: '2027-06-02' } }, '2026-12-30');
     expect(t[0]).toMatchObject({ key: 'wait', value: '23', unit: '天', to: { name: 'event', id: 'grad' } });
     expect(t[1]).toMatchObject({ key: 'passport', value: '5', unit: '个月', tone: 'hot' });
