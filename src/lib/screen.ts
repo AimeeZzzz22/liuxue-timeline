@@ -5,6 +5,8 @@
 const isIOS = (): boolean => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = (): boolean => window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
+const FOG_EXTRA = 24;
+
 function envTop(): number {
   const probe = document.createElement('div');
   probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';
@@ -24,6 +26,9 @@ export function measure(): ScreenInfo {
   let used = top;
   // 竖着、装在主屏幕上、页面和屏幕一样高（也就是盖到了状态栏下面），系统却没给顶部留空：按带灵动岛的状态栏高度留
   if (isIOS() && standalone() && !landscape && top < 20 && innerH >= screenH - 2) used = screenH >= 812 ? 54 : 20;
+  // 新版 iOS 会在主屏幕 app 的最上面画一层自己的模糊渐变，比状态栏还往下多出一截（实测截图里到 90pt 左右才散完），
+  // 标题正好落在里面会发虚。这层是系统画的，去不掉，所以竖屏时把内容再往下让 FOG_EXTRA。
+  if (isIOS() && standalone() && !landscape) used += FOG_EXTRA;
   return { ios: isIOS(), standalone: standalone(), screenH, innerH, viewH: Math.round(window.visualViewport?.height ?? innerH), envTop: top, usedTop: used, landscape };
 }
 
