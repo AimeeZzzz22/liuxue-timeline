@@ -8,7 +8,7 @@ import { buildIndex, norm, search, splitMarks } from './search';
 import { fmtWhen, freshSafe } from './safe';
 import { buildSnapshot, decodeSnapshot, encodeSnapshot, fromWire, snapshotToProfile, toWire } from './snapshot';
 import { DEMO, type Profile } from './store';
-import { docAlerts, docInfos, travelSigUntil, tripChecks, unemployment, unemploymentLimit } from './tools';
+import { docAlerts, docInfos, travelSigUntil, unemployment, unemploymentLimit } from './tools';
 
 const base: Profile = { ...DEMO, demo: false };
 
@@ -97,37 +97,6 @@ describe('OPT 失业天数', () => {
     expect(unemploymentLimit({ ...base, stem: true, current: 6 })).toBe(90);
     expect(unemploymentLimit({ ...base, stem: true, current: 7 })).toBe(150);
     expect(unemploymentLimit({ ...base, stem: false, current: 8 })).toBe(90);
-  });
-});
-
-describe('出入境前检查', () => {
-  const docs = { passport: '2027-10-01', visa: '2027-06-10', travelSig: '2026-09-01', eadEnd: '2027-12-31' };
-  const state = (list: ReturnType<typeof tripChecks>, key: string) => list.find((x) => x.key === key)?.state;
-  it('没填日期时都是"判断不了"，不会说没问题', () => {
-    const list = tripChecks(base, 'study', '2027-01-10');
-    expect(state(list, 'passport')).toBe('unknown');
-    expect(state(list, 'visa')).toBe('unknown');
-    expect(state(list, 'sig')).toBe('unknown');
-  });
-  it('在读：护照要多留 6 个月，签字管 12 个月', () => {
-    const list = tripChecks({ ...base, docs }, 'study', '2027-01-10');
-    expect(state(list, 'passport')).toBe('ok');
-    expect(state(list, 'visa')).toBe('ok');
-    expect(state(list, 'sig')).toBe('ok');
-    expect(state(tripChecks({ ...base, docs }, 'study', '2027-05-01'), 'passport')).toBe('fix');
-  });
-  it('OPT 期间：同一个签字只管 6 个月，并且要看 EAD 和雇主证明', () => {
-    const list = tripChecks({ ...base, current: 6, docs }, 'opt', '2027-03-15');
-    expect(state(list, 'sig')).toBe('fix');
-    expect(state(list, 'ead')).toBe('ok');
-    expect(state(list, 'job')).toBe('todo');
-  });
-  it('在读但回来那天已过项目结束日期：提醒宽限期', () => {
-    expect(state(tripChecks({ ...base, docs }, 'study', '2027-01-10'), 'ended')).toBe('fix');
-    expect(state(tripChecks({ ...base, programEnd: '2027-05-15', docs }, 'study', '2027-01-10'), 'ended')).toBeUndefined();
-  });
-  it('OPT 审批中：有风险提示', () => {
-    expect(state(tripChecks({ ...base, docs }, 'pending', '2027-01-10'), 'pending')).toBe('info');
   });
 });
 
@@ -392,7 +361,7 @@ describe('首页“我的情况”', () => {
   });
   it('申请 OPT 这一站：递交后等了几天、护照、旅行签字', () => {
     const t = myTiles({ ...base, current: 5, app: { kind: 'opt', steps: { filed: '2026-12-07' } }, docs: { passport: '2027-06-02' } }, '2026-12-30');
-    expect(t[0]).toMatchObject({ key: 'wait', value: '23', unit: '天', to: 'apply' });
+    expect(t[0]).toMatchObject({ key: 'wait', value: '23', unit: '天', to: { name: 'event', id: 'grad' } });
     expect(t[1]).toMatchObject({ key: 'passport', value: '5', unit: '个月', tone: 'hot' });
     expect(t[2].tone).toBe('empty');
   });

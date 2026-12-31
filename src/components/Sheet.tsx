@@ -5,7 +5,8 @@ import { REDUCED, clamp, mix } from '../lib/motion';
 import { SFX } from '../lib/sound';
 
 interface SheetApi {
-  open(node: ReactNode, onClosed?: (result: unknown) => void): void;
+  /** short：内容多高面板就多高，用来问一句短的 */
+  open(node: ReactNode, onClosed?: (result: unknown) => void, opts?: { short?: boolean }): void;
   close(): void;
   /** 面板里的内容用它登记"关掉之后要告诉外面什么" */
   setResult(r: unknown): void;
@@ -15,6 +16,7 @@ export const useSheet = () => useContext(Ctx);
 
 export function SheetHost({ children }: { children: ReactNode }) {
   const [content, setContent] = useState<ReactNode>(null);
+  const [short, setShort] = useState(false);
   const stack = useRef<HTMLDivElement>(null), dim = useRef<HTMLDivElement>(null), sheet = useRef<HTMLDivElement>(null);
   const pos = useRef(0), raf = useRef(0), result = useRef<unknown>(undefined), onClosed = useRef<((r: unknown) => void) | undefined>(undefined), isOpen = useRef(false);
 
@@ -58,11 +60,12 @@ export function SheetHost({ children }: { children: ReactNode }) {
     });
   }, [animTo]);
 
-  const open = useCallback((node: ReactNode, cb?: (r: unknown) => void) => {
+  const open = useCallback((node: ReactNode, cb?: (r: unknown) => void, opts?: { short?: boolean }) => {
     if (isOpen.current) return;
     isOpen.current = true;
     result.current = undefined;
     onClosed.current = cb;
+    setShort(!!opts?.short);
     setContent(node);
   }, []);
 
@@ -104,13 +107,13 @@ export function SheetHost({ children }: { children: ReactNode }) {
 
   const api = useRef<SheetApi>({ open, close: () => close(), setResult: (r) => { result.current = r; } });
   api.current = { open, close: () => close(), setResult: (r) => { result.current = r; } };
-  const stable = useRef<SheetApi>({ open: (n, cb) => api.current.open(n, cb), close: () => api.current.close(), setResult: (r) => api.current.setResult(r) });
+  const stable = useRef<SheetApi>({ open: (n, cb, o) => api.current.open(n, cb, o), close: () => api.current.close(), setResult: (r) => api.current.setResult(r) });
 
   return (
     <Ctx.Provider value={stable.current}>
       <div className="stack" ref={stack}>{children}</div>
       <div className="dim" ref={dim} onClick={() => close()} />
-      <div className="sheet" ref={sheet} role="dialog" aria-modal="true" aria-hidden={!content}>
+      <div className={'sheet' + (short ? ' is-short' : '')} ref={sheet} role="dialog" aria-modal="true" aria-hidden={!content}>
         <div className="grab" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}><i /></div>
         {content}
       </div>

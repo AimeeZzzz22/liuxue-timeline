@@ -1,4 +1,4 @@
-import type { DocState, CheckState } from '../lib/tools';
+import type { DocState } from '../lib/tools';
 
 const LABEL: Record<DocState, string> = { ok: '有效', soon: '快到期', expired: '已过期', empty: '还没填' };
 
@@ -13,11 +13,4 @@ export function DateRow({ label, value, onChange, min, max }: { label: string; v
       <input type="date" value={value ?? ''} min={min} max={max} onChange={(e) => onChange(e.target.value || undefined)} />
     </label>
   );
-}
-
-const SYMBOL: Record<Exclude<CheckState, 'todo'>, string> = { ok: '✓', fix: '!', unknown: '?', info: 'i' };
-
-export function Mark({ state, on = false }: { state: CheckState; on?: boolean }) {
-  if (state === 'todo') return <span className={'mark mark-todo' + (on ? ' is-on' : '')} aria-hidden="true">{on ? '✓' : ''}</span>;
-  return <span className={'mark mark-' + state} aria-hidden="true">{SYMBOL[state]}</span>;
 }

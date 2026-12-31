@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Flag, Grid, People, Person } from './components/Icons';
-import { MoveBar } from './components/MoveBar';
+import { ToastBar } from './components/ToastBar';
 import { SheetHost } from './components/Sheet';
 import { schoolById } from './content/schools';
 import { todayLocal } from './lib/dates';
@@ -8,6 +8,7 @@ import { pushIfChanged } from './lib/sharing';
 import { readLink, snapshotToProfile, type LinkKind, type Snapshot } from './lib/snapshot';
 import { getShare, syncEnabled, type GetResult } from './lib/sync';
 import { setSoundOn } from './lib/sound';
+import { hideToast } from './lib/toast';
 import { ViewProfile, useProfile } from './lib/store';
 import { Navigator, type Route } from './nav';
 import { Ask } from './screens/Ask';
@@ -19,7 +20,8 @@ import { useNav } from './nav';
 import { Apply } from './screens/Apply';
 import { Detail } from './screens/Detail';
 import { Grad } from './screens/Grad';
-import { Plan } from './screens/Plan';
+import { EventScreen } from './screens/EventScreen';
+import { MyPlan } from './screens/MyPlan';
 import { Status } from './screens/Status';
 import { Docs } from './screens/Docs';
 import { Glossary } from './screens/Glossary';
@@ -27,7 +29,6 @@ import { ParentStation } from './screens/ParentStation';
 import { Report } from './screens/Report';
 import { Search } from './screens/Search';
 import { Tools } from './screens/Tools';
-import { Trip } from './screens/Trip';
 import { Unemployed } from './screens/Unemployed';
 import { Family } from './screens/Family';
 import { FirstTicket } from './screens/FirstTicket';
@@ -35,7 +36,6 @@ import { Home } from './screens/Home';
 import { Me } from './screens/Me';
 import { ParentCard } from './screens/ParentCard';
 import { ParentHome } from './screens/ParentHome';
-import { Remind } from './screens/Remind';
 import { RouteScreen } from './screens/RouteScreen';
 import { Rumors } from './screens/Rumors';
 import { Setup } from './screens/Setup';
@@ -69,7 +69,7 @@ function Root() {
       </div>
       <nav className="tabs" aria-label="主导航">
         {TABS.map((t) => (
-          <button key={t.id} className={'tab pressable' + (tab === t.id ? ' is-on' : '')} aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+          <button key={t.id} className={'tab pressable' + (tab === t.id ? ' is-on' : '')} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { if (tab !== t.id) hideToast(); setTab(t.id); }}>
             <t.icon />
             <span>{t.label}</span>
           </button>
@@ -88,19 +88,18 @@ function render(r: Route) {
   if (r.name === 'ask') return <Ask />;
   if (r.name === 'rumors') return <Rumors />;
   if (r.name === 'welcome') return <Welcome />;
-  if (r.name === 'remind') return <Remind />;
   if (r.name === 'search') return <Search q0={r.q} />;
   if (r.name === 'glossary') return <Glossary parent={r.parent} focus={r.focus} />;
   if (r.name === 'docs') return <Docs />;
   if (r.name === 'unemployed') return <Unemployed />;
-  if (r.name === 'trip') return <Trip />;
   if (r.name === 'report') return <Report place={r.place} />;
   if (r.name === 'pstation') return <ParentStation id={r.id} />;
   if (r.name === 'about') return <About parent={r.parent} />;
   if (r.name === 'path') return <PathEdit />;
   if (r.name === 'account') return <AccountScreen start={r.start} />;
-  if (r.name === 'apply') return <Apply />;
-  if (r.name === 'plan') return <Plan />;
+  if (r.name === 'apply') return <Apply kind={r.kind} />;
+  if (r.name === 'event') return <EventScreen id={r.id} fill={r.fill} />;
+  if (r.name === 'myplan') return <MyPlan />;
   if (r.name === 'grad') return <Grad />;
   if (r.name === 'status') return <Status parent={r.parent} />;
   return <Detail id={r.id} />;
@@ -123,6 +122,14 @@ function KidApp() {
   useEffect(() => setSoundOn(p.sound), [p.sound]);
   // 登录了账号的话，开始和账号对齐；没登录时这一句什么都不做
   useEffect(() => startAccount(), []);
+  // 放在后台过了一夜再打开：画面还是昨天的，日子、倒数、该来问的那一句，都要按新的一天重算
+  const [, setDay] = useState(todayLocal);
+  useEffect(() => {
+    const check = () => setDay(todayLocal());
+    const t = setInterval(check, 60000);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', check); };
+  }, []);
   // 自动同步：有分享在进行时，内容一变就推到服务器（稍等一下再推，免得连点几下推好几次）；断网恢复后补推
   useEffect(() => {
     if (!syncEnabled || !p.sync?.token) return;
@@ -134,7 +141,7 @@ function KidApp() {
   return (
     <SheetHost>
       <Navigator root={<Root />} render={render} />
-      <MoveBar />
+      <ToastBar />
     </SheetHost>
   );
 }

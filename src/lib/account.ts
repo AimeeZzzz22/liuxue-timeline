@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { SUPABASE_KEY, SUPABASE_URL } from '../config';
 import { DEMO, getProfile, replaceAll, subscribe, type Profile } from './store';
 import { rpc, syncEnabled } from './sync';
+import { upgrade } from './upgrade';
 
 const SKEY = 'liuxue-timeline/session/v1';
 const CKEY = 'liuxue-timeline/cloud/v1';
@@ -61,7 +62,8 @@ export function fromCloud(data: unknown): Profile | null {
   if (d.share !== undefined && (typeof d.share !== 'object' || d.share === null || typeof d.share.items !== 'object' || d.share.items === null)) return null;
   // 和 store.ts 里读手机上那一份的规则一样：示例数据里的日期不能混进来
   const took = d.took && typeof d.took === 'object' && !Array.isArray(d.took) ? d.took : undefined;
-  return { ...DEMO, i20Issued: undefined, doneWhen: {}, checked: {}, ...d, took, demo: false, peek: undefined };
+  const events = d.events && typeof d.events === 'object' && !Array.isArray(d.events) ? d.events : undefined;
+  return upgrade({ ...DEMO, i20Issued: undefined, doneWhen: {}, checked: {}, ...d, took, events, demo: false, peek: undefined });
 }
 
 export type Action = 'none' | 'push' | 'adopt' | 'synced' | 'conflict';

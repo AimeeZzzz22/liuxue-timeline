@@ -1,43 +1,34 @@
-// 工具：申请进度。OPT 或 STEM 延期的 I-765 走到哪一步，每一步记一个日期。不记收据号。
+// 每一步是哪天：OPT 或 STEM 延期的 I-765，办过的每一步记一个日期，记错了在这里改。不记收据号。
 import { useWhere } from '../lib/account';
 import { FILED_TODO } from '../lib/progress';
 import { DateRow } from '../components/Fields';
 import { Header, Source } from '../components/Parts';
 import { GUIDES_VERIFIED_ON } from '../content/guides';
 import { todayLocal } from '../lib/dates';
-import { APP_STEPS, appView, type AppKind, type Steps } from '../lib/apply';
+import { APP_STEPS, appView, type AppKind, type StepKey } from '../lib/apply';
+import { appSteps } from '../lib/events';
 import { update, useProfile } from '../lib/store';
 
-const KINDS: { id: AppKind; label: string }[] = [{ id: 'opt', label: 'OPT' }, { id: 'stem', label: 'STEM 延期' }];
-
-export function Apply() {
-  const where = useWhere();
-  const p = useProfile();
-  const today = todayLocal();
-  const kind: AppKind = p.app?.kind ?? (p.current >= 7 && p.stem ? 'stem' : 'opt');
-  const steps = (p.app?.steps ?? {}) as Steps;
-  const v = appView(kind, steps, today);
-  // 填了 OPT 的递交日期，就等于“递交 I-765”这条待办做完了：一起打勾，首页的票也不再倒数截止日
-  const set = (patch: Steps) => update({
-    app: { kind, steps: { ...steps, ...patch } },
-    ...(kind === 'opt' && patch.filed ? { checked: { ...p.checked, [FILED_TODO]: true } } : {})
+export function Apply({ kind }: { kind: AppKind }) {
+  const where = useWhere(), p = useProfile(), today = todayLocal();
+  const steps = appSteps(p, kind), v = appView(kind, steps, today);
+  // 首页的待办、票上的倒数、站点说明里的签发日期，看的都是同一份，所以一起改
+  const set = (key: StepKey, d?: string) => update({
+    app: { kind, steps: { ...steps, [key]: d } },
+    ...(kind === 'opt' ? { checked: { ...p.checked, ...(d ? { '5-0': true } : {}), ...(key === 'filed' ? { [FILED_TODO]: !!d } : {}) }, ...(key === 'i20' ? { i20Issued: d } : {}) } : {})
   });
 
   return (
     <div className="screen">
-      <Header title="申请进度" sub="I-765 走到哪一步了" />
+      <Header title="每一步是哪天" sub={kind === 'opt' ? 'OPT 的 I-765' : 'STEM 延期的 I-765'} />
       <div className="scroll">
-        <div className="seg two" role="radiogroup" aria-label="哪一种申请">
-          {KINDS.map((k) => <button key={k.id} role="radio" aria-checked={kind === k.id} className={'pressable' + (kind === k.id ? ' is-on' : '')} onClick={() => update({ app: { kind: k.id, steps: kind === k.id ? steps : {} } })}>{k.label}</button>)}
-        </div>
-
         <div className="card pad meter-card">
           <div className="meter-top">
             <span className="big">{v.done}<small>/ {APP_STEPS.length} 步</small></span>
             {v.waited !== undefined && <span className="side"><span>递交后已等</span><b>{v.waited} 天</b></span>}
           </div>
           <div className="meter" role="img" aria-label={`走完 ${v.done} 步，共 ${APP_STEPS.length} 步`}><i style={{ width: (v.done / APP_STEPS.length) * 100 + '%' }} /></div>
-          {v.done === 0 && <span className="small muted">每办完一步，在下面填上日期。</span>}
+          {v.done === 0 && <span className="small muted">办过的，在下面填上日期。</span>}
         </div>
 
         {v.notes.map((n) => <div key={n.text} className={'alert' + (n.tone === 'bad' ? ' is-bad' : n.tone === 'info' ? ' is-info' : '')}><span><small>{n.text}</small></span></div>)}
@@ -45,7 +36,7 @@ export function Apply() {
         <div className="card pad">
           <span className="card-title">每一步是哪天</span>
           {APP_STEPS.map((s, i) => (
-            <DateRow key={s.key} label={`${i + 1}. ${s.label}`} value={steps[s.key]} max={today} onChange={(d) => set({ [s.key]: d })} />
+            <DateRow key={s.key} label={`${i + 1}. ${s.label}`} value={steps[s.key]} max={today} onChange={(d) => set(s.key, d)} />
           ))}
         </div>
 

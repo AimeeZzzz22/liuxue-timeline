@@ -1,10 +1,11 @@
 // 页面切换。新页面从右边滑进来，返回时滑出去，和手机 app 的习惯一致。
 // 同时写进浏览器历史，这样安卓的返回键和 iOS 的边缘右滑都能用。
+import type { EventId } from './lib/events';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
-export type Route = { name: 'route' } | { name: 'detail'; id: number } | { name: 'setup' } | { name: 'share' } | { name: 'parent' } | { name: 'card'; station: number; key: string } | { name: 'ask' } | { name: 'rumors' } | { name: 'welcome' } | { name: 'remind' }
-  | { name: 'search'; q?: string } | { name: 'glossary'; parent?: boolean; focus?: string } | { name: 'docs' } | { name: 'unemployed' } | { name: 'trip' } | { name: 'report'; place: string } | { name: 'pstation'; id: number }
-  | { name: 'about'; parent?: boolean } | { name: 'apply' } | { name: 'path' } | { name: 'plan' } | { name: 'grad' } | { name: 'status'; parent?: boolean } | { name: 'account'; start?: 'in' | 'up' };
+export type Route = { name: 'route' } | { name: 'detail'; id: number } | { name: 'setup' } | { name: 'share' } | { name: 'parent' } | { name: 'card'; station: number; key: string } | { name: 'ask' } | { name: 'rumors' } | { name: 'welcome' }
+  | { name: 'search'; q?: string } | { name: 'glossary'; parent?: boolean; focus?: string } | { name: 'docs' } | { name: 'unemployed' } | { name: 'report'; place: string } | { name: 'pstation'; id: number }
+  | { name: 'about'; parent?: boolean } | { name: 'apply'; kind: 'opt' | 'stem' } | { name: 'path' } | { name: 'grad' } | { name: 'myplan' } | { name: 'event'; id: EventId; /** 回来补没看的证件 */ fill?: boolean } | { name: 'status'; parent?: boolean } | { name: 'account'; start?: 'in' | 'up' };
 
 interface Entry { key: number; route: Route; leaving: boolean }
 interface Nav { push: (r: Route) => void; back: () => void }

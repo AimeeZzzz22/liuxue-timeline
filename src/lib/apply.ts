@@ -1,4 +1,4 @@
-// 两个工具背后的计算：申请进度（OPT / STEM 延期的 I-765 走到哪一步）和倒推计划（想哪天入职，往回算每件事最晚哪天做）。
+// I-765 的计算：走到哪一步、等了多久（“每一步是哪天”那一页用），以及想哪天入职、往回推哪天递交（events.ts 用）。
 // 用到的数字都来自知识库里核对过的规则：毕业前 90 天到毕业后 60 天、新 I-20 后 30 天（STEM 是 60 天）、
 // 学校出件最多 10 个工作日、学校给的平均审批时间 90 到 120 天（最近实际常常更久）、加急 30 个工作日。算出来的都是估算。
 import { addDays, daysBetween, fmtCN, toUTC } from './dates';
@@ -43,7 +43,7 @@ export function appView(kind: AppKind, steps: Steps, today: string): AppView {
     if (kind === 'stem') notes.push({ tone: 'info', text: '只要是在现有 EAD 到期之前递交的，等审批期间可以继续工作最多 180 天。' });
   }
   if (steps.approved && !steps.card) notes.push({ tone: 'info', text: '批准之后，卡会寄到申请里填的美国地址。这期间搬家，要先去 USCIS 改地址。' });
-  if (steps.card) notes.push({ tone: 'info', text: kind === 'opt' ? '卡到了。到了卡上的开始日期才能上班；开始工作后 10 天内报告雇主。把卡上的日期填进“证件有效期”，失业天数和到期提醒就能用了。' : '卡到了。之后每 6 个月向学校报告一次；把新卡的结束日期更新到“证件有效期”里。' });
+  if (steps.card) notes.push({ tone: 'info', text: kind === 'opt' ? '卡到了。到了卡上的开始日期才能上班；开始工作后 10 天内报告雇主。' : '卡到了。之后每 6 个月向学校报告一次；把新卡的结束日期更新到“证件有效期”里。' });
   return out;
 }
 

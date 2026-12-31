@@ -33,9 +33,10 @@ export function parentStations(p: Profile): Station[] {
   return visibleStations(p).filter((s) => stateOf(p, s.id) !== 'skip');
 }
 
-/** 这一站有没有办过的痕迹：盖过章，或者勾过待办 */
+/** 这一站有没有办过的痕迹：盖过章、勾过待办或材料，或者在“我找到实习了”里办过 CPT */
 const touched = (p: Profile, id: number): boolean =>
-  p.stamps.some((x) => x.station === id) || Object.keys(p.checked).some((k) => p.checked[k] && k.startsWith(`${id}-`));
+  p.stamps.some((x) => x.station === id) || Object.keys(p.checked).some((k) => p.checked[k] && (k.startsWith(`${id}-`) || k.startsWith(`doc-${id}-`)))
+  || (id === 4 && !!(p.events?.intern?.done?.cpt ?? p.events?.intern?.done?.i20));
 
 export interface Move {
   patch: Pick<Profile, 'current' | 'took'>;
@@ -67,7 +68,7 @@ export interface Countdown {
 /** 这一站有没有能算出具体日期的截止日。目前只有申请 OPT 这一站有。 */
 export function countdownFor(p: Profile, id: number, today: string): Countdown | null {
   if (id !== 5) return null;
-  // 已经递交了（勾了那条待办，或在“申请进度”里填了递交日期），就没有截止日可数了
+  // 已经递交了（勾了那条待办，或在“我要毕业了”里记过递交日期），就没有截止日可数了
   if (hasFiled(p)) return null;
   const date = optWindow(p.programEnd).latest;
   const daysLeft = daysBetween(today, date);

@@ -1,6 +1,8 @@
 // 首页"我的情况"：三个小方块，显示的都是用户自己在工具里填过的东西（不登录时只存在这台手机上）。
 // 走到哪一站，就显示那一站最有用的三样；没填的显示"还没填"，点进去就是对应的工具。
 import { daysBetween, fmtShortCN } from './dates';
+import type { Route } from '../nav';
+import { appSteps, fmtDay, planRows } from './events';
 import type { Profile } from './store';
 import { docAlerts, docInfos, unemployment, unemploymentLimit, type DocInfo, type DocKey } from './tools';
 
@@ -12,8 +14,8 @@ export interface MyTile {
   unit: string;
   note: string;
   tone: TileTone;
-  /** 点一下去哪个工具 */
-  to: 'docs' | 'apply' | 'unemployed';
+  /** 点一下去哪 */
+  to: Route;
 }
 
 /** 还剩多少：90 天以内按天，之后按月，两年以上按年 */
@@ -30,29 +32,35 @@ const DOC_LABEL: Partial<Record<DocKey, string>> = { visa: '签证', travelSig: 
 
 function docTile(d: DocInfo, alert: boolean): MyTile {
   const label = DOC_LABEL[d.key] ?? d.name;
-  if (d.state === 'empty' || d.daysLeft === undefined || !d.until) return { key: d.key, label, value: '还没填', unit: '', note: DOC_PROMPT[d.key], tone: 'empty', to: 'docs' };
-  if (d.state === 'expired') return { key: d.key, label, value: '已过期', unit: '', note: d.key === 'visa' ? '人在美国不受影响，出境后要重办' : `${fmtShortCN(d.until)}到期的`, tone: alert ? 'bad' : 'ok', to: 'docs' };
+  if (d.state === 'empty' || d.daysLeft === undefined || !d.until) return { key: d.key, label, value: '还没填', unit: '', note: DOC_PROMPT[d.key], tone: 'empty', to: { name: 'docs' } };
+  if (d.state === 'expired') return { key: d.key, label, value: '已过期', unit: '', note: d.key === 'visa' ? '人在美国不受影响，出境后要重办' : `${fmtShortCN(d.until)}到期的`, tone: alert ? 'bad' : 'ok', to: { name: 'docs' } };
   const s = spanParts(d.daysLeft);
-  return { key: d.key, label, ...s, note: `${fmtShortCN(d.until)}到期`, tone: alert ? 'hot' : 'ok', to: 'docs' };
+  return { key: d.key, label, ...s, note: `${fmtShortCN(d.until)}到期`, tone: alert ? 'hot' : 'ok', to: { name: 'docs' } };
 }
 
 function waitTile(p: Profile, today: string): MyTile {
-  const st = p.app?.steps ?? {};
-  if (st.card) return { key: 'wait', label: 'I-765', value: '卡到了', unit: '', note: '把卡上的日期填进证件有效期', tone: 'ok', to: 'apply' };
-  if (st.approved) return { key: 'wait', label: 'I-765', value: '已批准', unit: '', note: '等 EAD 卡寄到', tone: 'ok', to: 'apply' };
-  if (st.filed) return { key: 'wait', label: '递交 I-765 后', value: String(Math.max(0, daysBetween(st.filed, today))), unit: '天', note: '最近常常要等几个月', tone: 'ok', to: 'apply' };
-  return { key: 'wait', label: '递交 I-765', value: '还没填', unit: '', note: '填递交日期，这里显示等了几天', tone: 'empty', to: 'apply' };
+  const kind = p.app?.kind ?? 'opt', st = appSteps(p, kind), to: Route = { name: 'event', id: kind === 'stem' ? 'stem' : 'grad' };
+  if (st.card) return { key: 'wait', label: 'I-765', value: '卡到了', unit: '', note: '到了卡上的开始日期，才能上班', tone: 'ok', to };
+  if (st.approved) return { key: 'wait', label: 'I-765', value: '已批准', unit: '', note: '等 EAD 卡寄到', tone: 'ok', to };
+  if (st.filed) return { key: 'wait', label: '递交 I-765 后', value: String(Math.max(0, daysBetween(st.filed, today))), unit: '天', note: '最近常常要等几个月', tone: 'ok', to };
+  // 排过计划、还没交的：显示离该交的那天还有几天
+  const row = planRows(p, today).find((r) => r.key === 'filed' && r.done === undefined && r.date);
+  if (row) {
+    const left = daysBetween(today, row.date!);
+    return left <= 0 ? { key: 'wait', label: '递交 I-765', value: '今天', unit: '', note: '现在就能交', tone: 'hot', to } : { key: 'wait', label: '离递交 I-765', ...spanParts(left), note: `${fmtDay(row.date!, today)}交`, tone: left <= 14 ? 'hot' : 'ok', to };
+  }
+  return { key: 'wait', label: '递交 I-765', value: '还没排', unit: '', note: '点一下，算出哪天交', tone: 'empty', to };
 }
 
 function unTile(p: Profile, today: string): MyTile {
   const d = p.docs ?? {};
-  if (!d.eadStart) return { key: 'un', label: '失业天数', value: '还没填', unit: '', note: '填 OPT 开始日期和工作的起止日期', tone: 'empty', to: 'unemployed' };
+  if (!d.eadStart) return { key: 'un', label: '失业天数', value: '还没填', unit: '', note: '填 OPT 开始日期和工作的起止日期', tone: 'empty', to: { name: 'unemployed' } };
   const u = unemployment(d.eadStart, d.eadEnd, p.jobs ?? [], today, unemploymentLimit(p));
   const running = u.phase === 'running' && !u.employedToday;
   return {
     key: 'un', label: '失业天数', value: String(u.used), unit: `/ ${u.limit} 天`,
     note: u.left < 0 ? '已经超过上限' : u.employedToday ? '现在有工作，不再累计' : `还剩 ${u.left} 天`,
-    tone: u.left < 0 ? 'bad' : running && u.left <= 30 ? 'hot' : 'ok', to: 'unemployed'
+    tone: u.left < 0 ? 'bad' : running && u.left <= 30 ? 'hot' : 'ok', to: { name: 'unemployed' }
   };
 }
 

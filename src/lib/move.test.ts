@@ -28,6 +28,12 @@ describe('换站', () => {
     // 勾了又取消的不算
     expect(stateOf(go({ ...at4, checked: { '4-0': false } }, 5), 4)).toBe('skip');
   });
+  it('在“我找到实习了”里办过 CPT、或者勾过材料的，也算走过', () => {
+    const intern = (done: Record<string, string>) => ({ ...kid, current: 4, events: { intern: { a: { start: 'tbd' }, on: '2026-12-30', done } } });
+    expect(moveTo(intern({ cpt: '2027-01-02' }), 5).skipped).toEqual([]);
+    expect(moveTo(intern({ adv: '2027-01-02' }), 5).skipped.map((s) => s.id)).toEqual([4]);
+    expect(moveTo({ ...kid, current: 4, checked: { 'doc-4-0': true } }, 5).skipped).toEqual([]);
+  });
   it('一次跨到最后：CPT 和 STEM 延期都先算跳过，别的站算走过', () => {
     const m = moveTo(kid, 8);
     expect(m.skipped.map((s) => s.id)).toEqual([4, 7]);

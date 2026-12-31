@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { RollNumber } from '../components/Motion';
 import { Header, PolicyTag, Source, Todos } from '../components/Parts';
 import { useSheet } from '../components/Sheet';
+import { useToCalendar } from '../components/ToCalendar';
 import { UNCOVERED_NOTE, schoolById } from '../content/schools';
 import { VERIFIED_ON, stationById } from '../content/stations';
 import { fmtMD, todayLocal } from '../lib/dates';
 import { OPTIONAL_STATIONS, countdownFor, isGrad, stateOf, visibleStations } from '../lib/progress';
-import { goToStation, hideMoveNote, setTook } from '../lib/move';
+import { goToStation, setTook } from '../lib/move';
+import { hideToast } from '../lib/toast';
 import { MILESTONES, milestone } from '../content/milestones';
 import { Seal } from '../components/Seal';
-import { buildICS, saveICS } from '../lib/ics';
 import { calendarEvents } from '../lib/reminders';
 import { update, useProfile } from '../lib/store';
 import { REDUCED, mix, revealIn, spring } from '../lib/motion';
@@ -32,7 +33,7 @@ export function Detail({ id }: { id: number }) {
   const nav = useNav();
   const place = useBelow() === 'route' ? 'top' : 'bottom';
   // 换完站又点进来看说明的：上一次的提示先收起，免得挡着这一页的按钮
-  useEffect(() => hideMoveNote(), []);
+  useEffect(() => hideToast(), []);
   const sheet = useSheet();
   // 刚盖的章：面板收起之后，它在这一页弹出来
   const [fresh, setFresh] = useState<string | null>(null);
@@ -56,11 +57,11 @@ export function Detail({ id }: { id: number }) {
   // 换完站就回到来的地方（首页或完整路线），在那里看得到换过去的样子
   const go = (to: number) => { goToStation(to, place); nav.back(); };
 
-  const addToCalendar = () => void saveICS(buildICS(calendarEvents(p), today), 'opt-deadlines.ics');
+  const put = useToCalendar(), addToCalendar = () => put(calendarEvents(p), 'OPT 截止日');
 
   return (
     <div className="screen">
-      <Header title={s.name} sub={`第 ${pos + 1} 站，共 ${list.length} 站 · ${STATE_LABEL[st]}`} />
+      <Header title={s.name} sub={pos < 0 ? '不在你现在的路线上' : `第 ${pos + 1} 站，共 ${list.length} 站 · ${STATE_LABEL[st]}`} />
       <div className="scroll">
         {cd && (
           <div className="deadline is-now">
@@ -78,7 +79,7 @@ export function Detail({ id }: { id: number }) {
         {id === 5 && st === 'now' && p.checked['5-0'] && (
           <label className="card field col">
             <span><b>新 I-20 是哪天签发的</b><small>填了之后，我们帮你算 I-765 的 30 天期限</small></span>
-            <input type="date" value={p.i20Issued ?? ''} max={today} onChange={(e) => update({ i20Issued: e.target.value || undefined })} />
+            <input type="date" value={p.i20Issued ?? ''} max={today} onChange={(e) => update({ i20Issued: e.target.value || undefined, ...(p.app?.kind === 'opt' ? { app: { ...p.app, steps: { ...p.app.steps, i20: e.target.value || undefined } } } : {}) })} />
           </label>
         )}
 

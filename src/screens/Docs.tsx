@@ -2,10 +2,10 @@
 import { useWhere } from '../lib/account';
 import { DateRow, StatusChip } from '../components/Fields';
 import { Header, Source } from '../components/Parts';
+import { useToCalendar } from '../components/ToCalendar';
 import { GUIDES_VERIFIED_ON } from '../content/guides';
 import { schoolById } from '../content/schools';
 import { fmtCN, fmtSpan, todayLocal } from '../lib/dates';
-import { buildICS, saveICS } from '../lib/ics';
 import { setDocs, useProfile } from '../lib/store';
 import { docInfos, type DocKey } from '../lib/tools';
 import { useNav } from '../nav';
@@ -20,7 +20,8 @@ export function Docs() {
   const school = schoolById(p.school);
   // 还没过期、填了日期的，可以加到手机日历：到期前 90 天和 30 天各提醒一次
   const dated = infos.filter((x) => x.key !== 'i20' && x.until && (x.daysLeft ?? -1) >= 0);
-  const toCalendar = () => void saveICS(buildICS(dated.map((x) => ({ uid: 'doc-' + x.key, date: x.until!, title: `${x.name}到期`, note: x.note, remindDaysBefore: [90, 30] })), today), 'documents.ics');
+  const put = useToCalendar();
+  const toCalendar = () => put(dated.map((x) => ({ uid: 'doc-' + x.key, date: x.until!, title: `${x.name}到期`, note: x.note, remindDaysBefore: [90, 30] })), '证件到期日');
 
   const input = (key: DocKey) => {
     if (key === 'passport') return <DateRow label="有效期至" value={d.passport} onChange={(v) => setDocs({ passport: v })} />;

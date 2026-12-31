@@ -19,6 +19,10 @@ export interface School {
   /** 给父母看的学校说明，按站点 id 索引 */
   parentNotes: Record<number, string>;
   verifiedOn: string;
+  /** 校历里的假期。go 是放假那天，back 是开学前最后一天。过了的自动不出现；新学年的校历出来后要补 */
+  breaks?: { id: string; name: string; go?: string; back: string }[];
+  /** 开学第一天 */
+  termStarts?: string[];
 }
 
 const ISSS = 'https://isss.illinois.edu/students/';
@@ -27,6 +31,12 @@ export const SCHOOLS: Record<string, School> = {
   uiuc: {
     id: 'uiuc', short: 'UIUC', covered: true, i20BusinessDays: 10, officeName: 'ISSS 官网', verifiedOn: VERIFIED_ON,
     theme: { primary: '#13294B', accent: '#FF5F05', soft: '#E8EDF4' },
+    // 2026–27 学年校历：senate.illinois.edu/academic_calendars/2026-2027ac.pdf，2026-12-30 核对
+    breaks: [
+      { id: 'win27', name: '寒假，开学前回来', back: '2027-01-18' },
+      { id: 'spr27', name: '春假', go: '2027-03-13', back: '2027-03-21' }
+    ],
+    termStarts: ['2027-01-19'],
     parentNotes: {
       4: '孩子的学校要求先连续读满秋、春两个学期，才能申请实习许可。',
       5: '孩子的学校出新 I-20 最多需要 10 个工作日，所以要提前开始准备。'

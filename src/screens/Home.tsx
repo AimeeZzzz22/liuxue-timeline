@@ -6,12 +6,15 @@ import { RollNumber, useTilt } from '../components/Motion';
 import { Section, Todos } from '../components/Parts';
 import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
-import { fmtShortCN, todayLocal, addMonths } from '../lib/dates';
+import { fmtShortCN, todayLocal, addMonths, daysBetween } from '../lib/dates';
 import { REDUCED, mix, rise, spring, sweep } from '../lib/motion';
 import { countdownFor, doneCount, stateOf, visibleStations, hasFiled } from '../lib/progress';
 import { update, useProfile } from '../lib/store';
 import { docAlerts, unemployment, unemploymentLimit } from '../lib/tools';
 import { goToStation } from '../lib/move';
+import { AskCard } from '../components/AskCard';
+import { Phrases } from '../components/Phrases';
+import { dueRows, fmtDay, nextRow, planRows } from '../lib/events';
 import { useCovered, useNav } from '../nav';
 
 function greeting(h: number): string {
@@ -44,6 +47,8 @@ export function Home() {
   // 方块里已经显示的，下面的提醒就不再重复
   const inTiles = new Set(tiles.map((t) => t.key));
   const alerts = allAlerts.filter((a) => !inTiles.has(a.key));
+  // 到日子了就先问这一句；没到日子的，在待办上面写一行“下一件”
+  const rows = planRows(p, today), due = dueRows(rows, today), nx = nextRow(rows, today);
   const unWarn = !inTiles.has('un') && un && un.phase === 'running' && !un.employedToday && un.left <= 30 ? un : null;
 
   const root = useRef<HTMLDivElement>(null), ticket = useRef<HTMLButtonElement>(null), lift = useRef<HTMLDivElement>(null);
@@ -93,6 +98,16 @@ export function Home() {
       if (dy) spring(r, (q) => ({ transform: `translateY(${mix(dy, 0, q)}px)`, opacity: old === undefined ? Math.min(1, q * 1.4) : 1 }), { stiffness: 260, damping: 25 });
     });
   }, [p.current]);
+  // 问话的卡片答完就收起：下面几块从原来的位置滑上来；路线往前走了一站，就回到最上面看票
+  const ask = useRef<HTMLDivElement>(null), askH = useRef(0), was = useRef(p.current);
+  useLayoutEffect(() => {
+    const h = ask.current ? ask.current.offsetHeight + 12 : 0, gone = h === 0 ? askH.current : 0, moved = was.current !== p.current;
+    askH.current = h;
+    was.current = p.current;
+    if (covered || !gone || !root.current) return;
+    if (moved) root.current.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+    if (!REDUCED) for (let el = lift.current?.nextElementSibling; el; el = el.nextElementSibling) spring(el, (q) => ({ transform: `translateY(${mix(gone, 0, q)}px)` }), { stiffness: 230, damping: 27 });
+  });
   const goNext = (id: number) => { hold.current = line.current?.querySelector('.go-btn')?.getBoundingClientRect().top ?? null; goToStation(id, 'top'); };
 
   return (
@@ -142,11 +157,13 @@ export function Home() {
           </button>
         </div>
 
+        {due.length > 0 && <div className="rise" ref={ask}><AskCard row={due[0]} more={due.length - 1} place="top" /></div>}
+
         <div className="rise">
           <Section title="我的情况" right={<span className="count">{signedInNow ? '只有你能看' : '只存在这台手机上'}</span>}>
             <div className="my-tiles">
               {tiles.map((t) => (
-                <button key={t.key} className={'my-tile pressable is-' + t.tone} onClick={() => nav.push({ name: t.to })}>
+                <button key={t.key} className={'my-tile pressable is-' + t.tone} onClick={() => nav.push(t.to)}>
                   <small>{t.label}</small>
                   <span><b>{t.value}</b>{t.unit && <i>{t.unit}</i>}</span>
                   <em>{t.note}</em>
@@ -158,7 +175,7 @@ export function Home() {
 
         {p.path?.after === 'study' && !p.demo && (
           <button className="card pad ask-card rise pressable" onClick={() => nav.push({ name: 'grad' })}>
-            <span><b>毕业后接着读{p.path.next === 'phd' ? '博士' : '硕士'}</b><small>路线上没有工作那几站。申请学校的截止日期和进度，可以记在“接着读书”里。</small></span>
+            <span><b>毕业后接着读{p.path.next === 'phd' ? '博士' : '硕士'}</b><small>路线上没有工作那几站。申请学校的截止日期和进度，可以记在这里。</small></span>
           </button>
         )}
         {p.path?.after === 'unsure' && !p.demo && (
@@ -192,6 +209,11 @@ export function Home() {
 
         <div className="rise">
           <Section title="接下来要做" right={<span className={'count' + (done === s.todos.length ? ' is-all' : '')}>完成 <RollNumber value={done} intro={false} /> / {s.todos.length}</span>}>
+            {nx && due.length === 0 && (
+              <button className="plan-peek pressable" onClick={() => nav.push({ name: 'myplan' })}>
+                <span><small>我的计划 · {daysBetween(today, nx.date!) <= 0 ? '现在就能做' : fmtDay(nx.date!, today)}</small><b><Phrases text={nx.title} /></b></span><Chevron />
+              </button>
+            )}
             <Todos p={p} s={s} today={today} />
           </Section>
         </div>

@@ -57,8 +57,8 @@ export function Me() {
         )}
 
         <div className="card list">
-          <button className="nav-row pressable" onClick={() => nav.push({ name: 'remind' })}>
-            <span><b>提醒</b><small>接下来哪天会提醒你，加到手机日历</small></span><Chevron />
+          <button className="nav-row pressable" onClick={() => nav.push({ name: 'myplan' })}>
+            <span><b>我的计划</b><small>接下来哪天要办什么，能放进手机日历</small></span><Chevron />
           </button>
         </div>
 

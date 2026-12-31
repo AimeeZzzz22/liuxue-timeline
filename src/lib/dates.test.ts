@@ -51,8 +51,9 @@ describe('日历文件', () => {
     expect(ics).toContain('DTEND;VALUE=DATE:20270215');
   });
   it('提前 30 天和 7 天各提醒一次', () => {
-    expect(ics).toContain('TRIGGER:-P30D');
-    expect(ics).toContain('TRIGGER:-P7D');
+    // 提前 30 天、7 天，都在早上 9 点响，不是半夜
+    expect(ics).toContain('TRIGGER:-PT711H');
+    expect(ics).toContain('TRIGGER:-PT159H');
     expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(2);
   });
   it('特殊字符转义，行尾是 CRLF', () => {
@@ -64,24 +65,12 @@ describe('日历文件', () => {
   });
 });
 
-import { calendarEvents, upcomingReminders } from './reminders';
+import { calendarEvents } from './reminders';
 import { DEMO } from './store';
 
-describe('提醒', () => {
-  it('示例数据：按日期排好，四条', () => {
-    const r = upcomingReminders(DEMO, '2026-12-29');
-    expect(r.map((x) => x.date)).toEqual(['2027-01-10', '2027-01-15', '2027-01-17', '2027-02-07']);
-    expect(r.every((x) => !x.past)).toBe(true);
-  });
-  it('I-765 已经勾掉，就不再提醒 30 天期限', () => {
-    const r = upcomingReminders({ ...DEMO, checked: { '5-0': true, '5-1': true } }, '2026-12-29');
-    expect(r).toHaveLength(2);
-  });
-  it('过了的提醒标成已过', () => {
-    expect(upcomingReminders(DEMO, '2027-01-16').map((x) => x.past)).toEqual([true, true, false, false]);
-  });
-  it('不在申请 OPT 这一站，没有提醒也没有日历事件', () => {
-    expect(upcomingReminders({ ...DEMO, current: 3 }, '2026-12-29')).toEqual([]);
+describe('“申请 OPT”说明页上的加到日历', () => {
+  it('两个日子：毕业后 60 天，和新 I-20 签发后 30 天', () => {
+    expect(calendarEvents(DEMO).map((x) => x.date)).toEqual(['2027-02-14', '2027-01-20']);
     expect(calendarEvents({ ...DEMO, current: 6 })).toEqual([]);
   });
 });

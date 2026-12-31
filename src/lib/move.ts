@@ -1,32 +1,13 @@
-// 换站。首页、完整路线、站点说明里的换站都走这里：改资料、响一声、底下弹出“到第几站了 · 撤销”。
-import { useSyncExternalStore } from 'react';
-import type { Station } from '../content/stations';
+// 换站。首页、完整路线、站点说明里的换站都走这里：改资料、响一声、弹出“到第几站了 · 撤销”。
 import { stationById } from '../content/stations';
 import { moveTo, visibleStations } from './progress';
 import { SFX, haptic } from './sound';
 import { getProfile, update } from './store';
+import { showToast } from './toast';
 
-export interface MoveNote {
-  key: number;
-  title: string;
-  /** 路过、先算跳过的站 */
-  skipped: Station[];
-  /** 放在上面还是下面：不能盖住手指正在点的地方，也不能盖住刚换好的票 */
-  place: 'top' | 'bottom';
-  undo: () => void;
-}
+export type Place = 'top' | 'bottom';
 
-let note: MoveNote | null = null;
-let seq = 0;
-const listeners = new Set<() => void>();
-function show(n: MoveNote | null): void { note = n; listeners.forEach((l) => l()); }
-
-export const hideMoveNote = (): void => show(null);
-export function useMoveNote(): MoveNote | null {
-  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => note);
-}
-
-export function goToStation(id: number, place: MoveNote['place'] = 'bottom'): void {
+export function goToStation(id: number, place: Place = 'bottom'): void {
   const p = getProfile();
   if (p.current === id) return;
   const before = { current: p.current, took: p.took };
@@ -34,12 +15,13 @@ export function goToStation(id: number, place: MoveNote['place'] = 'bottom'): vo
   update(patch);
   SFX.tick();
   haptic();
-  const pos = visibleStations(p).findIndex((s) => s.id === id);
-  show({
-    key: ++seq,
+  const pos = visibleStations(p).findIndex((s) => s.id === id), one = skipped.length === 1 ? skipped[0] : null;
+  showToast({
     title: `${id > p.current ? '到' : '回到'}第 ${pos + 1} 站了：${stationById(id).name}`,
-    skipped, place,
-    undo: () => { update(before); SFX.untick(); haptic(); show(null); }
+    note: skipped.length ? `路过的${skipped.map((s) => `“${s.name}”`).join('、')}先算跳过。${one ? '' : '走过的话，点那一站改。'}` : undefined,
+    action: one ? { label: '其实走过', run: () => setTook(one.id, true) } : undefined,
+    place,
+    undo: () => { update(before); SFX.untick(); haptic(); }
   });
 }
 

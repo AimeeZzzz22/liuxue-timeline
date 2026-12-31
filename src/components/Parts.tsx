@@ -1,18 +1,24 @@
 import { useRef, type ReactNode } from 'react';
 import { POLICY_LABEL, type Station } from '../content/stations';
 import { fmtShortCN } from '../lib/dates';
-import { todoChip, todoKey } from '../lib/progress';
-import { REDUCED, mix, spring, tween } from '../lib/motion';
+import { FILED_TODO, todoChip, todoKey } from '../lib/progress';
+import { REDUCED } from '../lib/motion';
+import { planRows } from '../lib/events';
+import { unmarkRow } from '../lib/plan';
 import { SFX, haptic } from '../lib/sound';
 import { toggleTodo, type Profile } from '../lib/store';
 import { useNav } from '../nav';
+import { AskSheet } from './AskCard';
 import { Back } from './Icons';
+import { usePress } from './Motion';
+import { useSheet } from './Sheet';
 
-export function Header({ title, sub }: { title: string; sub: string }) {
+/** onBack：这一页自己有好几步时，返回先退一步 */
+export function Header({ title, sub, onBack }: { title: string; sub: string; onBack?: () => void }) {
   const nav = useNav();
   return (
     <header className="bar">
-      <button className="icon-btn pressable" aria-label="返回" onClick={nav.back}><Back /></button>
+      <button className="icon-btn pressable" aria-label="返回" onClick={onBack ?? nav.back}><Back /></button>
       <div className="bar-text">
         <h1>{title}</h1>
         <span>{sub}</span>
@@ -21,10 +27,17 @@ export function Header({ title, sub }: { title: string; sub: string }) {
   );
 }
 
+/** 这两条待办，“我要毕业了”的计划里也有 */
+const IN_PLAN: Record<string, string> = { '5-0': 'asked', [FILED_TODO]: 'filed' };
+
 /** locked：这一站已经走完，待办全部显示为完成，不能再改 */
 export function Todos({ p, s, today, locked = false }: { p: Profile; s: Station; today: string; locked?: boolean }) {
-  const card = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null), sheet = useSheet();
   const toggle = (key: string, willBeOn: boolean) => {
+    // 计划里也有这一条：打勾时问一句是哪天，去掉勾时计划里也一起改回去（能撤销）
+    const row = IN_PLAN[key] && p.events?.grad ? planRows(p, today).find((r) => r.id === 'grad' && r.key === IN_PLAN[key]) : undefined;
+    if (row && willBeOn && row.done === undefined) { sheet.open(<AskSheet row={row} place="bottom" />, undefined, { short: true }); return; }
+    if (row && !willBeOn && row.done) { unmarkRow(row, 'bottom'); return; }
     toggleTodo(key);
     if (willBeOn) SFX.tick(); else SFX.untick();
     haptic();
@@ -48,13 +61,9 @@ export function Todos({ p, s, today, locked = false }: { p: Profile; s: Station;
 }
 
 export function TodoRow({ text, on, locked, chip, onToggle }: { text: string; on: boolean; locked: boolean; chip: string | null; onToggle: () => void }) {
-  const box = useRef<HTMLSpanElement>(null);
-  const held = useRef<Animation | null>(null);
-  // 手指按下时方框缩小，松开弹回
-  const press = () => { if (locked || REDUCED || !box.current) return; held.current?.cancel(); held.current = tween(box.current, [{ transform: 'scale(1)' }, { transform: 'scale(.82)' }], { duration: 90 }); };
-  const release = () => { if (!held.current || !box.current) return; spring(box.current, (q) => ({ transform: `scale(${mix(0.82, 1, q)})` }), { stiffness: 520, damping: 15 }); held.current.cancel(); held.current = null; };
+  const box = useRef<HTMLSpanElement>(null), { release, ...press } = usePress(box, locked);
   return (
-    <button className={'todo' + (on ? ' is-on' : '')} role="checkbox" aria-checked={on} disabled={locked} onPointerDown={press} onPointerLeave={release} onPointerCancel={release} onClick={() => { release(); onToggle(); }}>
+    <button className={'todo' + (on ? ' is-on' : '')} role="checkbox" aria-checked={on} disabled={locked} {...press} onClick={() => { release(); onToggle(); }}>
       <span className="box" ref={box}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7" /></svg></span>
       <span className="todo-text"><span className="t">{text}</span></span>
       {chip && <span className="chip chip-soft">{chip}</span>}

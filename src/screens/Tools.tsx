@@ -1,82 +1,91 @@
-// "工具"这一栏：平时会回来用的三样东西，加上搜索和名词表。
-// 这里填的日期不会发给爸妈。不登录时只留在这台手机上；登录后会存一份到自己的账号里。
-import { useWhere } from '../lib/account';
+// “工具”这一栏：不按工具来分，按“最近发生了什么事”来分。点一件，答一两句，要做的事和日子就排好。
+// 平时查东西用的（证件、名词表这些）放在下面。
+import { useState } from 'react';
+import { AskCard } from '../components/AskCard';
 import { Chevron, Search } from '../components/Icons';
-import { fmtShortCN, todayLocal } from '../lib/dates';
+import { Phrases } from '../components/Phrases';
+import { useWhere } from '../lib/account';
+import { daysBetween, todayLocal } from '../lib/dates';
+import { EVENTS, activeEvents, dueRows, eventList, fmtDay, groupOf, lineOf, nextRow, planRows, relationOf, type EventId } from '../lib/events';
 import { useProfile } from '../lib/store';
-import { defaultTripMode, docAlerts, docInfos, tripChecks, unemployment, unemploymentLimit } from '../lib/tools';
+import { docAlerts, docInfos } from '../lib/tools';
 import { useNav, type Route } from '../nav';
 
 export function Tools() {
-  const where = useWhere();
-  const p = useProfile();
-  const nav = useNav();
-  const today = todayLocal();
+  const where = useWhere(), p = useProfile(), nav = useNav(), today = todayLocal();
+  const mine = groupOf(p);
+  // 别的阶段的事也看得到，不然提前想了解的人找不着
+  const [other, setOther] = useState(false);
+  const group = other ? (mine === 'study' ? 'work' : 'study') : mine;
+  const act = activeEvents(p, today), rows = planRows(p, today), live = act.filter((x) => !x.over);
+  const due = dueRows(rows, today), nx = nextRow(rows, today), rel = relationOf(p, today);
+  // 正在办、又不在这一组里的，也要排进来，不然放进计划的事会找不到
+  const ids = [...live.map((x) => x.id).filter((id) => !eventList(p, group, today).includes(id)), ...eventList(p, group, today)];
 
-  const docs = docInfos(p, today).filter((x) => x.key !== 'i20');
-  const alerts = docAlerts(p, today);
+  const hint = (id: EventId): { text: string; on: boolean } => {
+    const x = act.find((e) => e.id === id);
+    if (!x) return { text: EVENTS[id].hint, on: false };
+    if (x.over) return { text: '办完了', on: false };
+    const mineRows = rows.filter((r) => r.id === id);
+    if (mineRows.length && mineRows.every((r) => r.hold)) return { text: '先放着，等有工作再说', on: true };
+    const n = nextRow(mineRows, today);
+    return { text: n ? lineOf(n, today) : '都排好了', on: true };
+  };
+
+  const docs = docInfos(p, today).filter((x) => x.key !== 'i20'), alerts = docAlerts(p, today);
   const bad = alerts.filter((x) => x.state === 'expired'), soon = alerts.filter((x) => x.state === 'soon'), filled = docs.filter((x) => x.state !== 'empty');
   const docLine = bad.length ? { cls: 'is-bad', text: `${bad.map((x) => x.name).join('、')}已过期` }
     : soon.length ? { cls: 'is-warn', text: `${soon.map((x) => x.name).join('、')}快到期了` }
-    : filled.length ? { cls: '', text: `填了 ${filled.length} 项，没有要马上处理的` }
-    : { cls: '', text: '护照、签证、旅行签字哪天到期' };
-
-  const start = p.docs?.eadStart;
-  const un = start ? unemployment(start, p.docs?.eadEnd, p.jobs ?? [], today, unemploymentLimit(p)) : null;
-  const unLine = !un ? { cls: '', text: p.current >= 6 ? '填上 OPT 开始日期和工作起止日期' : '拿到 EAD 之后用得上' }
-    : un.left < 0 ? { cls: 'is-bad', text: `已经超过 ${un.limit} 天` }
-    : { cls: un.left <= 30 ? 'is-warn' : '', text: `已用 ${un.used} 天，还剩 ${un.left} 天` };
-
-  const back = p.trip?.back;
-  const checks = tripChecks(p, p.trip?.mode ?? defaultTripMode(p), back);
-  const fix = checks.filter((x) => x.state === 'fix').length;
-  const tripLine = !back ? { cls: '', text: '回国或出境之前，对一遍证件够不够' }
-    : fix ? { cls: 'is-bad', text: `${fmtShortCN(back)} 回美国 · ${fix} 项要处理` }
-    : { cls: '', text: `${fmtShortCN(back)} 回美国 · 目前没有要处理的` };
-
-  const steps = Object.values(p.app?.steps ?? {}).filter(Boolean).length;
-  const grad = p.grad ?? [];
-  const groups: { title: string; rows: { route: Route; title: string; line: { cls: string; text: string } }[] }[] = [
-    { title: '办手续', rows: [
-      { route: { name: 'apply' }, title: '申请进度', line: { cls: '', text: steps ? `走完 ${steps} 步，共 6 步` : 'OPT 或 STEM 延期的 I-765 走到哪一步' } },
-      { route: { name: 'plan' }, title: '倒推计划', line: { cls: '', text: p.plan?.start ? `想 ${fmtShortCN(p.plan.start)} 入职，看每件事哪天做` : '想哪天上班，往回算每件事哪天做' } }
-    ] },
-    { title: '平时用', rows: [
-      { route: { name: 'docs' }, title: '证件有效期', line: docLine },
-      { route: { name: 'unemployed' }, title: 'OPT 失业天数', line: unLine },
-      { route: { name: 'trip' }, title: '出入境前检查', line: tripLine }
-    ] },
-    { title: '接着读书', rows: [
-      { route: { name: 'grad' }, title: '读研读博的申请', line: { cls: '', text: grad.length ? `记了 ${grad.length} 个项目` : '每个项目的截止日期和结果' } }
-    ] },
-    { title: '看懂', rows: [
-      { route: { name: 'status' }, title: '身份说明', line: { cls: '', text: 'F-1 身份本身，和毕业后的几条路' } },
-      { route: { name: 'glossary' }, title: '名词表', line: { cls: '', text: 'I-20、SEVIS、EAD 这些词是什么意思' } }
-    ] }
+    : { cls: '', text: filled.length ? `填了 ${filled.length} 项，没有要马上处理的` : '填上日子，快到期会提醒你' };
+  const grad = p.grad ?? [], dueGrad = grad.filter((x) => x.status === 'todo' && x.due && daysBetween(today, x.due) >= 0).map((x) => x.due!).sort()[0];
+  const look: { route: Route; title: string; cls: string; text: string }[] = [
+    { route: { name: 'docs' }, title: '证件有效期', ...docLine },
+    { route: { name: 'grad' }, title: '读研读博的申请', cls: '', text: dueGrad ? `最近的截止日是 ${fmtDay(dueGrad, today)}` : grad.length ? `记了 ${grad.length} 个项目` : '每个项目的截止日期和结果' },
+    { route: { name: 'status' }, title: '身份说明', cls: '', text: 'F-1 身份本身，和毕业后的几条路' },
+    { route: { name: 'glossary' }, title: '名词表', cls: '', text: 'I-20、SEVIS、EAD 这些词是什么意思' }
   ];
 
   return (
     <div className="screen">
       <div className="scroll">
-        <header className="home-head"><div><h1>工具</h1></div></header>
+        <header className="home-head ev-title"><div><h1>最近有什么事？</h1><span>点一下，要做的事和日子都排好。</span></div></header>
 
+        {due.length > 0 && <AskCard row={due[0]} more={due.length - 1} place="bottom" />}
+
+        <div className="card ev-list">
+          {ids.map((id) => {
+            const h = hint(id);
+            return (
+              <button key={id} className={'pressable' + (h.on ? ' is-on' : '')} onClick={() => nav.push({ name: 'event', id })}>
+                <span><b>{EVENTS[id].title}</b><small><Phrases text={h.text} /></small></span>
+                <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><circle cx="17" cy="17" r="15.500" strokeWidth="2.400" /><path className="plus" d="M17 10.500v13M10.500 17h13" strokeWidth="2.800" strokeLinecap="round" /><path className="tick" d="M10.500 17.500l4.600 4.600 8.800-9.600" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+            );
+          })}
+        </div>
+        <button className="text-btn left pressable" onClick={() => setOther(!other)}>{group === 'study' ? '看上班以后会遇到的事' : '看在读时会遇到的事'}</button>
+
+        <span className="label">随时能查</span>
         <button className="search-btn pressable" onClick={() => nav.push({ name: 'search' })}><Search /><span>搜一搜：I-765、旅行签字、加急…</span></button>
+        <div className="card list">
+          {look.map((r) => (
+            <button key={r.title} className="nav-row tool-row pressable" onClick={() => nav.push(r.route)}>
+              <span><b>{r.title}</b><small className={r.cls}>{r.text}</small></span><Chevron />
+            </button>
+          ))}
+        </div>
 
-        {groups.map((g) => (
-          <section key={g.title}>
-            <span className="label">{g.title}</span>
-            <div className="card list">
-              {g.rows.map((r) => (
-                <button key={r.title} className="nav-row tool-row pressable" onClick={() => nav.push(r.route)}>
-                  <span><b>{r.title}</b><small className={r.line.cls}>{r.line.text}</small></span><Chevron />
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
-
-        <p className="footnote">这里填的日期{where}。我们不需要、也不保存证件号码和照片。</p>
+        <p className="footnote">这里填的{where}。我们不需要、也不保存证件号码和照片。</p>
       </div>
+
+      {live.length > 0 && (
+        <div className="ev-bar">
+          <button className="pressable" onClick={() => nav.push({ name: 'myplan' })}>
+            <span><small>正在办 {live.length} 件事</small><b><Phrases text={rel ? rel.short : due.length ? '按日子看全部' : nx ? lineOf(nx, today) : '都排好了'} /></b></span>
+            <Chevron />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

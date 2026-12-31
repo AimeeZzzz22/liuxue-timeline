@@ -1,4 +1,4 @@
-// 三个工具背后的计算：证件有效期、OPT 失业天数、出入境前检查。
+// 证件有效期和 OPT 失业天数的计算。“我要回国一趟”“我现在没工作”这些事（events.ts）也用它。
 // 只用日期，不存证件号码和照片；这些内容不会发给爸妈；不登录时只留在这台手机上。
 import { addDays, addMonths, daysBetween, toUTC } from './dates';
 import type { Profile } from './store';
@@ -18,8 +18,8 @@ export interface DocInfo {
 }
 
 /** 是不是已经在 OPT 期间（旅行签字的有效期因此是 6 个月而不是 12 个月） */
-export function onOpt(p: Profile): boolean {
-  return p.current >= 6;
+export function onOpt(p: Pick<Profile, 'current'>): boolean {
+  return p.current >= 6 && p.current <= 8;
 }
 
 /** 旅行签字管到哪天：在读 12 个月，OPT 期间 6 个月 */
@@ -89,7 +89,7 @@ export function docInfos(p: Profile, today: string): DocInfo[] {
 
 /**
  * 值得在主屏提醒的事。护照和 EAD 快到期总是提醒；
- * 签证和旅行签字只在出境时才用得上，所以只有在"出入境前检查"里填了还没到的回程日期时才提醒，免得平白吓人。
+ * 签证和旅行签字只在出境时才用得上，所以只有计划了回国、还没回来时才提醒，免得平白吓人。
  */
 export function docAlerts(p: Profile, today: string): DocInfo[] {
   const back = p.trip?.back;
@@ -136,72 +136,5 @@ export function unemployment(optStart: string, optEnd: string | undefined, jobs:
 }
 
 export function unemploymentLimit(p: Profile): number {
-  return p.stem && p.current >= 7 ? 150 : 90;
-}
-
-export type TripMode = 'study' | 'pending' | 'opt';
-export type CheckState = 'ok' | 'fix' | 'unknown' | 'info' | 'todo';
-
-export interface TripCheck {
-  key: string;
-  title: string;
-  state: CheckState;
-  detail: string;
-}
-
-export function defaultTripMode(p: Profile): TripMode {
-  return p.current >= 6 ? 'opt' : p.current === 5 ? 'pending' : 'study';
-}
-
-/** back：打算哪天回到美国。state 为 todo 的是要自己带、自己确认的东西，界面上可以勾 */
-export function tripChecks(p: Profile, mode: TripMode, back: string | undefined): TripCheck[] {
-  const d = p.docs ?? {};
-  const out: TripCheck[] = [];
-  const need = '先填回美国的日期';
-  const opt = mode === 'opt';
-
-  if (!d.passport) out.push({ key: 'passport', title: '护照', state: 'unknown', detail: '在“证件有效期”里填上护照的有效期，这里就能帮你判断。' });
-  else if (!back) out.push({ key: 'passport', title: '护照', state: 'unknown', detail: need + '。' });
-  else {
-    const ok = toUTC(d.passport) >= toUTC(addMonths(back, 6));
-    out.push({ key: 'passport', title: '护照', state: ok ? 'ok' : 'fix', detail: ok ? '回来那天之后还有 6 个月以上有效期。' : '回来那天之后不足 6 个月有效期。出发前先换发护照；个别国家有豁免，以学校页面为准。' });
-  }
-
-  if (!d.visa) out.push({ key: 'visa', title: 'F-1 签证', state: 'unknown', detail: '在“证件有效期”里填上签证的到期日。' });
-  else if (!back) out.push({ key: 'visa', title: 'F-1 签证', state: 'unknown', detail: need + '。' });
-  else {
-    const ok = toUTC(d.visa) >= toUTC(back);
-    out.push({ key: 'visa', title: 'F-1 签证', state: ok ? 'ok' : 'fix', detail: ok ? '回来那天签证还有效。' : '回来那天签证已经过期，要在境外重新办。面谈一般要在居住国或国籍国预约，能不能办下来、要等多久都没有保证，行程要留余量。' });
-  }
-
-  if (!d.travelSig) out.push({ key: 'sig', title: '旅行签字', state: 'unknown', detail: '在“证件有效期”里填上 I-20 第 2 页最近一次签字的日期。' });
-  else if (!back) out.push({ key: 'sig', title: '旅行签字', state: 'unknown', detail: need + '。' });
-  else {
-    const until = travelSigUntil(d.travelSig, opt);
-    const ok = toUTC(until) >= toUTC(back);
-    out.push({ key: 'sig', title: '旅行签字', state: ok ? 'ok' : 'fix', detail: ok ? `回来那天还在有效期内（${opt ? 'OPT 期间管 6 个月' : '在读期间管 12 个月'}）。` : `回来那天已经过了有效期（${opt ? 'OPT 期间只管 6 个月' : '在读期间管 12 个月'}）。出发前请学校重新签。` });
-  }
-
-  if (opt) {
-    if (!d.eadEnd) out.push({ key: 'ead', title: 'EAD 工卡', state: 'unknown', detail: '在“证件有效期”里填上 EAD 的结束日期。' });
-    else if (!back) out.push({ key: 'ead', title: 'EAD 工卡', state: 'unknown', detail: need + '。' });
-    else {
-      const ok = toUTC(d.eadEnd) >= toUTC(back);
-      out.push({ key: 'ead', title: 'EAD 工卡', state: ok ? 'ok' : 'fix', detail: ok ? '回来那天 EAD 还有效。卡要随身带。' : '回来那天 EAD 已经到期。出发前先问学校。' });
-    }
-    out.push({ key: 'job', title: '雇主的 offer 信或在职证明', state: 'todo', detail: '学校强烈建议带上。没有工作时出境，回来可能会遇到困难。' });
-  }
-
-  if (mode === 'pending') {
-    out.push({ key: 'pending', title: 'OPT 还在审批', state: 'info', detail: '这时候出境有风险：补材料通知和 EAD 卡只会寄到美国的地址，项目结束后再入境也可能被要求出示 EAD。出发前先问学校。' });
-  }
-
-  if (mode === 'study' && back && toUTC(back) > toUTC(p.programEnd)) {
-    out.push({ key: 'ended', title: '回来那天已经过了项目结束日期', state: 'fix', detail: '项目结束后的 60 天宽限期里出境，就不能用现在的身份再入境。出发前先问学校。' });
-  }
-
-  out.push({ key: 'i20', title: '带上最新的 I-20', state: 'todo', detail: '带签过字的那一份，放随身行李，不要托运。' });
-  out.push({ key: 'funds', title: '资金证明', state: 'todo', detail: '学校强烈建议带，和 I-20 上写的金额对得上。' });
-  out.push({ key: 'i94', title: '回来后保存新的 I-94', state: 'todo', detail: '每次入境都会生成新的记录，在 CBP 的 I-94 网站查到后存一份。' });
-  return out;
+  return p.stem && p.current >= 7 && onOpt(p) ? 150 : 90;
 }

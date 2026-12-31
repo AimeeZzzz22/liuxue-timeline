@@ -41,7 +41,9 @@ export function Setup() {
       checked: same ? p.checked : {},
       i20Issued: same ? p.i20Issued : undefined,
       doneWhen: p.demo ? {} : p.doneWhen,
-      stamps: p.demo ? [] : p.stamps
+      stamps: p.demo ? [] : p.stamps,
+      // 看示例时点过的几件事，是按示例的毕业日期算的，不能带过来
+      ...(p.demo ? { events: undefined, app: undefined, plan: undefined, trip: undefined, calendar: undefined } : {})
     });
     nav.back();
   };

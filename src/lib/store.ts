@@ -1,5 +1,7 @@
 // 用户自己的数据，存在这台手机上（localStorage）。界面不直接读 localStorage，只通过这个文件。
 // 登录了账号的话，lib/account.ts 会把这一份另存到账号里；不登录时只有手机上这一份。
+import type { EventId, SavedEvent } from './events';
+import { upgrade } from './upgrade';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 
 export interface Profile {
@@ -29,12 +31,16 @@ export interface Profile {
   docs?: { passport?: string; visa?: string; travelSig?: string; eadStart?: string; eadEnd?: string };
   /** OPT 期间的每一段工作，只记起止日期。没有 end 表示还在做 */
   jobs?: { start: string; end?: string }[];
-  /** 出入境前检查：打算哪天回美国、是哪种情况、哪些东西已经准备好 */
+  /** “我要回国一趟”：打算哪天回美国、当时是哪种情况、要带的东西勾了哪些 */
   trip?: { back?: string; mode?: 'study' | 'pending' | 'opt'; packed?: Record<string, boolean> };
-  /** 申请进度：OPT 或 STEM 延期的 I-765 每一步是哪天。不会发给爸妈 */
+  /** OPT 或 STEM 延期的 I-765 每一步是哪天。不会发给爸妈 */
   app?: { kind: 'opt' | 'stem'; steps: Record<string, string | undefined> };
-  /** 倒推计划：想哪天开始上班、打不打算加急 */
+  /** 以前的“倒推计划”。现在并进了 events.grad，只在读旧数据时用（见 upgrade.ts） */
   plan?: { start?: string; premium?: boolean };
+  /** “最近有什么事”：放进计划的每件事，怎么回答的、办到哪了。不会发给爸妈 */
+  events?: Partial<Record<EventId, SavedEvent>>;
+  /** 上一次放进手机日历的是哪些日子：之后计划变了，好提醒再放一次 */
+  calendar?: string;
   /** 读研读博的申请：每个项目的名字、截止日期和状态。不会发给爸妈 */
   grad?: { id: number; school: string; program: string; due?: string; status: string }[];
   /** 最近一次报平安的时间（毫秒）。只有在分享设置里打开了"报平安"才会发给爸妈 */
@@ -82,7 +88,7 @@ function load(): Profile {
       const own: Profile = saved.demo === false ? { ...DEMO, i20Issued: undefined, doneWhen: {}, checked: {}, ...saved } : { ...DEMO, ...saved };
       // 以前就填过递交日期的人：把“递交 I-765”那条待办补上勾
       if (own.app?.kind === 'opt' && own.app.steps.filed && !own.checked['5-1']) own.checked = { ...own.checked, '5-1': true };
-      return own;
+      return upgrade(own);
     }
   } catch {
     // 隐私模式下 localStorage 可能不可用，这时只在内存里保存
@@ -156,7 +162,10 @@ export function setTrip(patch: NonNullable<Profile['trip']>): void {
 }
 
 export function toggleTodo(key: string): void {
-  update({ checked: { ...state.checked, [key]: !state.checked[key] } });
+  const on = !state.checked[key], app = state.app;
+  // 把“递交 I-765”的勾去掉：记过的递交日期和后面几步也收回，不然票上还写着已递交
+  const back = key === '5-1' && !on && app?.kind === 'opt' && app.steps.filed ? { app: { ...app, steps: { asked: app.steps.asked, i20: app.steps.i20 } } } : {};
+  update({ checked: { ...state.checked, [key]: on }, ...back });
 }
 
 export function useProfile(): Profile {
