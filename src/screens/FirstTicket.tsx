@@ -20,7 +20,7 @@ export function FirstTicket() {
   // 换了手机的人要能从第一屏直接登录，把以前的内容取回来
   const note = signed
     ? <span className="first-note">已登录 {acct.email}。出票后会自动存到你的账号里。</span>
-    : <span className="first-note">不用注册。你填的内容只存在这台手机上。{accountEnabled && <> <button className="first-link" onClick={() => nav.push({ name: 'account', start: 'in' })}>已有账号？登录</button></>}</span>;
+    : <span className="first-note">不注册也能用，你填的内容只存在这台手机上。{accountEnabled && <><br />想换手机也能找回： <button className="first-link" onClick={() => nav.push({ name: 'account', start: 'up' })}>注册账号</button> · <button className="first-link" onClick={() => nav.push({ name: 'account', start: 'in' })}>已有账号，登录</button></>}</span>;
   const [step, setStep] = useState<'path' | 'ticket'>('path');
   const [path, setPath] = useState<PathAnswers>({});
   const [school, setSchool] = useState('uiuc');
