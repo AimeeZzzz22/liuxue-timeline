@@ -7,7 +7,7 @@ import { Phrases } from '../components/Phrases';
 import { useWhere } from '../lib/account';
 import { todayLocal } from '../lib/dates';
 import { EVENTS, activeEvents, dueRows, eventList, groupOf, lineOf, nextRow, planRows, relationOf, routeOf, type EventId } from '../lib/events';
-import { mineOf } from '../lib/grad';
+import { headOf, mineOf } from '../lib/grad';
 import { useProfile } from '../lib/store';
 import { docAlerts, docInfos } from '../lib/tools';
 import { useNav, type Route } from '../nav';
@@ -29,6 +29,8 @@ export function Tools() {
     if (x.over) return { text: '办完了', on: false };
     const moved = id === 'apply' && mineOf(p, today).find((m) => m.was);
     if (moved) return { text: `${moved.short} 的截止日改了，去看一眼`, on: true };
+    // 和它自己那一页最上面说的是同一句：这两周有没有事
+    if (id === 'apply') return { text: headOf(p, today).head, on: true };
     const mineRows = rows.filter((r) => r.id === id);
     if (mineRows.length && mineRows.every((r) => r.hold)) return { text: '先放着，等有工作再说', on: true };
     const n = nextRow(mineRows, today);

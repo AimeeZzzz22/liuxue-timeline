@@ -11,6 +11,8 @@ interface Entry { key: number; route: Route; leaving: boolean }
 interface Nav { push: (r: Route) => void; back: () => void }
 
 const Ctx = createContext<Nav>({ push: () => {}, back: () => {} });
+/** 不在页面里的东西（录取时盖在最上面的那张票）要翻页时用 */
+export const navNow: { push: Nav['push'] } = { push: () => {} };
 export const useNav = () => useContext(Ctx);
 
 /** 自己所在的这一层，现在是不是被别的页面盖住了 */
@@ -65,6 +67,8 @@ export function Navigator({ root, render }: { root: ReactNode; render: (r: Route
   const removeLeaving = useCallback((key: number) => {
     setStack((cur) => cur.filter((x) => x.key !== key));
   }, []);
+
+  useEffect(() => { navNow.push = push; return () => { navNow.push = () => {}; }; }, [push]);
 
   const covered = stack.some((x) => !x.leaving);
 

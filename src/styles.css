@@ -1035,3 +1035,84 @@ input[type='email']:focus, input[type='password']:focus { border-color: var(--pr
 .sure-head > span:first-child { display: flex; flex-direction: column; gap: 1px; }
 .sure-head b { font-size: 15px; color: var(--primary); }
 .sure-head small { font-size: 14px; line-height: 1.45; }
+
+/* ---------- 读研读博：一张图看这两周有没有事 ---------- */
+.say { min-height: 90px; padding: 2px 2px 4px; display: flex; flex-direction: column; gap: 4px; }
+.say h2 { font-size: 26px; font-weight: 900; line-height: 1.28; text-wrap: balance; }
+.say span { font-size: 14px; line-height: 1.6; color: var(--muted); }
+.fw-wrap { display: flex; flex-direction: column; gap: 6px; }
+.fw { position: relative; padding: 46px 0 6px; overflow: hidden; touch-action: pan-y; }
+.fw-zone { position: absolute; left: 0; top: 0; bottom: 0; width: var(--zone, 48%); background: #EAF0F8; border-right: 2px dashed #C5D0E0; transition: background-color 350ms, border-color 350ms; }
+.fw.is-hot .fw-zone { background: #FFEFE3; border-right-color: #FFC9A3; }
+.fw-top { position: absolute; left: 16px; top: 10px; height: 28px; display: flex; align-items: center; gap: 8px; }
+.fw-top b { font-size: 15px; font-weight: 900; white-space: nowrap; }
+.fw-top em { height: 24px; padding: 0 10px; border-radius: 12px; background: #FFFFFF; color: var(--primary); font-style: normal; font-size: 13px; font-weight: 800; line-height: 24px; white-space: nowrap; }
+.fw.is-hot .fw-top em { background: var(--accent); color: var(--on-accent); }
+.fw-month { position: absolute; left: 0; top: 0; bottom: 0; width: 0; opacity: 0; pointer-events: none; }
+.fw-month i { position: absolute; left: 0; top: 40px; bottom: 0; width: 1px; background: var(--line); }
+.fw-month b { position: absolute; left: 0; top: 14px; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.fw-lane { position: relative; height: 66px; }
+.fw-lane + .fw-lane { border-top: 1px solid rgba(22, 33, 31, 0.08); }
+/* 名字那一行整条都能点，点了看这一个的要求 */
+.fw-line { position: absolute; inset: 0; width: 100%; padding: 7px 16px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.fw-line b { flex: none; max-width: 62%; display: flex; align-items: center; gap: 5px; font-size: 16px; font-weight: 900; line-height: 1.4; white-space: nowrap; overflow: hidden; }
+.fw-line b span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fw-line b svg { flex: none; }
+.fw-line small { min-width: 0; padding-top: 3px; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 2px #FFFFFF, 0 0 3px #FFFFFF, 0 0 4px #FFFFFF; }
+.is-wait .fw-line small, .is-open .fw-line small { color: var(--ink); font-weight: 700; }
+.is-over .fw-line small { color: #A3231A; font-weight: 700; }
+.fw-wire { position: absolute; left: 0; top: 46px; width: 0; height: 0; border-top: 2px dashed #C5CFCB; pointer-events: none; }
+.is-wait .fw-wire, .is-open .fw-wire { top: 45px; height: 4px; border: 0; border-radius: 2px; background: var(--k); }
+.fw-bar { position: absolute; left: 0; top: 40px; width: 0; height: 14px; border-radius: 7px; background: var(--k); opacity: 0.2; pointer-events: none; transition: opacity 350ms; }
+.is-wait .fw-bar { opacity: 0.5; }
+.is-open .fw-bar { opacity: 1; }
+.fw-bar.is-fade { -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent); mask-image: linear-gradient(90deg, #000 40%, transparent); }
+.fw-bar.is-guess, .fw-key .is-guess { background: repeating-linear-gradient(115deg, var(--k, var(--primary)) 0 4px, transparent 4px 8px); }
+.fw-dot { position: absolute; left: -6px; top: 41px; width: 12px; height: 12px; border-radius: 50%; background: var(--k); box-shadow: 0 0 0 3px #FFFFFF; pointer-events: none; }
+.fw-last { position: absolute; left: -1px; top: 38px; width: 3px; height: 18px; border-radius: 2px; background: #8B9894; pointer-events: none; }
+.fw-flag { position: absolute; left: 0; top: 32px; height: 30px; padding: 0 10px; border-radius: 15px; background: #E1E8EF; color: var(--primary); font-size: 12px; font-weight: 800; line-height: 30px; text-align: center; white-space: nowrap; will-change: transform; }
+.fw-flag.is-near { padding: 0 13px; background: var(--accent); color: var(--on-accent); font-size: 13px; box-shadow: 0 5px 12px -6px color-mix(in srgb, var(--accent) 80%, #000); }
+.fw-flag::before { content: ''; position: absolute; inset: -8px 0; }
+/* 还远的先不能点：手一碰就算交了，太容易点错 */
+.fw-flag:not(.is-near), .fw-ask { pointer-events: none; }
+.fw-pill { position: absolute; left: 16px; top: 31px; height: 28px; padding: 0 14px; border-radius: 14px; background: #7C8985; color: #FFFFFF; font-size: 13px; font-weight: 900; line-height: 28px; pointer-events: none; }
+.is-won .fw-pill { background: linear-gradient(168deg, color-mix(in srgb, var(--c) 86%, #fff) 0%, var(--c) 60%); color: var(--f); }
+.fw-more { position: relative; width: 100%; min-height: 44px; border-top: 1px solid rgba(22, 33, 31, 0.08); font-size: 14px; font-weight: 700; color: var(--primary); text-align: center; }
+.fw-key { min-height: 32px; padding: 0 4px; display: flex; align-items: center; gap: 14px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.fw-key span { display: flex; align-items: center; gap: 6px; }
+.fw-key i { width: 20px; height: 9px; border-radius: 5px; background: var(--primary); opacity: 0.4; }
+.fw-key i.is-guess { opacity: 0.6; }
+.fw-key em { margin-left: auto; font-style: normal; }
+.fw-key button { position: relative; margin-left: auto; min-height: 32px; padding: 0 12px; border-radius: 16px; background: var(--primary); color: #FFFFFF; font-size: 13px; font-weight: 700; }
+.fw-key button::before { content: ''; position: absolute; inset: -6px; }
+@media (prefers-reduced-motion: reduce) { .fw-zone, .fw-bar { transition: none; } }
+
+/* 有事才出现的那一条：贴着屏幕底下，大拇指够得到；没事就没有 */
+.dock { padding-top: 14px; border-radius: 24px 24px 0 0; background: #FFFFFF; box-shadow: 0 -10px 30px -16px rgba(22, 33, 31, 0.35); animation: dockIn 0.36s cubic-bezier(0.2, 0.95, 0.3, 1) both; }
+.dock .ask-stage { padding-bottom: 0; }
+.dock .ask-q { font-size: 19px; }
+.dock .primary, .dock .outline { min-height: 52px; font-size: 16px; }
+@keyframes dockIn { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dock { animation: none; } }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- 录取了，才出票 ---------- */
+.admit { position: absolute; inset: 0; z-index: 20; padding: var(--safe-top) 24px var(--safe-bottom); display: flex; flex-direction: column; justify-content: center; gap: 20px; background: rgba(9, 16, 28, 0.95); }
+.admit h2 { color: #FFFFFF; font-size: 30px; font-weight: 900; line-height: 1.3; text-align: center; }
+.admit .ticket { box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6); }
+/* 没印上颜色之前是一张白票 */
+.admit .ticket-top { background: #FFFFFF; }
+.ad-wash { position: absolute; inset: 0; background: linear-gradient(168deg, color-mix(in srgb, var(--accent) 86%, #fff) 0%, var(--accent) 46%, color-mix(in srgb, var(--accent) 91%, #000) 100%); }
+.admit .ticket-top > *:not(.ad-wash) { position: relative; }
+.admit .ticket-route .right { flex: 0 1 auto; min-width: 0; }
+.admit .ticket-route svg { min-width: 26px; }
+.admit .ticket-route .right b { max-height: 3.5em; overflow: hidden; text-align: right; }
+.admit h2.is-long { font-size: 24px; }
+.admit .ticket-stub::before, .admit .ticket-stub::after { background: #10161F; box-shadow: none; }
+.ticket-stub > .ad-stub { flex-direction: row; align-items: baseline; gap: 10px; }
+.ad-stub b { font-size: 34px; font-weight: 900; line-height: 1.1; color: var(--primary); transform-origin: 0 60%; }
+.ticket-stub .ad-stub small { font-size: 14px; font-weight: 700; }
+.ad-acts { display: flex; flex-direction: column; gap: 8px; }
+.admit .primary { background: #FFFFFF; color: var(--primary); box-shadow: none; }
+.admit .outline { background: transparent; border-color: rgba(255, 255, 255, 0.6); color: #FFFFFF; }
+.admit .text-btn { color: rgba(255, 255, 255, 0.86); }

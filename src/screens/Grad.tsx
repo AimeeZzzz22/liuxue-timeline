@@ -1,28 +1,34 @@
-// 读研读博的申请：选了学校，要准备的东西合在一起说，日子排好，到时候来问一句。
+// 读研读博的申请。打开先回答一件事：这两周有没有事。有就说先办哪件，按钮在最底下；没有就直接说没事，也没有按钮。
 // 自己加的项目（库里没有的学校）和从库里选的放在一起，一样会提醒。
 import { useEffect, useRef, useState } from 'react';
-import { AskCard } from '../components/AskCard';
+import { AskBody, AskSheet } from '../components/AskCard';
 import { DateRow } from '../components/Fields';
+import { Flow } from '../components/Flow';
 import { Grow } from '../components/Motion';
 import { Header, Section, Source } from '../components/Parts';
 import { Phrases } from '../components/Phrases';
-import { Checks, ResultHead } from '../components/Result';
-import { RowList } from '../components/StepRows';
+import { Checks } from '../components/Result';
+import { useSheet } from '../components/Sheet';
 import { TERM, UIUC_SURE, type Program } from '../content/programs';
 import { STATUS_VERIFIED_ON } from '../content/status';
 import { useWhere } from '../lib/account';
 import { daysBetween, fmtCN, fmtShortCN, todayLocal, toUTC } from '../lib/dates';
-import { EVENTS, dueRows, planRows } from '../lib/events';
-import { STATUS, STATUS_LABEL, firstDay, hasSure, isBlank, mineOf, resultWhen, type Mine } from '../lib/grad';
-import { changeItem, changeStatus, dropProgram, sawDates, sweepBlank } from '../lib/plan';
+import { dueRows, planRows } from '../lib/events';
+import { flowOf } from '../lib/flow';
+import { STATUS, STATUS_LABEL, firstDay, hasSure, headOf, isBlank, mineOf, needsOf, resultWhen, type Mine } from '../lib/grad';
+import { REDUCED, clamp, mix, revealIn, spring } from '../lib/motion';
+import { changeItem, changeStatus, dropProgram, markRow, sawDates, sweepBlank } from '../lib/plan';
 import { useProfile } from '../lib/store';
 import { useBelow, useNav } from '../nav';
 import { PickPage } from './GradPick';
 
 const CHIP: Record<string, string> = { todo: 'st-empty', sent: 'chip-soft', interview: 'st-soon', admit: 'st-ok', wait: 'st-soon', reject: 'st-empty', miss: 'st-empty' };
-/** 排在前面的：录取的，还没填日子的，快截止的，在等的，最后是有结果的 */
+/** 排在前面的：录取的，还没填日子的，快截止的，在等的（先出结果的在前），最后是有结果的 */
 const RANK: Record<string, number> = { admit: 0, todo: 1, interview: 2, wait: 2, sent: 2, reject: 3, miss: 3 };
-const order = (a: Mine, b: Mine): number => RANK[a.x.status] - RANK[b.x.status] || Number(!!a.due) - Number(!!b.due) || (a.due && b.due ? toUTC(firstDay(a)!) - toUTC(firstDay(b)!) : 0) || a.x.id - b.x.id;
+const order = (today: string) => (a: Mine, b: Mine): number => {
+  const when = (m: Mine): number => toUTC(RANK[m.x.status] === 2 ? resultWhen(m, today).from : firstDay(m) ?? today);
+  return RANK[a.x.status] - RANK[b.x.status] || (a.x.status === 'todo' ? Number(!!a.due) - Number(!!b.due) : 0) || when(a) - when(b) || a.x.id - b.x.id;
+};
 
 export function Grad() {
   const p = useProfile(), n = (p.grad ?? []).length;
@@ -33,18 +39,31 @@ export function Grad() {
 }
 
 function Plan() {
-  const where = useWhere(), p = useProfile(), nav = useNav(), below = useBelow(), today = todayLocal();
+  const where = useWhere(), p = useProfile(), nav = useNav(), below = useBelow(), sheet = useSheet(), today = todayLocal();
   const all = mineOf(p, today), rows = planRows(p, today).filter((r) => r.id === 'apply'), due = dueRows(rows, today);
-  const out = EVENTS.apply.outcome({ p, today }, {}, p.events?.apply), moved = all.filter((m) => m.was);
+  const now = headOf(p, today), needs = needsOf(p, today), moved = all.filter((m) => m.was);
+  /** 图上、底下的按钮上记的都是同一行 */
+  const mark = (key: string): void => {
+    const r = rows.find((x) => x.key === key);
+    if (!r) return;
+    if (r.kind === 'result') sheet.open(<AskSheet row={r} place="bottom" brief />, undefined, { short: true }); else markRow(r, today, undefined, 'bottom', true);
+  };
 
   const [open, setOpen] = useState<number | null>(null), blank = all.find((m) => isBlank(m.x))?.x.id, fresh = useRef<HTMLDivElement>(null);
   // 刚点了“自己加一个”：直接打开那张空的
   useEffect(() => { if (blank !== undefined) setOpen(blank); }, [blank]);
   useEffect(() => { if (open !== null && open === blank) fresh.current?.scrollIntoView({ block: 'center' }); }, [open, blank]);
-  // 正在填的时候不重新排：不然刚写完日子，这一张就跑到别的位置去了
-  const sorted = [...all].sort(order), kept = useRef<number[]>([]);
-  if (open === null || kept.current.length !== sorted.length) kept.current = sorted.map((m) => m.x.id);
+  // 点了图上的学校名：打开下面那一张，滚过去
+  const cardsAt = useRef<HTMLDivElement>(null), jump = (id: number): void => {
+    setOpen(id);
+    setTimeout(() => { const el = cardsAt.current?.querySelector(`[data-card="${id}"]`), sc = el?.closest('.scroll'); if (el && sc) sc.scrollBy({ top: el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 12, behavior: REDUCED ? 'auto' : 'smooth' }); }, 60);
+  };
+  // 这一页上的次序定了就不动：不然刚写完日子、刚点了“交了”，那一行就跑到别的位置去了。下次进来再重新排
+  const sorted = [...all].sort(order(today)), kept = useRef<number[]>([]);
+  if (kept.current.length !== sorted.length || sorted.some((m) => !kept.current.includes(m.x.id))) kept.current = sorted.map((m) => m.x.id);
   const cards = kept.current.map((id) => all.find((m) => m.x.id === id)).filter((m): m is Mine => !!m);
+  const flow = flowOf(p, today);
+  flow.lanes.sort((a, b) => kept.current.indexOf(a.id) - kept.current.indexOf(b.id));
 
   return (
     <div className="screen">
@@ -58,18 +77,20 @@ function Plan() {
             <button className="text-btn left pressable" onClick={sawDates}>知道了</button>
           </span></div>
         )}
-        <ResultHead out={out} />
-        {due.length > 0 && <AskCard row={due[0]} more={due.length - 1} place="bottom" />}
-        <Checks xs={out.checks} />
+        <Say head={now.head} sub={now.sub} />
+        {flow.lanes.length > 0 && <Flow data={flow} count={now.count} free={now.free} today={today} onSend={(id) => mark('p' + id)} onOpen={jump} />}
+        {needs.length > 0 && <Section title={all.length > 1 ? '合起来要准备什么' : '要准备什么'}><Checks xs={needs} /></Section>}
         {hasSure(p) && <Sure />}
-        {rows.length > 0 && <Section title="按日子排好了"><RowList rows={rows} place="bottom" /></Section>}
 
         <Section title="选了的项目">
-          <div className="grad-cards">
-            {cards.map((m) => <div key={m.x.id} ref={m.x.id === blank ? fresh : undefined}><ProjectCard m={m} today={today} open={open === m.x.id} onToggle={() => setOpen(open === m.x.id ? null : m.x.id)} /></div>)}
+          <div className="grad-cards" ref={cardsAt}>
+            {cards.map((m) => <div key={m.x.id} data-card={m.x.id} ref={m.x.id === blank ? fresh : undefined}><ProjectCard m={m} today={today} open={open === m.x.id} onToggle={() => setOpen(open === m.x.id ? null : m.x.id)} /></div>)}
           </div>
         </Section>
-        <button className="outline pressable" onClick={() => { setOpen(null); nav.push({ name: 'gradpick' }); }}>再加几个</button>
+        <div className="pair">
+          <button className="outline pressable" onClick={() => { setOpen(null); nav.push({ name: 'gradpick' }); }}>再加几个</button>
+          <button className="outline pressable" onClick={() => (below === 'myplan' ? nav.back() : nav.push({ name: 'myplan' }))}>看我的计划</button>
+        </div>
 
         <div className="soft-card">
           <span className="soft-title">接着读书，对身份意味着什么</span>
@@ -78,9 +99,28 @@ function Plan() {
         </div>
         <p className="footnote">这里的内容{where}。学校会改日期和要求，交之前再看一眼官网。</p>
       </div>
-      {rows.length > 0 && <div className="footer"><button className="primary pressable" onClick={() => (below === 'myplan' ? nav.back() : nav.push({ name: 'myplan' }))}>看我的计划</button></div>}
+      {(due.length > 0 || now.act) && (
+        <div className="footer dock">
+          {due.length > 0
+            ? <AskBody key={due[0].key} row={due[0]} place="bottom" brief />
+            : <button key={now.act!.key} className={(now.act!.soft ? 'outline' : 'primary') + ' pressable'} onClick={() => mark(now.act!.key)}>{now.act!.label}</button>}
+        </div>
+      )}
     </div>
   );
+}
+
+/** 最上面那一句大字。换了一句的时候，轻轻落下来一次 */
+function Say({ head, sub }: { head: string; sub: string }) {
+  const el = useRef<HTMLDivElement>(null), was = useRef(head);
+  useEffect(() => {
+    if (was.current === head) return;
+    was.current = head;
+    if (!el.current) return;
+    revealIn(el.current);
+    if (!REDUCED) spring(el.current, (q) => ({ transform: `translateY(${mix(10, 0, q)}px)`, opacity: clamp(q * 1.6, 0, 1) }), { stiffness: 280, damping: 24 });
+  }, [head]);
+  return <div className="say" ref={el} aria-live="polite"><h2>{head}</h2><span><Phrases text={sub} /></span></div>;
 }
 
 /** 先只说一句，想看条件再点开：两条都要对着成绩单看，不用一上来就占一大块 */
@@ -111,7 +151,7 @@ function ProjectCard({ m, today, open, onToggle }: { m: Mine; today: string; ope
   const news = ['sent', 'interview', 'wait'].includes(x.status) ? resultWhen(m, today).text : undefined;
   return (
     <div className="card pad grad">
-      <Grow>
+      <Grow quiet={!open}>
         <div className="grad-in">
           <button className="grad-head pressable" onClick={onToggle} aria-expanded={open}>
             {isBlank(x)

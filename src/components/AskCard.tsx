@@ -17,15 +17,16 @@ type Stage = 'ask' | 'day' | 'card' | 'job' | 'start' | 'result';
 /** 点了“是”以后，还要不要多问一句 */
 const second = (r: Row): Stage | null => (r.kind === 'card' || r.kind === 'job' || r.kind === 'result' ? r.kind : r.when ? 'day' : null);
 
-function AskBody({ row, place, from = 'ask', onDone }: { row: Row; place: Place; from?: Stage; onDone?: () => void }) {
+interface BodyProps { row: Row; place: Place; from?: Stage; onDone?: () => void; /** 办完只说这一件，不说接下来 */ brief?: boolean }
+export function AskBody({ row, place, from = 'ask', onDone, brief }: BodyProps) {
   const [stage, setStage] = useState<Stage>(from);
-  return <Grow><div className={'ask-stage' + (stage === from ? '' : ' is-next')} key={stage}><AskStage row={row} place={place} stage={stage} setStage={setStage} onDone={onDone} /></div></Grow>;
+  return <Grow><div className={'ask-stage' + (stage === from ? '' : ' is-next')} key={stage}><AskStage row={row} place={place} stage={stage} setStage={setStage} onDone={onDone} brief={brief} /></div></Grow>;
 }
 
-function AskStage({ row, place, stage, setStage, onDone }: { row: Row; place: Place; stage: Stage; setStage: (s: Stage) => void; onDone?: () => void }) {
+function AskStage({ row, place, stage, setStage, onDone, brief }: Omit<BodyProps, 'from'> & { stage: Stage; setStage: (s: Stage) => void }) {
   const nav = useNav(), today = todayLocal();
   const [card, setCard] = useState<Answers>({});
-  const done = (on: string, extra?: Answers) => { onDone?.(); markRow(row, on, extra, place); };
+  const done = (on: string, extra?: Answers) => { onDone?.(); markRow(row, on, extra, place, brief); };
   const yes = () => {
     if (row.kind === 'fill') { onDone?.(); nav.push({ name: 'event', id: row.id, fill: true }); return; }
     if (asksMore(row)) { onDone?.(); nav.push({ name: 'event', id: 'study' }); return; }
@@ -89,9 +90,9 @@ export function AskCard({ row, more = 0, place }: { row: Row; more?: number; pla
 }
 
 /** 在计划里打勾，又需要知道是哪天的：弹一个短面板来问 */
-export function AskSheet({ row, place }: { row: Row; place: Place }) {
+export function AskSheet({ row, place, brief }: { row: Row; place: Place; brief?: boolean }) {
   const sheet = useSheet();
-  return <div className="ask-sheet"><span className="cap">{row.title}</span><AskBody row={row} place={place} from={second(row) ?? 'ask'} onDone={() => sheet.close()} /></div>;
+  return <div className="ask-sheet"><span className="cap">{row.title}</span><AskBody row={row} place={place} brief={brief} from={second(row) ?? 'ask'} onDone={() => sheet.close()} /></div>;
 }
 export const needsMore = (r: Row): boolean => second(r) !== null || r.kind === 'fill';
 /** 决定去这所学校：看不出是留在本校还是换学校的、工卡日子还没填的，去“我想接着读书”里答一两句 */

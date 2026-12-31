@@ -69,10 +69,6 @@ export function resultWhen(m: Mine, today: string): When {
   const from = r.roll ? later(r.from ?? sent, addDays(sent, 30)) : r.from ? later(r.from, addDays(sent, 14)) : later(addDays(m.due!, 30), addDays(sent, 14));
   return { from, at: r.from || r.roll ? from : later(r.to!, from), text: r.text, again: r.from && r.to && daysBetween(r.from, r.to) > 120 ? 28 : 14 };
 }
-/** 在等的几个里，最早可能有消息的那个。学校都没写的，是 null */
-export function firstNews(p: P, today: string): { m: Mine; w: When } | null {
-  return mineOf(p, today).filter((m) => waiting(m) && m.g?.result).map((m) => ({ m, w: resultWhen(m, today) })).sort((a, b) => toUTC(a.w.from) - toUTC(b.w.from))[0] ?? null;
-}
 
 export interface Letters { n: number; first: string; who: Mine[]; all: boolean }
 /** 要找几位推荐人、最早哪天用。不用的、都交了的，是 null */
@@ -128,31 +124,65 @@ export function whereOf(p: Pick<Profile, 'school'>, x: GradItem): 'stay' | 'move
   return /uiuc|urbana|香槟/i.test(x.school) ? 'stay' : x.school.trim() ? 'move' : undefined;
 }
 
-export interface Head { warn?: boolean; head: string; sub: string }
-/** 最上面那一句：现在先做什么 */
+/** 多近算“这两周” */
+export const NEAR = 15;
+
+export interface Head {
+  warn?: boolean;
+  head: string;
+  sub: string;
+  /** 这两周里有几件事 */
+  count: number;
+  /** 真的没事：不是只是没有要交的 */
+  free?: boolean;
+  /** 不用等来问，现在就能记的那一步。soft 是可记可不记的 */
+  act?: { key: string; label: string; soft?: boolean };
+}
+/** 最上面那一句：这两周有没有事。有就说先办哪件，没有就直接说没事 */
 export function headOf(p: Profile, today: string): Head {
-  const all = mineOf(p, today), todo = todoOf(p, today), L = lettersOf(p, today), won = all.filter((m) => m.x.status === 'admit'), wait = all.filter(waiting);
-  if (won.length && !p.events?.study) return { head: `${won[0].short}\n录取你了`, sub: won.length > 1 ? `一共录取了 ${won.length} 个。决定去哪个，换 I-20 的几步就接着排好。` : '决定去的话，换 I-20 的几步会接着排好。' };
-  const over = all.filter((m) => m.x.status === 'todo' && m.due && toUTC(m.due) < toUTC(today));
-  if (over.length) return { warn: true, head: `${over[0].short}\n截止了，交了吗？`, sub: '记一下，后面才好排。' };
-  if (L && lettersDone(p.events?.apply, L.n) === undefined) {
-    const soon = daysBetween(today, L.first) <= 21;
-    return { warn: soon, head: `先找 ${L.n} 位\n推荐人`, sub: `最早 ${day(L.first, today)}${soon ? '就要用，今天就去问。' : '要用。'}` };
+  const n = (d: string): number => daysBetween(today, d), left = (d: string): string => (n(d) === 0 ? '就是今天' : `还有 ${n(d)} 天`);
+  const all = mineOf(p, today), todo = todoOf(p, today), L = lettersOf(p, today), later1 = p.events?.apply?.later ?? {};
+  const won = all.filter((m) => m.x.status === 'admit'), lead = won.length ? `录取了 ${won.length} 个。` : '';
+  // 刚录取、还没说“再等等”的
+  const fresh = p.events?.study ? undefined : won.find((m) => { const d = later1['g' + m.x.id]; return !d || toUTC(d) <= toUTC(today); });
+  const over = all.filter((m) => m.x.status === 'todo' && m.due && n(m.due) < 0);
+  const ask = L && lettersDone(p.events?.apply, L.n) === undefined ? { n: L.n, first: L.first, at: later(today, addDays(L.first, -28)) } : null;
+  const near = todo.filter((m) => n(firstDay(m)!) <= NEAR);
+  const res = all.filter(waiting).map((m) => ({ m, w: resultWhen(m, today) })).sort((a, b) => toUTC(a.w.from) - toUTC(b.w.from));
+  const open = res.filter((x) => n(x.w.from) <= 0), soon = res.filter((x) => n(x.w.from) > 0 && n(x.w.from) <= NEAR);
+  const count = (fresh ? 1 : 0) + over.length + (ask && n(ask.at) <= NEAR ? 1 : 0) + near.length + open.length;
+  const news = ({ m, w }: (typeof res)[number]): string => (w.text ? `${m.short} ${w.text}出结果，${n(w.from)} 天后来问你。` : `没看到学校写 ${m.short} 哪天出，${n(w.from)} 天后来问你。`);
+  // 一个半月以内就要交的，不能说“没事”：文书这些现在就该动手了
+  const write = todo.length > 0 && n(firstDay(todo[0])!) <= 45;
+  const mail = open.length ? { key: 'r' + open[0].m.x.id, label: `${open[0].m.short} 有消息了`, soft: true } : undefined;
+
+  if (fresh) return { head: `${fresh.short} 录取你了`, sub: won.length > 1 ? `一共录取了 ${won.length} 个。决定去哪个，换 I-20 的几步就接着排好。` : '决定去的话，换 I-20 的几步会接着排好。', count, act: mail };
+  if (over.length) return { warn: true, head: `${over[0].short} 截止了，交了吗？`, sub: '记一下，后面才好排。', count };
+  if (ask && n(ask.at) <= NEAR) {
+    const hurry = n(ask.first) <= 21, act = { key: 'l' + ask.n, label: `${ask.n} 位推荐人，找好了` };
+    return hurry ? { warn: true, head: `今天，去问 ${ask.n} 位推荐人`, sub: `最早 ${day(ask.first, today)}就要用。找同一批老师就行。`, count, act } : { head: `这两周，找 ${ask.n} 位推荐人`, sub: `最早 ${day(ask.first, today)}要用。提前几周去问，老师才来得及写。`, count, act };
   }
-  if (todo.length) {
-    const m = todo[0], d = firstDay(m)!, n = daysBetween(today, d), rest = todo.length > 1 ? `后面还有 ${todo.length - 1} 个。` : '';
-    return { warn: n <= 7, head: `${n === 0 ? '今天' : `${day(d, today)}之前，`}\n交 ${m.short}`, sub: m.early ? `${m.early.why}，最晚 ${day(m.due!, today)}。${rest}` : `${n === 0 ? '今天就截止。' : `还有 ${n} 天。`}${rest}` };
+  if (near.length) {
+    const m = near[0], d = firstDay(m)!, by = m.early ? `最好 ${day(d, today)}前交` : `${day(d, today)}截止`, act = { key: 'p' + m.x.id, label: `${m.short} 交了` };
+    const what = near.length === 1 ? `${m.short}，${by}，${left(d)}。${m.early ? `最晚 ${day(m.due!, today)}。` : ''}` : near.length <= 3 ? `${near.map((x) => x.short).join('、')}。最早 ${day(d, today)}，${left(d)}。` : `最早是 ${m.short}，${by}，${left(d)}。`;
+    return { warn: n(d) <= 7, head: `这两周要交 ${near.length} 个`, sub: what + (open.length ? `另外，${names(open.map((x) => x.m))}可以留意邮箱了。` : ''), count, act };
   }
-  if (all.some((m) => m.x.status === 'todo')) return { head: '补上截止日，\n到时候来提醒', sub: '点开下面的项目，填上哪天截止。' };
-  if (wait.length) {
-    const f = firstNews(p, today), lead = wait.length > 1 ? `${wait.length} 个都在等` : `在等 ${wait[0].short}`;
-    if (!f) return { head: '都交了，\n等结果', sub: `${lead}，到时候来问你。` };
-    const n = daysBetween(today, f.w.from), which = wait.length > 1 ? `最早是 ${f.m.short}，学校写的：` : '学校写的：';
-    return n > 0
-      ? { head: '都交了，\n安心等结果', sub: `${lead}。${which}${f.w.text}出结果。${n > 1 ? `${n} 天以后` : '明天'}来问你，现在不用天天看。` }
-      : { head: '可以留意\n邮箱了', sub: `${lead}。${which}${f.w.text}出结果。` };
+  if (open.length) {
+    const due = open.filter((x) => x.w.text), old = due.find((x) => x.m.g?.result?.to && n(x.m.g.result.to) < 0);
+    return { head: '可以留意邮箱了', sub: lead + (old ? `过了 ${old.m.short} 写的日子，还没消息的话，可以写信问一句。` : due.length ? `${names(due.map((x) => x.m))}到了学校写的出结果的日子。` : `没看到学校写 ${names(open.map((x) => x.m))}哪天出，先来问一句。`), count, act: mail };
   }
-  return won.length ? { head: '申请办完了', sub: '换 I-20 的几步，在“我的计划”里。' } : { head: '这几个\n都有结果了', sub: '还想申请的，下面可以接着加。' };
+  if (soon.length) return { head: '快有消息了', sub: `${lead}${news(soon[0])}现在不用刷邮箱。`, count, ...(write ? {} : { free: true }) };
+  // 这两周都没有：说清楚下一件是什么、还有多久
+  const next = [
+    ...(todo.length ? [{ at: firstDay(todo[0])!, text: `下一件是交 ${todo[0].short}，${todo[0].early ? `最好 ${day(todo[0].early.date, today)}前` : `${day(todo[0].due!, today)}截止`}，${left(firstDay(todo[0])!)}。`, tail: '不急，慢慢准备。' }] : []),
+    ...(ask ? [{ at: ask.at, text: `下一件是找 ${ask.n} 位推荐人，${day(ask.at, today)}前后去问。`, tail: '' }] : []),
+    ...(res.length ? [{ at: res[0].w.from, text: news(res[0]), tail: '先安心做别的。' }] : [])
+  ].sort((a, b) => toUTC(a.at) - toUTC(b.at))[0];
+  if (next && write) return { head: '这两周没有要交的', sub: `${lead}最近的是 ${todo[0].short}，${todo[0].early ? `最好 ${day(todo[0].early.date, today)}前交` : `${day(todo[0].due!, today)}截止`}，${left(firstDay(todo[0])!)}。材料可以先准备起来。`, count };
+  if (next) return { head: '这两周没事', sub: `${lead}${next.text}${next.tail}`, count, free: true };
+  if (all.some((m) => m.x.status === 'todo')) return { head: '补上截止日', sub: '点开下面的项目，填上哪天截止，到时候来提醒你。', count };
+  if (won.length) return p.events?.study ? { head: '申请办完了', sub: '换 I-20 的几步，在“我的计划”里。', count, free: true } : { head: '都有结果了', sub: `${lead}决定去哪个，换 I-20 的几步就接着排好。`, count };
+  return { head: '都有结果了', sub: '还想申请的，下面可以接着加。', count, free: true };
 }
 
 /** 选了的几个合起来，要准备什么。ok 不用操心，bad 要准备，unk 去官网看 */

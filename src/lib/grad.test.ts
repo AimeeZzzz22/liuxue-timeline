@@ -4,7 +4,7 @@ import sql from '../../supabase/migrations/0006_calendar.sql?raw';
 import { FIELDS, PROGRAMS, SURE_ID, UIUC_SURE, programById } from '../content/programs';
 import { addDays, toUTC } from './dates';
 import { EVENTS, activeEvents, askFrom, askLater, didOf, dueRows, eventList, lineOf, markStep, nextRow, planRows, relationOf, routeOf, unmarkStep, type Answers } from './events';
-import { addBlank, addProgram, applySteps, dropItems, firstNews, firstOn, hasSure, headOf, insightOf, isBlank, lettersOf, mineOf, needsOf, patchItem, seenDates, setStatus, tagsOf, whereOf } from './grad';
+import { addBlank, addProgram, applySteps, dropItems, firstOn, hasSure, headOf, insightOf, isBlank, lettersOf, mineOf, needsOf, patchItem, seenDates, setStatus, tagsOf, whereOf } from './grad';
 import { buildICS } from './ics';
 import { calendarOf, calendarState } from './plan';
 import { buildIndex, search } from './search';
@@ -57,7 +57,7 @@ describe('选了学校', () => {
     ]);
     expect(rows(p)[1].note).toBe('交之前再看一眼官网');
     expect(rows(p)[3].note).toBe('美国中部时间晚上 11:59。交之前再看一眼官网');
-    expect(headOf(p, T)).toEqual({ warn: true, head: '先找 3 位\n推荐人', sub: '最早 1 月 15 日就要用，今天就去问。' });
+    expect(headOf(p, T)).toEqual({ warn: true, head: '今天，去问 3 位推荐人', sub: '最早 1 月 15 日就要用。找同一批老师就行。', count: 2, act: { key: 'l3', label: '3 位推荐人，找好了' } });
     expect(insightOf(p, T)).toBe('3 封推荐信，今天就去问');
   });
   it('几个项目合起来说要准备什么', () => {
@@ -72,7 +72,9 @@ describe('选了学校', () => {
     const one = pick(kid, ['uiuc-mcs']);
     expect(needsOf(one, T).map((x) => [x.name, x.state])).toEqual([['不用推荐信', 'ok'], ['不用考 GRE', 'ok'], ['托福或雅思', 'unk'], ['另外要准备', 'bad']]);
     expect(insightOf(one, T)).toBe('不用推荐信，也不用考 GRE');
-    expect(headOf(one, T)).toEqual({ warn: false, head: '3 月 15 日之前，\n交 UIUC', sub: '学校强烈建议国际生在这天之前交，最晚 5 月 1 日。' });
+    expect(headOf(one, T)).toEqual({ head: '这两周没事', sub: '下一件是交 UIUC，最好 3 月 15 日前，还有 74 天。不急，慢慢准备。', count: 0, free: true });
+    // 一个半月以内就要交的，不能说没事
+    expect(headOf(one, '2027-02-10')).toEqual({ head: '这两周没有要交的', sub: '最近的是 UIUC，最好 3 月 15 日前交，还有 33 天。材料可以先准备起来。', count: 0 });
     expect(need(pick(kid, ['bu-econ', 'uiuc-mcs']), 'gre')).toMatchObject({ name: '要考 GRE', state: 'bad', text: 'Boston University 要。' });
   });
   it('选得多的时候说几个，不把学校名全列出来', () => {
@@ -120,7 +122,7 @@ describe('到日子来问', () => {
     const q = mark(p, 'l3', '2027-01-02');
     expect(q.events!.apply!.done).toEqual({ l3: '2027-01-02' });
     expect(need(q, 'letters')).toMatchObject({ name: '3 位推荐人找好了', state: 'ok' });
-    expect(headOf(q, '2027-01-02').head).toBe('1 月 15 日之前，\n交 UC Irvine');
+    expect(headOf(q, '2027-01-02')).toMatchObject({ head: '这两周要交 1 个', sub: 'UC Irvine，1 月 15 日截止，还有 13 天。', count: 1, act: { key: 'p1', label: 'UC Irvine 交了' } });
     expect(unmarkStep(q, 'apply', 'l3').events!.apply!.done).toEqual({});
   });
   it('后来选的要更多封，就再问一次；要得少的不用', () => {
@@ -145,7 +147,7 @@ describe('到日子来问', () => {
     expect(q.grad![0]).toMatchObject({ status: 'sent', sent: '2027-01-13' });
     expect(rows(q, '2027-01-13').find((r) => r.key === 'p1')!.done).toBe('2027-01-13');
     expect(rows(q, '2027-01-14').map((r) => r.key)).toEqual(['r1']);
-    expect(headOf(q, '2027-01-14')).toEqual({ head: '都交了，\n等结果', sub: '在等 UC Irvine，到时候来问你。' });
+    expect(headOf(q, '2027-01-14')).toEqual({ head: '这两周没事', sub: '没看到学校写 UC Irvine 哪天出，61 天后来问你。先安心做别的。', count: 0, free: true });
     expect(unmarkStep(q, 'apply', 'p1').grad![0]).toMatchObject({ status: 'todo', sent: undefined });
     expect(didOf(rows(p, '2027-01-13').find((r) => r.key === 'p1')!)).toBe('UC Irvine 的申请交了');
   });
@@ -153,7 +155,7 @@ describe('到日子来问', () => {
     const r = rows(p, '2027-01-17').find((x) => x.key === 'p1')!;
     expect(r).toMatchObject({ ask: 'UC Irvine 的申请，截止前交了吗？', no: '没交', kind: 'late' });
     expect(dueRows(rows(p, '2027-01-17'), '2027-01-17').map((x) => x.key)).toContain('p1');
-    expect(headOf(p, '2027-01-17')).toMatchObject({ warn: true, head: 'UC Irvine\n截止了，交了吗？' });
+    expect(headOf(p, '2027-01-17')).toMatchObject({ warn: true, head: 'UC Irvine 截止了，交了吗？', count: 1 });
     const miss = { ...p, ...setStatus(p, 1, 'miss', '2027-01-17') };
     expect(rows(miss, '2027-01-17')).toEqual([]);
     expect(activeEvents(miss, '2027-01-17')).toEqual([]);
@@ -180,14 +182,24 @@ describe('到日子来问', () => {
     expect(at('neu-cs', '2027-03-01')).toEqual(['2027-03-31', 14]);
     expect(at('bu-stat', '2027-01-10')).toEqual(['2027-03-16', 14]);
   });
-  it('都交了以后，最上面说最早哪所、什么时候会有消息；到了日子才说可以留意邮箱', () => {
+  it('都交了以后：没事就说没事，说出最早哪所、什么时候；近了说快有消息，到了日子才说可以留意邮箱', () => {
     const q = mark(mark(pick(kid, ['uci-mcs', 'umich-msi', 'nu-mlds']), 'p1', '2027-01-10'), 'p2', '2027-01-10'), all = mark(q, 'p3', '2027-01-10');
-    expect(headOf(all, '2027-01-11')).toEqual({ head: '都交了，\n安心等结果', sub: '3 个都在等。最早是 UMich，学校写的：2 月中下旬起陆续出结果。35 天以后来问你，现在不用天天看。' });
-    expect(headOf(all, '2027-02-14').sub).toContain('明天来问你');
-    expect(headOf(all, '2027-02-15')).toEqual({ head: '可以留意\n邮箱了', sub: '3 个都在等。最早是 UMich，学校写的：2 月中下旬起陆续出结果。' });
+    expect(headOf(all, '2027-01-11')).toEqual({ head: '这两周没事', sub: 'UMich 2 月中下旬起陆续出结果，35 天后来问你。先安心做别的。', count: 0, free: true });
+    expect(headOf(all, '2027-01-30').head).toBe('这两周没事');
+    expect(headOf(all, '2027-01-31')).toEqual({ head: '快有消息了', sub: 'UMich 2 月中下旬起陆续出结果，15 天后来问你。现在不用刷邮箱。', count: 0, free: true });
+    expect(headOf(all, '2027-02-15')).toEqual({ head: '可以留意邮箱了', sub: 'UMich 到了学校写的出结果的日子。', count: 1, act: { key: 'r2', label: 'UMich 有消息了', soft: true } });
+    expect(headOf(all, '2027-03-01')).toMatchObject({ sub: 'UMich、Northwestern 到了学校写的出结果的日子。', count: 2 });
+    // 过了学校写的最后一天还没消息
+    expect(headOf(all, '2027-06-02').sub).toBe('过了 Northwestern 写的日子，还没消息的话，可以写信问一句。');
     const no = { ...all, ...setStatus(all, 2, 'reject', '2027-02-20') };
-    expect(headOf(no, '2027-02-21').sub).toBe('2 个都在等。最早是 Northwestern，学校写的：3 月到 5 月出结果。8 天以后来问你，现在不用天天看。');
-    expect(firstNews(mark(p, 'p1', '2027-01-10'), '2027-01-11')).toBeNull();
+    expect(headOf(no, '2027-02-21')).toMatchObject({ head: '快有消息了', sub: 'Northwestern 3 月到 5 月出结果，8 天后来问你。现在不用刷邮箱。' });
+  });
+  it('要交的和等结果的撞在一起：先说要交的，另外带一句；件数是合起来的', () => {
+    const q = mark(pick(kid, ['uiuc-mcs', 'umich-msi']), 'p2', '2027-01-10');
+    expect(headOf(q, '2027-03-05')).toMatchObject({ head: '这两周要交 1 个', count: 2, act: { key: 'p1' }, sub: 'UIUC，最好 3 月 15 日前交，还有 10 天。最晚 5 月 1 日。另外，UMich 可以留意邮箱了。' });
+    const three = mark(pick(kid, ['uci-mcs', 'umich-msi', 'usc-cs']), 'l3', T);
+    expect(headOf(three, T)).toMatchObject({ head: '这两周要交 3 个', count: 3, sub: 'UC Irvine、UMich、USC。最早 1 月 15 日，还有 15 天。' });
+    expect(headOf(three, '2027-01-15').sub).toBe('UC Irvine、UMich、USC。最早 1 月 15 日，就是今天。');
   });
   it('以前手动记的，没写哪天交的：按哪天记下的算，等得到那一天', () => {
     const id = Date.UTC(2026, 11, 29, 15), old: Profile = { ...kid, grad: [{ id, school: 'CMU', program: '', status: 'sent' }], events: { apply: { a: {}, on: '2026-12-29' } } };
@@ -212,7 +224,12 @@ describe('录取了', () => {
   it('问去不去；说去，换 I-20 的几步接着排好', () => {
     const r = rows(won, '2027-03-20').find((x) => x.key === 'g2')!;
     expect(r).toMatchObject({ ask: '决定去 UC Irvine 了吗？', yes: '就去这个', no: '再等等', kind: 'go' });
-    expect(headOf(won, '2027-03-20').head).toBe('UC Irvine\n录取你了');
+    expect(headOf(won, '2027-03-20').head).toBe('UC Irvine 录取你了');
+    // 说了“再等等”，最上面就回到这两周有没有事，不会一直停在这一句
+    const hold = { ...won, ...askLater(won, r, '2027-03-20').patch };
+    expect(headOf(hold, '2027-03-21')).toMatchObject({ head: '这两周没有要交的', count: 0 });
+    expect(headOf(hold, '2027-03-21').sub).toMatch(/^录取了 1 个。最近的是 UIUC，5 月 1 日截止/);
+    expect(headOf(hold, '2027-03-27').head).toBe('UC Irvine 录取你了');
     expect(askLater(won, r, '2027-03-20').on).toBe('2027-03-27');
     const go = mark(won, 'g2', '2027-03-20');
     expect(go.events!.study!.a).toEqual({ where: 'move' });
@@ -238,7 +255,7 @@ describe('自己加的、以前记过的', () => {
     let p: Profile = { ...kid, ...addBlank(kid, 5, T) };
     expect(isBlank(p.grad![0])).toBe(true);
     expect(rows(p)).toEqual([]);
-    expect(headOf(p, T).head).toBe('补上截止日，\n到时候来提醒');
+    expect(headOf(p, T).head).toBe('补上截止日');
     p = { ...p, ...patchItem(p, 5, { school: 'Purdue', program: 'MS CS', due: '2027-02-10' }) };
     expect(rows(p).map((r) => [r.date, r.title])).toEqual([['2027-02-10', 'Purdue 申请截止']]);
     expect(needsOf(p, T)).toEqual([]);

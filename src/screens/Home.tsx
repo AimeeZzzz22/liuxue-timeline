@@ -14,7 +14,8 @@ import { docAlerts, unemployment, unemploymentLimit } from '../lib/tools';
 import { goToStation } from '../lib/move';
 import { AskCard } from '../components/AskCard';
 import { Phrases } from '../components/Phrases';
-import { dueRows, fmtDay, nextRow, planRows } from '../lib/events';
+import { activeEvents, dueRows, fmtDay, nextRow, planRows } from '../lib/events';
+import { headOf } from '../lib/grad';
 import { useCovered, useNav } from '../nav';
 
 function greeting(h: number): string {
@@ -49,6 +50,8 @@ export function Home() {
   const alerts = allAlerts.filter((a) => !inTiles.has(a.key));
   // 到日子了就先问这一句；没到日子的，在待办上面写一行“下一件”
   const rows = planRows(p, today), due = dueRows(rows, today), nx = nextRow(rows, today);
+  // 正在申请的：这两周有没有事，打开就看得到
+  const applying = p.grad?.length && !activeEvents(p, today).find((x) => x.id === 'apply')?.over ? headOf(p, today) : null;
   const unWarn = !inTiles.has('un') && un && un.phase === 'running' && !un.employedToday && un.left <= 30 ? un : null;
 
   const root = useRef<HTMLDivElement>(null), ticket = useRef<HTMLButtonElement>(null), lift = useRef<HTMLDivElement>(null);
@@ -173,9 +176,9 @@ export function Home() {
           </Section>
         </div>
 
-        {p.path?.after === 'study' && !p.demo && (
+        {!p.demo && (applying || p.path?.after === 'study') && (
           <button className="card pad ask-card rise pressable" onClick={() => nav.push({ name: 'grad' })}>
-            <span><b>毕业后接着读{p.path.next === 'phd' ? '博士' : '硕士'}</b><small>{p.grad?.length ? `选了 ${p.grad.length} 个项目，日子都在计划里。` : '选好想申请的学校，截止日和要准备的材料就排好了。'}</small></span>
+            <span><b>{applying ? `读研读博：${applying.head}` : `毕业后接着读${p.path?.next === 'phd' ? '博士' : '硕士'}`}</b><small><Phrases text={applying ? applying.sub : '选好想申请的学校，截止日和要准备的材料就排好了。'} /></small></span>
           </button>
         )}
         {p.path?.after === 'unsure' && !p.demo && (

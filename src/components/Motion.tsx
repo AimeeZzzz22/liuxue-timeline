@@ -37,9 +37,11 @@ export function usePress(ref: RefObject<Element | null>, off = false): { onPoint
   return { onPointerDown: press, onPointerLeave: release, onPointerCancel: release, release };
 }
 
-/** 里面的内容变高变矮时，外框平滑地跟着变，不会一下子跳过去；变高了放不下，就把这一页往上滚一点 */
-export function Grow({ children }: { children: ReactNode }) {
-  const outer = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
+/** 里面的内容变高变矮时，外框平滑地跟着变，不会一下子跳过去；变高了放不下，就把这一页往上滚一点。
+    quiet：不是人点开的，是别处改了内容才变高的，就不滚，免得正看着的地方跑掉 */
+export function Grow({ children, quiet = false }: { children: ReactNode; quiet?: boolean }) {
+  const outer = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null), still = useRef(quiet);
+  still.current = quiet;
   useEffect(() => {
     const box = outer.current, el = inner.current;
     if (!box || !el || typeof ResizeObserver === 'undefined') return;
@@ -49,9 +51,9 @@ export function Grow({ children }: { children: ReactNode }) {
       if (next === was) return;
       h = next;
       const host = box.closest('.card') ?? box;
-      if (REDUCED) { if (next > was) revealIn(host); return; }
+      if (REDUCED) { if (next > was && !still.current) revealIn(host); return; }
       const a = box.animate([{ height: was + 'px', overflow: 'hidden' }, { height: next + 'px', overflow: 'hidden' }], { duration: 240, easing: 'cubic-bezier(.2,.9,.3,1)' });
-      if (next > was) a.finished.then(() => revealIn(host)).catch(() => {});
+      if (next > was && !still.current) a.finished.then(() => revealIn(host)).catch(() => {});
     });
     ro.observe(el);
     return () => ro.disconnect();

@@ -2,21 +2,27 @@
 import { stationById } from '../content/stations';
 import { daysBetween, todayLocal, toUTC } from './dates';
 import { EVENTS, addEvent, askFrom, askLater, didOf, fmtDay, lineOf, markStep, nextRow, planRows, removeEvent, unmarkStep, type Answers, type EventId, type Row } from './events';
-import { STATUS_LABEL, addBlank, addProgram, dropItems, isBlank, mineOf, parseKey, patchItem, seenDates, setStatus, type GradItem } from './grad';
+import { showAdmit } from './admit';
+import { STATUS_LABEL, addBlank, addProgram, dropItems, isBlank, mineOf, parseKey, patchItem, resultWhen, seenDates, setStatus, type GradItem } from './grad';
 import type { CalEvent } from './ics';
 import type { Place } from './move';
 import { SFX, haptic } from './sound';
 import { getProfile, update, type Profile } from './store';
 import { showToast } from './toast';
 
-/** 改一笔资料，弹一条说清楚做了什么；撤销就是把动过的几项原样放回去 */
-function commit(patch: Partial<Profile>, title: string, note: string | undefined, place: Place, sound: () => void = SFX.tick): void {
+/** 改一笔资料，给回“怎么改回去”：把动过的几项原样放回去 */
+function change(patch: Partial<Profile>): () => void {
   const p = getProfile();
   const before = Object.fromEntries((Object.keys(patch) as (keyof Profile)[]).map((k) => [k, p[k]])) as Partial<Profile>;
   update(patch);
+  return () => { update(before); SFX.untick(); haptic(); };
+}
+/** 改一笔资料，弹一条说清楚做了什么，能撤销 */
+function commit(patch: Partial<Profile>, title: string, note: string | undefined, place: Place, sound: () => void = SFX.tick): void {
+  const undo = change(patch);
   sound();
   haptic();
-  showToast({ title, note, place, undo: () => { update(before); SFX.untick(); haptic(); } });
+  showToast({ title, note, place, undo });
 }
 
 export function putInPlan(id: EventId, a: Answers): void {
@@ -29,15 +35,28 @@ export function takeOut(id: EventId, place: Place = 'bottom'): void {
   commit(removeEvent(getProfile(), id, todayLocal()), `拿掉了：${EVENTS[id].title}`, undefined, place, SFX.untick);
 }
 
-export function markRow(r: Row, on: string, extra: Answers | undefined, place: Place): void {
+/** brief：读研读博那一页上有图，接下来是什么一眼就看得到，只说这一件 */
+export function markRow(r: Row, on: string, extra: Answers | undefined, place: Place, brief = false): void {
   const p = getProfile(), today = todayLocal(), patch = markStep(p, r.id, r.key, on, today, extra), q = { ...p, ...patch };
+  // 录取了：不弹那一条，把票印出来
+  if (r.kind === 'result' && extra?.res === 'admit') { const id = parseKey(r.key)?.n; if (id !== undefined) { showAdmit(id, change(patch)); return; } }
+  if (brief && r.id === 'apply' && r.kind !== 'go') { commit(patch, briefOf(q, r, today, extra), undefined, place, SFX.chime); return; }
   const arrived = patch.current !== undefined && patch.current !== p.current ? stationById(patch.current).name : '';
   // 决定去哪所学校以后，接下来的是换 I-20 的几步
   const nx = nextRow(planRows(q, today).filter((x) => (r.kind === 'go' ? x.id === 'study' : x.id === r.id) || (r.id === 'lost' && x.id === 'change')), today);
   // 下一步已经到日子的，卡片上马上就会问，这里不重复
   const after = !nx ? '这件事办完了。' : toUTC(askFrom(nx)) <= toUTC(today) ? '' : `接下来：${lineOf(nx, today).replace('：', '，')}。`;
-  const res = r.kind === 'result' ? extra?.res : undefined, title = res === 'admit' ? `${shortOf(p, r)} 录取你了！` : `记好了：${res ? `${shortOf(p, r)}，${STATUS_LABEL[res]}` : didOf(r)}`;
-  commit(patch, title, [arrived && `路线也走到了“${arrived}”。`, (!arrived || nx) && after].filter(Boolean).join('\n') || undefined, place, nx && res !== 'admit' ? SFX.tick : SFX.chime);
+  const res = r.kind === 'result' ? extra?.res : undefined, title = `记好了：${res ? `${shortOf(p, r)}，${STATUS_LABEL[res]}` : didOf(r)}`;
+  commit(patch, title, [arrived && `路线也走到了“${arrived}”。`, (!arrived || nx) && after].filter(Boolean).join('\n') || undefined, place, nx ? SFX.tick : SFX.chime);
+}
+
+/** 交了的，顺便说什么时候有消息：这是记这一笔马上能换来的东西 */
+function briefOf(q: Profile, r: Row, today: string, extra?: Answers): string {
+  const k = parseKey(r.key), m = mineOf(q, today).find((x) => x.x.id === k?.n);
+  if (k?.t === 'l') return `${k.n} 位推荐人找好了`;
+  if (k?.t === 'p' && m) { const w = resultWhen(m, today); return w.text ? `${m.short} 交了，${w.text}出结果` : `${m.short} 交了，${fmtDay(w.from, today)}来问你有没有结果`; }
+  if (extra?.res === 'reject') { const n = mineOf(q, today).filter((x) => ['sent', 'interview', 'wait'].includes(x.x.status)).length; return n ? `记好了，还有 ${n} 个在等` : '记好了'; }
+  return extra?.res && m ? `记好了：${m.short}，${STATUS_LABEL[extra.res]}` : `记好了：${didOf(r)}`;
 }
 
 /** “UC Irvine”：这一行说的是哪所学校 */
@@ -77,7 +96,13 @@ export function newBlank(): void { update(addBlank(getProfile(), Date.now(), tod
 /** 点了“自己加一个”又什么都没写的，离开时收掉 */
 export function sweepBlank(): void { const p = getProfile(); if (p.grad?.some(isBlank)) update(dropItems(p, isBlank)); }
 export const changeItem = (id: number, v: Partial<GradItem>): void => update(patchItem(getProfile(), id, v));
-export function changeStatus(id: number, status: string): void { update(setStatus(getProfile(), id, status, todayLocal())); if (status === 'admit') SFX.chime(); else SFX.tick(); haptic(); }
+export function changeStatus(id: number, status: string): void {
+  const p = getProfile(), was = p.grad?.find((x) => x.id === id)?.status, patch = setStatus(p, id, status, todayLocal());
+  if (status === 'admit' && was !== 'admit') { showAdmit(id, change(patch)); return; }
+  update(patch);
+  SFX.tick();
+  haptic();
+}
 export const sawDates = (): void => update(seenDates(getProfile()));
 
 // ---------- 放进手机日历 ----------

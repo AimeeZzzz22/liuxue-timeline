@@ -35,7 +35,7 @@ const EVENT_KEYS: Record<EventId, string> = {
   trip: '回国 出入境前检查 出境 入境 旅行 机票 订票 travel 海关',
   intern: '实习 CPT offer internship',
   study: '读研 读博 研究生 博士 硕士 转学 transfer 升学',
-  apply: '研究生 博士 硕士 master phd 申请学校 升学 截止日 deadline 推荐信 GRE 托福',
+  apply: '研究生 博士 硕士 master phd 申请学校 升学 截止日 deadline 推荐信 GRE 托福 什么时候出结果 等结果 录取 offer 放榜',
   move: '搬家 改地址 换地址 address',
   change: '换工作 跳槽 新公司 报告雇主',
   lost: '没工作 失业 裁员 layoff 找工作 90 天',

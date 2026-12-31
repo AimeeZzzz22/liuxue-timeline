@@ -63,6 +63,23 @@ const ROOM = '优先截止日之后交的，看还有没有名额。';
 
 export const TERM = '2027 年秋季';
 
+/** 图上那条线和录取时那张票的颜色。按学校公开的品牌色取的近似值，没有用任何学校的标志。ink 画线，base 是票面，on 是票面上的字 */
+export interface Colors { ink: string; base: string; on: string; /** 图上放不下全名的，用大家平时叫的短名 */ tag?: string }
+const WHITE = '#FFFFFF', DARK = '#1A1A1A';
+export const COLORS: Record<string, Colors> = {
+  UIUC: { ink: '#13294B', base: '#FF5F05', on: DARK },
+  'UC Irvine': { ink: '#0064A4', base: '#0064A4', on: WHITE },
+  USC: { ink: '#990000', base: '#990000', on: WHITE },
+  UMich: { ink: '#00274C', base: '#FFCB05', on: DARK },
+  Northwestern: { ink: '#4E2A84', base: '#4E2A84', on: WHITE },
+  UChicago: { ink: '#800000', base: '#800000', on: WHITE },
+  Duke: { ink: '#00539B', base: '#00539B', on: WHITE },
+  'Boston University': { ink: '#B80000', base: '#B80000', on: WHITE, tag: 'BU' },
+  Northeastern: { ink: '#A6192E', base: '#A6192E', on: WHITE }
+};
+/** 自己加的学校，用 app 现在的主色 */
+export const PLAIN: Colors = { ink: 'var(--primary)', base: 'var(--primary)', on: WHITE };
+
 export const PROGRAMS: Program[] = [
   {
     id: 'uiuc-mcs-f27', school: 'UIUC', name: 'MCS 计算机', abbr: 'MCS', full: 'Master of Computer Science', fields: ['cs'],
