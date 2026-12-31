@@ -14,17 +14,17 @@ export function About({ parent = false }: { parent?: boolean }) {
       <div className="scroll about">
         <div className="card pad">
           <span className="card-title">留学路线 SeaSync · 先说最要紧的</span>
-          <span>不用注册。我们不要你的名字、手机号和证件号码，也不记录你的位置。大部分内容只存在你自己的手机上；只有你主动把链接发给爸妈时，你选的那几项才会存到服务器。</span>
+          <span>不注册也能用。我们不要你的名字、手机号和证件号码，也不记录你的位置。不登录时，大部分内容只存在你自己的手机上；只有你主动把链接发给爸妈时，你选的那几项才会存到服务器。你可以选择登录账号，登录后你填的内容会存一份到账号里，只有你能看。</span>
         </div>
 
         <section>
-          <div className="section-head"><h2>只存在你手机上的</h2></div>
+          <div className="section-head"><h2>不登录时，只存在你手机上的</h2></div>
           <div className="card pad">
             <ul className="plain-list">
               <li>学校、毕业日期、走到哪一站、勾过的待办、盖过的章</li>
               <li>“工具”里填的东西：证件的日期、工作的起止日期、申请进度、倒推计划、读研读博的项目</li>
             </ul>
-            <span className="small muted">这些不会上传，也不会发给爸妈。</span>
+            <span className="small muted">不登录时，这些不会上传。不管登不登录，“工具”里填的东西都不会发给爸妈。</span>
           </div>
         </section>
 
@@ -32,6 +32,7 @@ export function About({ parent = false }: { parent?: boolean }) {
           <div className="section-head"><h2>会存到服务器的</h2></div>
           <div className="card pad">
             <span><b>把链接发给爸妈时：</b>学校、现在走到哪一站，以及路线是不是“毕业后继续读书”（读的是本科还是研究生不会发）。另外这几项要你自己打开才有：截止日期和待办进度、你选择告诉爸妈的好消息、报平安的时间、照片和那句话。</span>
+            <span><b>登录账号时（可选）：</b>你的邮箱，以及上面那一栏里的全部内容，包括“工具”里填的日期和进度。用来在换手机、重装之后恢复。密码由 Supabase 的登录服务保存，存的是加密后的结果，我们看不到你的密码。注册不验证邮箱，我们也不会给你发邮件。</span>
             <span><b>报告内容过时或提意见时：</b>你写的那段话，和你附上的网址。不带任何能认出你的信息，所以请不要在里面写个人信息。</span>
             <span><b>防止被人刷：</b>保存分享、传照片、发报告都有每天的次数上限。为了数次数，服务器会记一串当天有效的指纹（由网络地址算出来，还原不回去），第三天自动清掉。我们不保存你的网络地址。</span>
             <span className="small muted">服务器用的是 Supabase，机房在日本东京。我们存的不是链接本身，而是它算出来的一串指纹，所以只有拿到链接的人才打得开。</span>
@@ -50,6 +51,7 @@ export function About({ parent = false }: { parent?: boolean }) {
               <li>“家人”里点“让这个链接失效”：服务器上那一份立刻清空，链接再也打不开。</li>
               <li>报平安的时间、照片和那句话：超过 {SAFE_TTL_DAYS} 天后，爸妈那边不再显示；下一次有人打开链接时，服务器上的也一并删掉。</li>
               <li>“我的”里点“删除我的数据”：先让链接失效，再清空这台手机上的全部内容。</li>
+              <li>“我的”→“账号”里点“删除账号”：账号和账号里存的那一份一起删掉。</li>
             </ul>
           </div>
         </section>
@@ -63,7 +65,7 @@ export function About({ parent = false }: { parent?: boolean }) {
               <li>照片上传之前，会去掉它自带的拍摄地点和手机型号。但画面里能看出在哪的话，看照片的人也看得出。</li>
               <li>不会向你或爸妈要钱、要银行信息。有人用我们的名义要，那不是我们。</li>
             </ul>
-            <span className="small muted">页面放在 GitHub Pages，分享的内容放在 Supabase。这两家服务会按它们自己的规则记录访问时的技术信息，比如 IP 地址；我们不用这些信息来辨认是谁。</span>
+            <span className="small muted">页面放在 GitHub Pages，分享的内容和账号放在 Supabase。这两家服务会按它们自己的规则记录访问时的技术信息，比如 IP 地址；我们不用这些信息来辨认是谁。</span>
           </div>
         </section>
 

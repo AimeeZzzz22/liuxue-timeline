@@ -13,10 +13,12 @@ function localDate(x: unknown): string | null {
 
 export const syncEnabled = !!(SUPABASE_URL && SUPABASE_KEY);
 
-export async function rpc(fn: string, body: unknown, timeoutMs = 9000): Promise<unknown> {
+export async function rpc(fn: string, body: unknown, timeoutMs = 9000, userToken?: string): Promise<unknown> {
   // 公开密钥放在 apikey 这个头里。旧式的 anon 密钥（eyJ 开头）还要同时放进 Authorization；新式的 sb_publishable 不用
   const headers: Record<string, string> = { 'Content-Type': 'application/json', apikey: SUPABASE_KEY };
   if (SUPABASE_KEY.startsWith('eyJ')) headers.Authorization = `Bearer ${SUPABASE_KEY}`;
+  // 登录了账号的请求带上这个人自己的凭证，服务器靠它认出是谁
+  if (userToken) headers.Authorization = `Bearer ${userToken}`;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {

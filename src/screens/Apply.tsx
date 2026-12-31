@@ -1,4 +1,5 @@
 // 工具：申请进度。OPT 或 STEM 延期的 I-765 走到哪一步，每一步记一个日期。不记收据号。
+import { useWhere } from '../lib/account';
 import { FILED_TODO } from '../lib/progress';
 import { DateRow } from '../components/Fields';
 import { Header, Source } from '../components/Parts';
@@ -10,6 +11,7 @@ import { update, useProfile } from '../lib/store';
 const KINDS: { id: AppKind; label: string }[] = [{ id: 'opt', label: 'OPT' }, { id: 'stem', label: 'STEM 延期' }];
 
 export function Apply() {
+  const where = useWhere();
   const p = useProfile();
   const today = todayLocal();
   const kind: AppKind = p.app?.kind ?? (p.current >= 7 && p.stem ? 'stem' : 'opt');
@@ -52,7 +54,7 @@ export function Apply() {
           <span>这里只记日期，帮你看还剩几天、等了多久。真正的审批状态要去 USCIS 网站用收据上的号码查；我们不保存这个号码。中途收到补材料通知（RFE）的话，按通知上的截止日期补交。</span>
           <Source name="ISSS 官网 · OPT" url="https://isss.illinois.edu/students/employment/f1-opt/" on={GUIDES_VERIFIED_ON} />
         </div>
-        <p className="footnote">这里的日期只保存在这台手机上，不会发给爸妈，也不会上传。等待时间是学校页面上的平均数，最近常常更久，每个人不一样。</p>
+        <p className="footnote">这里的日期{where}。等待时间是学校页面上的平均数，最近常常更久，每个人不一样。</p>
       </div>
     </div>
   );

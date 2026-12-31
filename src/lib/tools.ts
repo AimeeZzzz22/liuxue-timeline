@@ -1,5 +1,5 @@
 // 三个工具背后的计算：证件有效期、OPT 失业天数、出入境前检查。
-// 只用日期，不存证件号码和照片；这些内容只留在这台手机上，不会发给爸妈，也不会上传。
+// 只用日期，不存证件号码和照片；这些内容不会发给爸妈；不登录时只留在这台手机上。
 import { addDays, addMonths, daysBetween, toUTC } from './dates';
 import type { Profile } from './store';
 

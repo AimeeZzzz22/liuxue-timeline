@@ -1,5 +1,5 @@
-// 用户自己的数据，目前只存在这台手机上（localStorage）。
-// 批次 2 加上登录和分享之后，这里会换成同步到服务器；界面不直接读 localStorage，只通过这个文件。
+// 用户自己的数据，存在这台手机上（localStorage）。界面不直接读 localStorage，只通过这个文件。
+// 登录了账号的话，lib/account.ts 会把这一份另存到账号里；不登录时只有手机上这一份。
 import { createContext, useContext, useSyncExternalStore } from 'react';
 
 export interface Profile {
@@ -23,17 +23,17 @@ export interface Profile {
   lastShared?: string;
   /** 同步用的两串随机字符和状态。owner 证明"这条分享是我的"；token 在给爸妈的链接里，没有 token 表示现在没有在分享 */
   sync?: { owner: string; token?: string; pushed?: string; pushedAt?: string; failed?: boolean };
-  /** 证件的日期。只存日期，不存号码和照片；只留在这台手机上，不会发给爸妈 */
+  /** 证件的日期。只存日期，不存号码和照片；不会发给爸妈；登录后会存一份到自己的账号里 */
   docs?: { passport?: string; visa?: string; travelSig?: string; eadStart?: string; eadEnd?: string };
   /** OPT 期间的每一段工作，只记起止日期。没有 end 表示还在做 */
   jobs?: { start: string; end?: string }[];
   /** 出入境前检查：打算哪天回美国、是哪种情况、哪些东西已经准备好 */
   trip?: { back?: string; mode?: 'study' | 'pending' | 'opt'; packed?: Record<string, boolean> };
-  /** 申请进度：OPT 或 STEM 延期的 I-765 每一步是哪天。只留在这台手机上 */
+  /** 申请进度：OPT 或 STEM 延期的 I-765 每一步是哪天。不会发给爸妈 */
   app?: { kind: 'opt' | 'stem'; steps: Record<string, string | undefined> };
   /** 倒推计划：想哪天开始上班、打不打算加急 */
   plan?: { start?: string; premium?: boolean };
-  /** 读研读博的申请：每个项目的名字、截止日期和状态。只留在这台手机上 */
+  /** 读研读博的申请：每个项目的名字、截止日期和状态。不会发给爸妈 */
   grad?: { id: number; school: string; program: string; due?: string; status: string }[];
   /** 最近一次报平安的时间（毫秒）。只有在分享设置里打开了"报平安"才会发给爸妈 */
   safe?: number;
@@ -90,6 +90,28 @@ function load(): Profile {
 
 export function update(patch: Partial<Profile>): void {
   state = { ...state, ...patch };
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // 同上
+  }
+  listeners.forEach((l) => l());
+}
+
+/** 现在这一份（不在界面组件里时用） */
+export function getProfile(): Profile {
+  return state;
+}
+
+/** 每次内容变了就通知一声。返回的函数用来取消 */
+export function subscribe(l: () => void): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+/** 整份换掉：登录后用账号里的那一份时用 */
+export function replaceAll(p: Profile): void {
+  state = p;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {

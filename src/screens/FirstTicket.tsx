@@ -1,4 +1,6 @@
 // 第一次打开看到的：先选出自己的路线（一个一个路口选），再在空票上填学校和毕业日期，点"出票"。
+import { accountEnabled, useAccount } from '../lib/account';
+import { useNav } from '../nav';
 import { useEffect, useRef, useState } from 'react';
 import { Arrow } from '../components/Icons';
 import { PathPicker } from '../components/PathPicker';
@@ -12,6 +14,13 @@ import { SFX, haptic } from '../lib/sound';
 import { update } from '../lib/store';
 
 export function FirstTicket() {
+  const acct = useAccount();
+  const nav = useNav();
+  const signed = !!acct.email && !acct.expired;
+  // 换了手机的人要能从第一屏直接登录，把以前的内容取回来
+  const note = signed
+    ? <span className="first-note">已登录 {acct.email}。出票后会自动存到你的账号里。</span>
+    : <span className="first-note">不用注册。你填的内容只存在这台手机上。{accountEnabled && <> <button className="first-link" onClick={() => nav.push({ name: 'account' })}>已有账号？登录</button></>}</span>;
   const [step, setStep] = useState<'path' | 'ticket'>('path');
   const [path, setPath] = useState<PathAnswers>({});
   const [school, setSchool] = useState('uiuc');
@@ -79,7 +88,7 @@ export function FirstTicket() {
       <div className="footer">
         <button className="primary pressable" disabled={!done} onClick={() => setStep('ticket')}>{done ? '下一步：填学校和毕业日期' : '选完再往下'}</button>
         <button className="text-btn pressable" onClick={() => update({ peek: true })}>先看看示例</button>
-        <span className="first-note">不用注册。你填的内容只存在这台手机上。</span>
+        {note}
       </div>
     </div>
   );
@@ -113,7 +122,7 @@ export function FirstTicket() {
       <div className="footer">
         <button className="primary pressable" disabled={!end} onClick={issue}>出票</button>
         <button className="text-btn pressable" onClick={() => setStep('path')}>回去改路线</button>
-        <span className="first-note">不用注册。你填的内容只存在这台手机上。</span>
+        {note}
       </div>
     </div>
   );

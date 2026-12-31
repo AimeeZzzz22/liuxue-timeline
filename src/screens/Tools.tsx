@@ -1,5 +1,6 @@
 // "工具"这一栏：平时会回来用的三样东西，加上搜索和名词表。
-// 这里填的日期只留在这台手机上，不会发给爸妈。
+// 这里填的日期不会发给爸妈。不登录时只留在这台手机上；登录后会存一份到自己的账号里。
+import { useWhere } from '../lib/account';
 import { Chevron, Search } from '../components/Icons';
 import { fmtShortCN, todayLocal } from '../lib/dates';
 import { useProfile } from '../lib/store';
@@ -7,6 +8,7 @@ import { defaultTripMode, docAlerts, docInfos, tripChecks, unemployment, unemplo
 import { useNav, type Route } from '../nav';
 
 export function Tools() {
+  const where = useWhere();
   const p = useProfile();
   const nav = useNav();
   const today = todayLocal();
@@ -73,7 +75,7 @@ export function Tools() {
           </section>
         ))}
 
-        <p className="footnote">这里填的日期只保存在这台手机上，不会发给爸妈，也不会上传。我们不需要、也不保存证件号码和照片。</p>
+        <p className="footnote">这里填的日期{where}。我们不需要、也不保存证件号码和照片。</p>
       </div>
     </div>
   );

@@ -12,6 +12,9 @@ import { Navigator, type Route } from './nav';
 import { Ask } from './screens/Ask';
 import { PathEdit } from './screens/PathEdit';
 import { About } from './screens/About';
+import { AccountScreen } from './screens/AccountScreen';
+import { startAccount, useAccount } from './lib/account';
+import { useNav } from './nav';
 import { Apply } from './screens/Apply';
 import { Detail } from './screens/Detail';
 import { Grad } from './screens/Grad';
@@ -50,10 +53,13 @@ const TABS: { id: Tab; label: string; icon: () => React.JSX.Element }[] = [
 function Root() {
   const p = useProfile();
   const [tab, setTab] = useState<Tab>('route');
+  const acct = useAccount();
+  const nav = useNav();
   // 第一次打开：还没出票，也没选"先看看示例"，就只有出票这一屏，没有底部导航
   if (p.demo && !p.peek) return <FirstTicket />;
   return (
     <>
+      {acct.conflict && <button className="acct-banner pressable" onClick={() => nav.push({ name: 'account' })}><b>账号里的内容和这台手机上的不一样</b><span>去选留哪一份</span></button>}
       <div className="tab-body">
         {tab === 'route' && <Home />}
         {tab === 'tools' && <Tools />}
@@ -91,6 +97,7 @@ function render(r: Route) {
   if (r.name === 'pstation') return <ParentStation id={r.id} />;
   if (r.name === 'about') return <About parent={r.parent} />;
   if (r.name === 'path') return <PathEdit />;
+  if (r.name === 'account') return <AccountScreen />;
   if (r.name === 'apply') return <Apply />;
   if (r.name === 'plan') return <Plan />;
   if (r.name === 'grad') return <Grad />;
@@ -113,6 +120,8 @@ function KidApp() {
   const p = useProfile();
   useTheme(p.school);
   useEffect(() => setSoundOn(p.sound), [p.sound]);
+  // 登录了账号的话，开始和账号对齐；没登录时这一句什么都不做
+  useEffect(() => startAccount(), []);
   // 自动同步：有分享在进行时，内容一变就推到服务器（稍等一下再推，免得连点几下推好几次）；断网恢复后补推
   useEffect(() => {
     if (!syncEnabled || !p.sync?.token) return;

@@ -1,4 +1,5 @@
 // 工具：证件有效期。只记日期，按规则算出哪天到期、现在要不要处理。
+import { useWhere } from '../lib/account';
 import { DateRow, StatusChip } from '../components/Fields';
 import { Header, Source } from '../components/Parts';
 import { GUIDES_VERIFIED_ON } from '../content/guides';
@@ -10,6 +11,7 @@ import { docInfos, type DocKey } from '../lib/tools';
 import { useNav } from '../nav';
 
 export function Docs() {
+  const where = useWhere();
   const p = useProfile();
   const nav = useNav();
   const today = todayLocal();
@@ -53,7 +55,7 @@ export function Docs() {
           <span>护照要多留 6 个月、旅行签字在读管 12 个月而 OPT 期间只管 6 个月，是学校出入境页面上写的要求。</span>
           {school.covered && <Source name={school.officeName + ' · 出入境'} url="https://isss.illinois.edu/students/f1j1-travel/" on={GUIDES_VERIFIED_ON} />}
         </div>
-        <p className="footnote">这里的日期只保存在这台手机上，不会发给爸妈，也不会上传。到期提醒是按规则算出来的，具体情况以学校国际学生办公室为准。</p>
+        <p className="footnote">这里的日期{where}。到期提醒是按规则算出来的，具体情况以学校国际学生办公室为准。</p>
       </div>
     </div>
   );

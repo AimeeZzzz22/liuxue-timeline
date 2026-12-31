@@ -1,3 +1,4 @@
+import { useAccount } from '../lib/account';
 import { myTiles } from '../lib/mine';
 import { useEffect, useRef } from 'react';
 import { Arrow, Chevron, Search } from '../components/Icons';
@@ -20,6 +21,8 @@ function greeting(h: number): string {
 let entered = false;
 
 export function Home() {
+  const acctNow = useAccount();
+  const signedInNow = !!acctNow.email && !acctNow.expired;
   const p = useProfile();
   const nav = useNav();
   const covered = useRootCovered();
@@ -117,7 +120,7 @@ export function Home() {
         </div>
 
         <div className="rise">
-          <Section title="我的情况" right={<span className="count">只存在这台手机上</span>}>
+          <Section title="我的情况" right={<span className="count">{signedInNow ? '只有你能看' : '只存在这台手机上'}</span>}>
             <div className="my-tiles">
               {tiles.map((t) => (
                 <button key={t.key} className={'my-tile pressable is-' + t.tone} onClick={() => nav.push({ name: t.to })}>

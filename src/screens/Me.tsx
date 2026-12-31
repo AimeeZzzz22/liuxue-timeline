@@ -9,15 +9,21 @@ import { stopShare } from '../lib/sharing';
 import { update, useProfile, wipeAll } from '../lib/store';
 import { Chevron } from '../components/Icons';
 import { useNav } from '../nav';
+import { accountEnabled, forget, useAccount } from '../lib/account';
+import { statusText } from './AccountScreen';
 
 export function Me() {
   const p = useProfile();
   const nav = useNav();
+  const acct = useAccount();
+  const signed = !!acct.email && !acct.expired;
   // 删除数据要点两次；删之前先让发给爸妈的链接失效，免得服务器上留着一份没人能管的内容
   const [del, setDel] = useState<'idle' | 'ask' | 'busy' | 'offline'>('idle');
   const wipe = async () => {
     setDel('busy');
     if ((await stopShare(p)) === 'offline') { setDel('offline'); return; }
+    // 先在这台手机上退出账号，不然清空以后又会从账号里取回来
+    forget();
     wipeAll();
   };
   return (
@@ -41,6 +47,14 @@ export function Me() {
         )}
 
         <button className="primary pressable" onClick={() => nav.push({ name: 'setup' })}>{p.demo ? '填我自己的信息' : '修改'}</button>
+
+        {accountEnabled && (
+          <div className="card list">
+            <button className="nav-row pressable" onClick={() => nav.push({ name: 'account' })}>
+              <span><b>账号</b><small>{signed ? `${acct.email} · ${statusText(acct, p.demo)}` : acct.expired ? '登录过期了，点这里重新登录' : '没登录 · 登录后换手机也能找回'}</small></span><Chevron />
+            </button>
+          </div>
+        )}
 
         <div className="card list">
           <button className="nav-row pressable" onClick={() => nav.push({ name: 'remind' })}>
@@ -67,7 +81,7 @@ export function Me() {
         {!p.demo && (
           <div className="card pad">
             <span className="card-title">删除我的数据</span>
-            <span className="small">会先让发给爸妈的链接失效，再清空这台手机上你填的全部内容。删了找不回来。</span>
+            <span className="small">会先让发给爸妈的链接失效，再清空这台手机上你填的全部内容。{signed ? '同时在这台手机上退出账号；账号里存的那一份不会删，要删请到“账号”里删。' : '删了找不回来。'}</span>
             {del === 'offline' && <span className="small danger-text" role="alert">没连上服务器，链接还没失效，所以先没有删。连上网后再试一次。</span>}
             {del === 'idle' || del === 'offline'
               ? <button className="outline pressable" onClick={() => setDel('ask')}>删除我的数据</button>
@@ -75,7 +89,7 @@ export function Me() {
           </div>
         )}
 
-        <p className="footnote">你填的内容保存在这台手机上。只有你在“家人”里选择分享的那几项会发给爸妈；“工具”里填的证件日期和工作日期不会发给任何人。</p>
+        <p className="footnote">你填的内容保存在这台手机上{signed ? '，并存了一份到你的账号里（只有你能看）' : ''}。只有你在“家人”里选择分享的那几项会发给爸妈；“工具”里填的证件日期和工作日期不会发给爸妈。</p>
       </div>
     </div>
   );

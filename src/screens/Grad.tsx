@@ -1,4 +1,5 @@
 // 工具：读研读博的申请。面向已经在美国读书、想接着读的人：记每个项目的截止日期和状态。
+import { useWhere } from '../lib/account';
 import { useState } from 'react';
 import { DateRow } from '../components/Fields';
 import { Header, Source } from '../components/Parts';
@@ -11,6 +12,7 @@ const LABEL = Object.fromEntries(STATUS);
 const CHIP: Record<string, string> = { todo: 'st-empty', sent: 'chip-soft', interview: 'st-soon', admit: 'st-ok', wait: 'st-soon', reject: 'st-empty' };
 
 export function Grad() {
+  const where = useWhere();
   const p = useProfile();
   const today = todayLocal();
   const list = p.grad ?? [];
@@ -58,7 +60,7 @@ export function Grad() {
           <span>换到更高的学位层级要办新的 I-20，新项目要在 5 个月内开学。开始新项目时，没用完的 OPT 会自动终止；读完之后，可以再有 12 个月 OPT。换学校的话，由现在的学校把 SEVIS 记录转过去。</span>
           <Source name="USCIS 政策手册 · Practical Training" url="https://uscis.gov/node/92821" on={STATUS_VERIFIED_ON} />
         </div>
-        <p className="footnote">这里的内容只保存在这台手机上，不会发给爸妈，也不会上传。各学校的申请要求以学校官网为准。</p>
+        <p className="footnote">这里的内容{where}。各学校的申请要求以学校官网为准。</p>
       </div>
     </div>
   );

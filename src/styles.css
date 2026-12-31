@@ -784,3 +784,20 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
   .turn span { font-size: 14px; opacity: 0.85; }
   .turn svg { width: 44px; height: 44px; }
 }
+
+/* ---------- 账号 ---------- */
+input[type='email'], input[type='password'] { font: inherit; color: inherit; -webkit-user-select: text; user-select: text; width: 100%; min-height: 48px; padding: 12px; border-radius: 12px; border: 2px solid #CBD6D2; background: #FFFFFF; font-size: 16px; -webkit-appearance: none; appearance: none; }
+input[type='email']:focus, input[type='password']:focus { border-color: var(--primary); outline: 0; }
+.acct-form { display: flex; flex-direction: column; gap: 10px; }
+.acct-form .seg button { font-size: 14px; padding: 0 6px; }
+.acct-form .primary { margin-top: 6px; }
+.acct-mail { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.acct-conflict { gap: 10px; border: 2px solid #E0A93B; }
+.acct-side { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--bg); }
+.acct-side b { font-size: 14px; }
+.acct-side small { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.acct-banner { flex: none; margin: calc(8px + var(--safe-top)) 16px 0; padding: 10px 14px; border-radius: 14px; background: #FFF6E3; color: #5A3A00; display: flex; flex-direction: column; gap: 1px; text-align: left; }
+.acct-banner b { font-size: 14px; }
+.acct-banner span { font-size: 13px; text-decoration: underline; }
+.acct-banner + .tab-body .scroll { padding-top: 0; }
+.first-link { font-size: 12px; font-weight: 700; color: var(--primary); text-decoration: underline; padding: 6px 2px; }
