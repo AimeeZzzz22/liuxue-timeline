@@ -25,7 +25,7 @@ export interface SavedEvent {
   jobs?: Job[];
 }
 
-export interface Opt { label: string; value: string; /** 选了这个，顺便记下的几样 */ set?: Answers }
+export interface Opt { label: string; value: string; /** 选了这个，顺便记下的几样 */ set?: Answers; /** 选了这个就直接去那一页，不用再看一页结果 */ to?: Route }
 export interface DateField { key: string; label: string; min?: string; max?: string; /** 以前填过的，先放进去 */ init?: string }
 export interface Question {
   key: string;
@@ -438,7 +438,7 @@ const study: Def = {
   questions({ p }, a) {
     const out: Question[] = [];
     if (onOpt(p) && needEad(p, a)) out.push(eadQuestion(p, 'OPT 结束以后，要在 60 天内接上。'));
-    out.push({ key: 'where', q: '去哪读？', hint: '留在本校和换学校，办的东西不一样。', opts: [day(isU(p) ? '留在 UIUC' : '留在本校', 'stay'), day('换学校', 'move'), day('还没录取，先选学校', 'none')] });
+    out.push({ key: 'where', q: '去哪读？', hint: '留在本校和换学校，办的东西不一样。', opts: [day(isU(p) ? '留在 UIUC' : '留在本校', 'stay'), day('换学校', 'move'), { ...day('还没录取，先选学校', 'none'), to: { name: 'grad' } }] });
     return out;
   },
   outcome({ p, today }, a, s) {

@@ -119,7 +119,7 @@ function Ask({ q, ans, onAnswer, onDates, onFact }: { q: Question; ans: Answers;
         </div>
       </div>
       <div className="footer ev-opts">
-        {!two && !fact && q.opts.map((o) => <button key={o.value + o.label} className="ev-opt pressable" aria-pressed={ans[q.key] === o.value} onClick={() => onAnswer(o.value, o.set)}>{o.label}</button>)}
+        {!two && !fact && q.opts.map((o) => <button key={o.value + o.label} className="ev-opt pressable" aria-pressed={ans[q.key] === o.value} onClick={() => (o.to ? nav.push(o.to) : onAnswer(o.value, o.set))}>{o.label}</button>)}
         {!fact && one && <OtherDay label={q.datesLabel ?? '别的日子'} field={one} startOpen={!q.opts.length} onPick={(v) => onAnswer(v)} />}
         {pair && !two && <button className="ev-opt pressable" onClick={() => setTwo(true)}>{q.datesLabel ?? '别的日子'}</button>}
         {pair && two && <TwoDays fields={pair} value={val} onChange={(k, v) => setVal((x) => ({ ...x, [k]: v }))} onDone={() => onDates(Object.fromEntries(pair.map((f) => [f.key, val[f.key] ?? f.init ?? ''])))} />}
