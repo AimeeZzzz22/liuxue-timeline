@@ -263,7 +263,9 @@ section { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 
 /* ---------- 表单：首次设置、我的 ---------- */
 input { font: inherit; color: inherit; -webkit-user-select: text; user-select: text; }
-input[type='date'] { min-height: 48px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--primary); background: #FFFFFF; font-size: 17px; font-weight: 700; -webkit-appearance: none; appearance: none; min-width: 0; }
+.date-btn { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--primary); background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.date-btn i { display: flex; color: var(--muted); transform: rotate(90deg); }
+.date-btn.is-empty span { color: var(--muted); }
 select { font: inherit; color: inherit; min-height: 48px; padding: 0 40px 0 12px; border-radius: 12px; border: 2px solid var(--primary); font-size: 17px; font-weight: 700; -webkit-appearance: none; appearance: none; min-width: 0; text-overflow: ellipsis;
   background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%234D5C59' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 12px center; }
 .label { font-size: 13px; font-weight: 700; color: var(--muted); padding-top: 6px; margin-bottom: -4px; }
@@ -560,8 +562,8 @@ select { font: inherit; color: inherit; min-height: 48px; padding: 0 40px 0 12px
 .doc-until .num { font-size: 15px; }
 .date-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .date-row > span { font-size: 13px; font-weight: 700; color: var(--muted); flex: none; }
-.date-row input[type='date'] { flex: 1; max-width: 190px; min-height: 44px; font-size: 16px; border-width: 2px; border-color: #CBD6D2; }
-.date-row input[type='date']:focus { border-color: var(--primary); outline: 0; }
+.date-row .date-btn { flex: 0 0 164px; width: 164px; min-height: 44px; padding: 0 8px; justify-content: center; font-size: 15px; border-color: #CBD6D2; white-space: nowrap; }
+.date-row .date-btn i { display: none; }
 
 .meter-card { gap: 10px; }
 .meter-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -657,7 +659,8 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 .ticket.is-blank .ticket-route b { opacity: 0.34; }
 .first-fields { gap: 8px; padding-top: 12px; }
 .first-fields .label { padding-top: 4px; margin-bottom: 0; }
-.first-fields input[type='date'], .first-fields select { width: 100%; }
+.first-fields .hint { margin-top: 0; }
+.first-fields select { width: 100%; }
 .first-at { display: flex; flex-direction: column; gap: 8px; animation: ppRise 0.45s cubic-bezier(0.2, 1.1, 0.4, 1); }
 .seg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
@@ -699,7 +702,6 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 .alert.is-info { background: var(--soft); color: var(--ink); }
 .alert small { font-size: 13px; line-height: 1.6; }
 .date-row > span { flex: 1 1 auto; white-space: normal; line-height: 1.35; }
-.date-row input[type='date'] { flex: 0 0 168px; }
 .path-list b { font-size: 16px; }
 .grad { gap: 10px; }
 .grad-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; }
@@ -867,7 +869,18 @@ input[type='email']:focus, input[type='password']:focus { border-color: var(--pr
 .ev-date { display: flex; flex-direction: column; gap: 8px; }
 .ev-date label { display: flex; flex-direction: column; gap: 6px; }
 .ev-date .label { padding-top: 2px; margin-bottom: 0; }
-.ev-date input[type='date'] { width: 100%; min-height: 52px; }
+/* 点开“别的日子”以后，上面几个先收起来，让日历放得下 */
+.ev-opts:has(.ev-date) > .ev-opt, .ask-stage:has(.ev-date) > .two-btn, .ask-stage:has(.ev-date) > .ev-opt { display: none; }
+.ev-date-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.ev-date-head b { font-size: 16px; font-weight: 900; }
+.ev-date-head .text-btn { padding: 0 4px; }
+.ev-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ev-two button { min-height: 60px; padding: 8px 10px; border-radius: 16px; border: 2px solid #CBD6D2; background: #FFFFFF; display: flex; flex-direction: column; justify-content: center; gap: 1px; transition: border-color 180ms ease; }
+.ev-two button.is-on { border-color: var(--primary); }
+.ev-two small { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.4; }
+.ev-two b { font-size: 15px; font-weight: 900; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.ev-two b span { white-space: nowrap; }
+.ev-two b.is-empty { color: var(--muted); font-weight: 700; }
 .ev-date .primary { margin-top: 4px; }
 
 .ev-head { display: flex; align-items: flex-start; gap: 14px; padding: 8px 2px 2px; }
@@ -942,3 +955,51 @@ input[type='email']:focus, input[type='password']:focus { border-color: var(--pr
 .nb { white-space: nowrap; }
 .toast-row .line { display: block; }
 @media (prefers-reduced-motion: reduce) { .ev-in, .ev-bar button, .ask-stage.is-next { animation: none; } .ev-step .s, .ev-tick circle, .ev-tick path { transition: none; } }
+
+/* ---------- 选日子的日历 ---------- */
+.cal { align-self: stretch; padding: 4px 10px 8px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(22, 33, 31, 0.07); }
+.ask-now .cal { padding: 0; box-shadow: none; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.cal-title { display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px 0 6px; border-radius: 12px; font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.cal-title i { display: flex; color: var(--primary); transform: rotate(90deg); transition: transform 260ms var(--ease); }
+.cal-title.is-open i { transform: rotate(-90deg); }
+.cal-turn { display: flex; gap: 2px; }
+.cal-turn button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: var(--primary); }
+.cal-turn button:disabled { color: #B9C5C1; }
+.cal-ok { min-height: 40px; padding: 0 14px; border-radius: 12px; background: var(--soft); color: var(--primary); font-size: 14px; font-weight: 800; }
+/* 两种样子一样高，换来换去面板不会跳 */
+.cal-days, .cal-ym { height: 300px; animation: calIn 0.24s var(--ease) both; }
+@keyframes calIn { from { opacity: 0; transform: scale(0.97); } }
+.cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 28px; align-items: center; text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+.cal-view { overflow: hidden; touch-action: pan-y; }
+.cal-track { display: flex; width: 300%; transform: translate3d(-33.3333%, 0, 0); will-change: transform; }
+.cal-month { flex: 0 0 33.3333%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 44px; }
+.cal-month button { display: flex; align-items: center; justify-content: center; }
+.cal-month span { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cal-month button:not(:disabled):active span { background: var(--soft); }
+.cal-month .is-today span { box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-month button:disabled span { color: #A3B0AC; font-weight: 500; }
+.cal-month .is-on span { background: var(--primary) !important; color: #FFFFFF; box-shadow: none; animation: calPick 0.26s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes calPick { from { transform: scale(0.7); } }
+.cal-label { display: flex; align-items: center; justify-content: space-between; height: 26px; font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 6px; }
+.cal-turn.is-small button { width: 40px; height: 32px; }
+.cal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 6px; }
+.cal-grid button { height: 40px; border-radius: 12px; font-size: 16px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.cal-grid button:disabled { color: #A3B0AC; font-weight: 500; }
+.cal-grid .is-on { background: var(--primary); color: #FFFFFF; }
+.cal-sheet { gap: 10px; }
+.cal-sheet-head { align-self: stretch; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.cal-sheet-head b { font-size: 18px; font-weight: 900; }
+.cal-sheet-head .text-btn { padding: 0 4px; }
+/* 矮一点的手机：格子收一收；问题留在上面不被挤掉，下面放不下就滚 */
+@media (max-height: 720px) {
+  .cal-days, .cal-ym { height: 256px; }
+  .cal-month { grid-auto-rows: 38px; }
+  .cal-month span { width: 36px; height: 36px; font-size: 16px; }
+  .cal-label { height: 22px; }
+  .cal-grid button { height: 34px; font-size: 15px; }
+  .cal-turn.is-small button { height: 28px; }
+}
+.screen:has(> .ev-opts .ev-date) > .scroll { flex: 0 0 auto; overflow: visible; padding-bottom: 0; }
+.screen:has(> .ev-opts .ev-date) > .ev-opts { flex: 1 1 0; min-height: 0; overflow-y: auto; justify-content: flex-start; padding-top: 14px; }
+@media (prefers-reduced-motion: reduce) { .cal-days, .cal-ym, .cal-month .is-on span { animation: none; } .cal-title i { transition: none; } }

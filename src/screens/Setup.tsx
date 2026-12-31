@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DateInput } from '../components/Calendar';
 import { Header } from '../components/Parts';
 import { SCHOOLS } from '../content/schools';
 import { fmtCN, optWindow, todayLocal } from '../lib/dates';
@@ -67,10 +68,10 @@ export function Setup() {
             </div>
 
             <span className="label">项目结束日期</span>
-            <label className="card field col">
+            <div className="card field col">
               <small>看 I-20 第一页的 Program End Date</small>
-              <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
-            </label>
+              <DateInput label="项目结束日期" value={end || undefined} onChange={(v) => setEnd(v ?? '')} />
+            </div>
 
             <span className="label">你的专业是 STEM 吗</span>
             <div className="seg" role="radiogroup" aria-label="你的专业是 STEM 吗">

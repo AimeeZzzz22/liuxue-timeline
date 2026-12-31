@@ -2,6 +2,7 @@
 import { accountEnabled, useAccount } from '../lib/account';
 import { useNav } from '../nav';
 import { useEffect, useRef, useState } from 'react';
+import { DateInput } from '../components/Calendar';
 import { Arrow } from '../components/Icons';
 import { PathPicker } from '../components/PathPicker';
 import { SCHOOLS } from '../content/schools';
@@ -130,7 +131,7 @@ export function FirstTicket() {
               {[['uiuc', 'UIUC'], ['other', '其他学校']].map(([id, name]) => <button key={id} role="radio" aria-checked={school === id} className={'pressable' + (school === id ? ' is-on' : '')} onClick={() => setSchool(id)}>{name}</button>)}
             </div>
             <span className="label">哪天毕业</span>
-            <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} aria-label="哪天毕业" />
+            <DateInput label="哪天毕业" value={end || undefined} onChange={(v) => setEnd(v ?? '')} />
             <span className="hint">就是 I-20 第一页上的 Program End Date。记不清先填大概的，之后能改。</span>
             {end && (
               <div className="first-at">

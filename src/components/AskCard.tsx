@@ -44,7 +44,7 @@ function AskStage({ row, place, stage, setStage, onDone }: { row: Row; place: Pl
     </>
   );
   if (stage === 'card') {
-    const start: DateField = { key: 'eadStart', label: '开始日期（Valid From）' }, end: DateField = { key: 'eadEnd', label: '到期日期（Card Expires）', min: card.eadStart };
+    const start: DateField = { key: 'eadStart', label: '开始日期 Valid From' }, end: DateField = { key: 'eadEnd', label: '到期日期 Card Expires', min: card.eadStart };
     const stem = row.id === 'stem';
     return (
       <>

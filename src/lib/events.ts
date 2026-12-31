@@ -155,7 +155,7 @@ const eadQuestion = (p: Profile, hint: string): Question => ({
   key: 'ead', q: 'EAD 卡上的\n两个日子是？', hint, toDocs: true,
   // 还在读的人点到上班以后的事：没有卡，不能把他卡在这一题
   opts: onOpt(p) ? [] : [day('还没有这张卡', 'no')], datesLabel: '填卡上的日子',
-  dates: [{ key: 'eadStart', label: '开始日期（Valid From）' }, { key: 'eadEnd', label: '到期日期（Card Expires）' }]
+  dates: [{ key: 'eadStart', label: '开始日期 Valid From' }, { key: 'eadEnd', label: '到期日期 Card Expires' }]
 });
 /** 还没有工卡：上班以后的几件事都还轮不到 */
 const noCard: Outcome = {

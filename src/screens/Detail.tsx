@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { DateInput } from '../components/Calendar';
 import { RollNumber } from '../components/Motion';
 import { Header, PolicyTag, Source, Todos } from '../components/Parts';
 import { useSheet } from '../components/Sheet';
@@ -80,10 +81,10 @@ export function Detail({ id }: { id: number }) {
         <Todos p={p} s={s} today={today} locked={st === 'done'} />
 
         {id === 5 && st === 'now' && p.checked['5-0'] && (
-          <label className="card field col">
+          <div className="card field col">
             <span><b>新 I-20 是哪天签发的</b><small>填了之后，我们帮你算 I-765 的 30 天期限</small></span>
-            <input type="date" value={p.i20Issued ?? ''} max={today} onChange={(e) => update({ i20Issued: e.target.value || undefined, ...(p.app?.kind === 'opt' ? { app: { ...p.app, steps: { ...p.app.steps, i20: e.target.value || undefined } } } : {}) })} />
-          </label>
+            <DateInput label="I-20 签发日" value={p.i20Issued} max={today} clear onChange={(v) => update({ i20Issued: v, ...(p.app?.kind === 'opt' ? { app: { ...p.app, steps: { ...p.app.steps, i20: v } } } : {}) })} />
+          </div>
         )}
 
         <GuideBlock id={id} p={p} school={school} startOpen={st === 'now'} />
