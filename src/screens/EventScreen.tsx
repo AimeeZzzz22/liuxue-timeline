@@ -11,7 +11,7 @@ import { GUIDES, GUIDES_VERIFIED_ON } from '../content/guides';
 import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { todayLocal } from '../lib/dates';
-import { EVENTS, activeEvents, dueRows, factsOf, planRows, refill, type Answers, type EventId, type Outcome, type Pack, type Question } from '../lib/events';
+import { EVENTS, activeEvents, dueRows, factsOf, planRows, refill, titleOf, type Answers, type EventId, type Outcome, type Pack, type Question } from '../lib/events';
 import { markRow, putInPlan, takeOut } from '../lib/plan';
 import { SFX, haptic } from '../lib/sound';
 import { getProfile, setDocs, setTrip, useProfile } from '../lib/store';
@@ -82,7 +82,7 @@ function Running({ id, out, onEdit }: { id: EventId; out: Outcome; onEdit: () =>
   const app = id === 'grad' || id === 'stem', work = id === 'change' || id === 'lost';
   return (
     <div className="screen">
-      <Header title={def.title} sub="在我的计划里" />
+      <Header title={titleOf(id, p)} sub="在我的计划里" />
       <div className="scroll">
         <Result out={out} />
         {due && <AskCard row={due} place="bottom" />}

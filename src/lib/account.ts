@@ -63,7 +63,9 @@ export function fromCloud(data: unknown): Profile | null {
   // 和 store.ts 里读手机上那一份的规则一样：示例数据里的日期不能混进来
   const took = d.took && typeof d.took === 'object' && !Array.isArray(d.took) ? d.took : undefined;
   const events = d.events && typeof d.events === 'object' && !Array.isArray(d.events) ? d.events : undefined;
-  return upgrade({ ...DEMO, i20Issued: undefined, doneWhen: {}, checked: {}, ...d, took, events, demo: false, peek: undefined });
+  // 小路线上的记录只认“键是字、值也是字”的，别的丢掉这一项
+  const notes = (x: unknown): Record<string, string> | undefined => (x && typeof x === 'object' && !Array.isArray(x) && Object.values(x).every((v) => typeof v === 'string') ? (x as Record<string, string>) : undefined);
+  return upgrade({ ...DEMO, i20Issued: undefined, doneWhen: {}, checked: {}, ...d, took, events, small: notes(d.small), nag: notes(d.nag), demo: false, peek: undefined });
 }
 
 export type Action = 'none' | 'push' | 'adopt' | 'synced' | 'conflict';

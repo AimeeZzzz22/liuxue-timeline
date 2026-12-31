@@ -3,6 +3,7 @@ import { Flag, Grid, People, Person } from './components/Icons';
 import { AdmitHost } from './components/Admit';
 import { ToastBar } from './components/ToastBar';
 import { SheetHost } from './components/Sheet';
+import { TellHost } from './components/Tell';
 import { schoolById } from './content/schools';
 import { todayLocal } from './lib/dates';
 import { pushIfChanged } from './lib/sharing';
@@ -146,6 +147,7 @@ function KidApp() {
       <Navigator root={<Root />} render={render} />
       <ToastBar />
       <AdmitHost />
+      <TellHost />
     </SheetHost>
   );
 }

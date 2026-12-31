@@ -17,16 +17,16 @@ type Stage = 'ask' | 'day' | 'card' | 'job' | 'start' | 'result';
 /** 点了“是”以后，还要不要多问一句 */
 const second = (r: Row): Stage | null => (r.kind === 'card' || r.kind === 'job' || r.kind === 'result' ? r.kind : r.when ? 'day' : null);
 
-interface BodyProps { row: Row; place: Place; from?: Stage; onDone?: () => void; /** 办完只说这一件，不说接下来 */ brief?: boolean }
-export function AskBody({ row, place, from = 'ask', onDone, brief }: BodyProps) {
+interface BodyProps { row: Row; place: Place; from?: Stage; onDone?: () => void; /** 办完只说这一件，不说接下来 */ brief?: boolean; /** 不走计划，由外面来记（首页的小路线） */ onMark?: (on: string, extra?: Answers) => void }
+export function AskBody({ row, place, from = 'ask', onDone, brief, onMark }: BodyProps) {
   const [stage, setStage] = useState<Stage>(from);
-  return <Grow><div className={'ask-stage' + (stage === from ? '' : ' is-next')} key={stage}><AskStage row={row} place={place} stage={stage} setStage={setStage} onDone={onDone} brief={brief} /></div></Grow>;
+  return <Grow><div className={'ask-stage' + (stage === from ? '' : ' is-next')} key={stage}><AskStage row={row} place={place} stage={stage} setStage={setStage} onDone={onDone} brief={brief} onMark={onMark} /></div></Grow>;
 }
 
-function AskStage({ row, place, stage, setStage, onDone, brief }: Omit<BodyProps, 'from'> & { stage: Stage; setStage: (s: Stage) => void }) {
+function AskStage({ row, place, stage, setStage, onDone, brief, onMark }: Omit<BodyProps, 'from'> & { stage: Stage; setStage: (s: Stage) => void }) {
   const nav = useNav(), today = todayLocal();
   const [card, setCard] = useState<Answers>({});
-  const done = (on: string, extra?: Answers) => { onDone?.(); markRow(row, on, extra, place, brief); };
+  const done = (on: string, extra?: Answers) => { onDone?.(); if (onMark) onMark(on, extra); else markRow(row, on, extra, place, brief); };
   const yes = () => {
     if (row.kind === 'fill') { onDone?.(); nav.push({ name: 'event', id: row.id, fill: true }); return; }
     if (asksMore(row)) { onDone?.(); nav.push({ name: 'event', id: 'study' }); return; }

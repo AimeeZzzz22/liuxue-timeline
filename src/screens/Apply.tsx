@@ -12,9 +12,11 @@ import { update, useProfile } from '../lib/store';
 export function Apply({ kind }: { kind: AppKind }) {
   const where = useWhere(), p = useProfile(), today = todayLocal();
   const steps = appSteps(p, kind), v = appView(kind, steps, today);
-  // 首页的待办、票上的倒数、站点说明里的签发日期，看的都是同一份，所以一起改
+  // 首页的小路线、票上的倒数、站点说明里的签发日期，看的都是同一份，所以一起改
   const set = (key: StepKey, d?: string) => update({
     app: { kind, steps: { ...steps, [key]: d } },
+    // 以前一次跳过去、记成“不知道哪天”的：在这里填了日子，或者清掉了，都按这里的算
+    small: Object.fromEntries(Object.entries(p.small ?? {}).filter(([k]) => k !== `${kind === 'opt' ? 5 : 7}.${key}`)),
     ...(kind === 'opt' ? { checked: { ...p.checked, ...(d ? { '5-0': true } : {}), ...(key === 'filed' ? { [FILED_TODO]: !!d } : {}) }, ...(key === 'i20' ? { i20Issued: d } : {}) } : {})
   });
 

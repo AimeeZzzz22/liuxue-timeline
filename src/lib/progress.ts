@@ -33,9 +33,9 @@ export function parentStations(p: Profile): Station[] {
   return visibleStations(p).filter((s) => stateOf(p, s.id) !== 'skip');
 }
 
-/** 这一站有没有办过的痕迹：盖过章、勾过待办或材料，或者在“我找到实习了”里办过 CPT */
-const touched = (p: Profile, id: number): boolean =>
-  p.stamps.some((x) => x.station === id) || Object.keys(p.checked).some((k) => p.checked[k] && (k.startsWith(`${id}-`) || k.startsWith(`doc-${id}-`)))
+/** 这一站有没有办过的痕迹：盖过章、在小路线上走过、勾过待办或材料，或者在“我找到实习了”里办过 CPT */
+export const touched = (p: Profile, id: number): boolean =>
+  p.stamps.some((x) => x.station === id) || Object.keys(p.small ?? {}).some((k) => k.startsWith(`${id}.`)) || Object.keys(p.checked).some((k) => p.checked[k] && (k.startsWith(`${id}-`) || k.startsWith(`doc-${id}-`)))
   || (id === 4 && !!(p.events?.intern?.done?.cpt ?? p.events?.intern?.done?.i20));
 
 export interface Move {
@@ -76,15 +76,6 @@ export function countdownFor(p: Profile, id: number, today: string): Countdown |
   return { date, daysLeft, overdue: daysLeft < 0 };
 }
 
-/** 单条待办上的小标签，比如"还剩 22 天" */
-export function todoChip(p: Profile, id: number, index: number, today: string): string | null {
-  if (id === 5 && index === 1 && p.i20Issued && !hasFiled(p)) {
-    const left = countdownFor(p, id, today)!.daysLeft;
-    return left < 0 ? '已过期' : left === 0 ? '今天截止' : `还剩 ${left} 天`;
-  }
-  return null;
-}
-
 export function todoKey(id: number, index: number): string {
   return `${id}-${index}`;
 }
@@ -116,5 +107,5 @@ export function applyPath(p: Profile, a: PathAnswers, today: string): Partial<Pr
     current = a.after === 'study' ? STUDY_STATION : guess === 6 && p.current <= 5 ? 5 : guess;
   }
   const moved = current !== p.current;
-  return { path: next.path, stem: next.stem, askStem: next.askStem, current, ...(moved ? { checked: {}, i20Issued: undefined } : {}) };
+  return { path: next.path, stem: next.stem, askStem: next.askStem, current, ...(moved ? { checked: {}, small: undefined, i20Issued: undefined } : {}) };
 }

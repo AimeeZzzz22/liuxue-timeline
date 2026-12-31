@@ -2,14 +2,16 @@
 import { useState } from 'react';
 import { Header } from '../components/Parts';
 import { stationById } from '../content/stations';
+import { todayLocal } from '../lib/dates';
+import { smallCount } from '../lib/small';
 import { MIN_PASSWORD, nameOk, accountEnabled, deleteAccount, looksLikeEmail, resolveConflict, signIn, signOut, signUp, useAccount, type Account } from '../lib/account';
 import { useProfile, type Profile } from '../lib/store';
 import { useNav } from '../nav';
 
 /** 一句话说清一份资料大概是什么样，两份不一样时拿来比 */
 export function brief(p: Profile): string {
-  const done = Object.values(p.checked).filter(Boolean).length;
-  return `走到“${stationById(p.current).name}” · 勾了 ${done} 项待办 · ${p.stamps.length} 个章`;
+  const [done, all] = smallCount(p, todayLocal());
+  return `走到“${stationById(p.current).name}”，这一站走完 ${done} / ${all} 步 · ${p.stamps.length} 个章`;
 }
 
 function when(iso: string): string {

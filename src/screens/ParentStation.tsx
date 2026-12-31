@@ -6,6 +6,7 @@ import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { fmtShortCN, todayLocal } from '../lib/dates';
 import { countdownFor, doneCount, stateOf, parentStations } from '../lib/progress';
+import { smallCount } from '../lib/small';
 import { isShared, useIsPreview, useViewProfile } from '../lib/store';
 import { useNav } from '../nav';
 import { QAList } from './Ask';
@@ -24,9 +25,11 @@ export function ParentStation({ id }: { id: number }) {
   const note = school.parentNotes[id];
   const terms = termsFor(id);
   const qs = QUESTIONS[id] ?? [];
-  // 孩子分享了"截止日期和待办进度"时，在孩子现在这一步的说明里显示；没分享就没有这一块
+  // 孩子分享了"截止日期和进度"时，在孩子现在这一步的说明里显示；没分享就没有这一块
   const mine = st === 'now' && isShared(p, 'deadlines');
   const cd = mine ? countdownFor(p, id, todayLocal()) : null;
+  // 走完了几小步。以前发出去的链接里没有这两个数，还按三条待办说
+  const prog = mine ? p.prog ?? (preview ? smallCount(p, todayLocal()) : undefined) : undefined;
 
   return (
     <div className="screen parent">
@@ -47,7 +50,7 @@ export function ParentStation({ id }: { id: number }) {
           <div className="card pad explain">
             <span className="soft-title">孩子这一步的时间和进度</span>
             {cd && <span>{cd.overdue ? `最晚递交日是 ${fmtShortCN(cd.date)}，已经过了 ${Math.abs(cd.daysLeft)} 天。` : `最晚 ${fmtShortCN(cd.date)}递交，还有 ${cd.daysLeft} 天。`}</span>}
-            <span>这一步要做的 {s.todos.length} 件事，孩子已经做完 {doneCount(p, s)} 件。</span>
+            <span>{prog ? (prog[0] >= prog[1] ? `这一步分 ${prog[1]} 小步，孩子都走完了。` : `这一步分 ${prog[1]} 小步，孩子已经走完 ${prog[0]} 步。`) : `这一步要做的 ${s.todos.length} 件事，孩子已经做完 ${doneCount(p, s)} 件。`}</span>
           </div>
         )}
 

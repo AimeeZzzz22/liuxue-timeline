@@ -10,6 +10,7 @@ import { fmtShortCN } from '../lib/dates';
 import { parentStations } from '../lib/progress';
 import { useState } from 'react';
 import { useIsPreview, useViewProfile } from '../lib/store';
+import { openTell } from '../lib/tell';
 import { useNav } from '../nav';
 
 const REPLIES = ['太好了，辛苦了！', '为你高兴，注意休息。', '周末视频庆祝一下？'];
@@ -27,7 +28,8 @@ export function ParentCard({ station, k, root: isRoot = false }: { station: numb
     setTimeout(() => setCopied(''), 2200);
   };
   const m = milestone(station, k);
-  const rec = p.stamps.find((x) => x.station === station && x.key === k);
+  // 每学期都有的那个章，说最近那一次
+  const rec = [...p.stamps].reverse().find((x) => x.station === station && x.key === k);
   const list = parentStations(p);
   const pos = list.findIndex((x) => x.id === station);
   const root = useRef<HTMLDivElement>(null), ticket = useRef<HTMLDivElement>(null), wrap = useRef<HTMLDivElement>(null), seal = useRef<SVGSVGElement>(null);
@@ -72,6 +74,7 @@ export function ParentCard({ station, k, root: isRoot = false }: { station: numb
         <p className="footnote rise">{preview ? '爸妈点一句会复制下来，再去微信发给你。' : '点一句会复制下来，再去微信发给孩子。'}</p>
         {isRoot && <button className="outline pressable rise" onClick={() => nav.push({ name: 'parent' })}>看看孩子的整条路线</button>}
       </div>
+      {preview && !p.demo && <div className="footer"><button className="primary pressable" onClick={() => openTell(station, k)}>{rec.told ? '再发一次给爸妈' : '告诉爸妈'}</button></div>}
     </div>
   );
 }

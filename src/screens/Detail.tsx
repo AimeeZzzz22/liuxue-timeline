@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { DateInput } from '../components/Calendar';
 import { RollNumber } from '../components/Motion';
-import { Header, PolicyTag, Source, Todos } from '../components/Parts';
-import { useSheet } from '../components/Sheet';
+import { Header, PolicyTag, Source } from '../components/Parts';
 import { CalendarNote, useToCalendar } from '../components/ToCalendar';
 import { UNCOVERED_NOTE, schoolById } from '../content/schools';
 import { VERIFIED_ON, stationById } from '../content/stations';
@@ -10,14 +9,12 @@ import { fmtMD, todayLocal } from '../lib/dates';
 import { OPTIONAL_STATIONS, countdownFor, isGrad, stateOf, visibleStations } from '../lib/progress';
 import { goToStation, setTook } from '../lib/move';
 import { hideToast } from '../lib/toast';
-import { MILESTONES, milestone } from '../content/milestones';
+import { milestone } from '../content/milestones';
 import { Seal } from '../components/Seal';
 import { calendarEvents } from '../lib/reminders';
 import { update, useProfile } from '../lib/store';
-import { REDUCED, mix, revealIn, spring } from '../lib/motion';
 import { GuideBlock } from '../components/GuideBlock';
 import { useBelow, useNav } from '../nav';
-import { StampSheet, type StampResult } from './StampSheet';
 
 const STATE_LABEL = { done: '已完成', now: '办理中', next: '还没到', skip: '跳过了' } as const;
 
@@ -35,26 +32,7 @@ export function Detail({ id }: { id: number }) {
   const place = useBelow() === 'route' ? 'top' : 'bottom';
   // 换完站又点进来看说明的：上一次的提示先收起，免得挡着这一页的按钮
   useEffect(() => hideToast(), []);
-  const sheet = useSheet();
-  // 刚盖的章：面板收起之后，它在这一页弹出来
-  const [fresh, setFresh] = useState<string | null>(null);
-  const freshEl = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!fresh || !freshEl.current) return;
-    const el = freshEl.current;
-    revealIn(el);
-    if (!REDUCED) spring(el, (q) => ({ transform: `scale(${mix(0.3, 1, q)}) rotate(${mix(-30, 0, q)}deg)`, opacity: Math.min(1, q * 2) }), { stiffness: 380, damping: 14, delay: 60 });
-  }, [fresh]);
-  const openStamp = () => sheet.open(<StampSheet id={id} place={place} />, (r) => {
-    const res = (r ?? {}) as StampResult;
-    // 盖完章顺便进了下一站：回到来的地方，看新的一站
-    if (res.moved) { nav.back(); return; }
-    if (res.key) setFresh(res.key);
-    if (res.key && res.preview) nav.push({ name: 'card', station: id, key: res.key });
-  });
   const stamps = p.stamps.filter((x) => x.station === id);
-  const canStamp = st === 'now' && (MILESTONES[id] ?? []).length > 0;
-  const nextStation = st === 'now' ? list[pos + 1] : undefined;
   // 换完站就回到来的地方（首页或完整路线），在那里看得到换过去的样子
   const go = (to: number) => { goToStation(to, place); nav.back(); };
 
@@ -77,8 +55,6 @@ export function Detail({ id }: { id: number }) {
             <CalendarNote n={calendarEvents(p).length} />
           </>
         )}
-
-        <Todos p={p} s={s} today={today} locked={st === 'done'} />
 
         {id === 5 && st === 'now' && p.checked['5-0'] && (
           <div className="card field col">
@@ -109,7 +85,7 @@ export function Detail({ id }: { id: number }) {
             <div className="seal-row">
               {stamps.map((x) => {
                 const m = milestone(x.station, x.key);
-                return m ? <button key={x.key} ref={x.key === fresh ? freshEl : undefined} className="pressable" onClick={() => nav.push({ name: 'card', station: x.station, key: x.key })} aria-label={`${m.seal}，看爸妈收到的卡片`}><Seal text={m.seal} date={x.date} size={92} /></button> : null;
+                return m ? <button key={x.key + x.date} className="pressable" onClick={() => nav.push({ name: 'card', station: x.station, key: x.key })} aria-label={`${m.seal}，看爸妈收到的卡片`}><Seal text={m.seal} date={x.date} size={92} /></button> : null;
               })}
             </div>
           </div>
@@ -118,12 +94,6 @@ export function Detail({ id }: { id: number }) {
         <button className="report-link pressable" onClick={() => nav.push({ name: 'report', place: s.name })}>这一页有内容过时或不对？告诉我们</button>
         <p className="footnote">这里的内容是整理好的说明，不是法律意见。具体情况以学校国际学生办公室和官方页面为准。</p>
       </div>
-      {(canStamp || nextStation) && (
-        <div className="footer">
-          {canStamp && <button className="primary pressable" onClick={openStamp}>有进展了，盖个章</button>}
-          {nextStation && <button className="text-btn pressable" onClick={() => go(nextStation.id)}>直接去下一站：{nextStation.name}</button>}
-        </div>
-      )}
       {st === 'next' && pos >= 0 && (
         <div className="footer"><button className="outline pressable" onClick={() => go(id)}>我到这一站了</button></div>
       )}

@@ -35,16 +35,18 @@ export function Setup() {
   const finish = () => {
     // 换了毕业日期，等于换了一个项目：之前的勾选和日期不再适用。只是换站的话，都留着
     const same = !p.demo && p.programEnd === end;
-    const from = { ...p, stem: isStem, checked: same ? p.checked : {}, stamps: p.demo ? [] : p.stamps, took: p.demo ? undefined : p.took, ...(p.demo ? { current: list[0].id } : {}) };
+    const from = { ...p, stem: isStem, checked: same ? p.checked : {}, small: same ? p.small : undefined, stamps: p.demo ? [] : p.stamps, took: p.demo ? undefined : p.took, ...(p.demo ? { current: list[0].id } : {}) };
     update({
       school, programEnd: end, stem: isStem, demo: false,
       ...moveTo(from, picked).patch,
       checked: same ? p.checked : {},
+      small: same ? p.small : undefined,
+      nag: same ? p.nag : undefined,
       i20Issued: same ? p.i20Issued : undefined,
       doneWhen: p.demo ? {} : p.doneWhen,
       stamps: p.demo ? [] : p.stamps,
       // 看示例时点过的几件事，是按示例的毕业日期算的，不能带过来
-      ...(p.demo ? { events: undefined, app: undefined, plan: undefined, trip: undefined, calendar: undefined } : {})
+      ...(p.demo ? { docs: undefined, jobs: undefined, events: undefined, app: undefined, plan: undefined, trip: undefined, calendar: undefined } : {})
     });
     nav.back();
   };

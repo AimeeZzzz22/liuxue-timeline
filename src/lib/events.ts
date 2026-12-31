@@ -109,8 +109,8 @@ interface Def {
   outcome: (c: Ctx, a: Answers, s?: SavedEvent) => Outcome;
 }
 
-const later = (a: string, b: string): string => (toUTC(a) >= toUTC(b) ? a : b);
-const sooner = (a: string, b: string): string => (toUTC(a) <= toUTC(b) ? a : b);
+export const later = (a: string, b: string): string => (toUTC(a) >= toUTC(b) ? a : b);
+export const sooner = (a: string, b: string): string => (toUTC(a) <= toUTC(b) ? a : b);
 const isU = (p: Profile): boolean => p.school === 'uiuc';
 /** 离今天不到十个月的不写年份，不会看错；再远就写上 */
 export function fmtDay(d: string, today: string): string { return Math.abs(daysBetween(today, d)) < 300 ? fmtShortCN(d) : fmtCN(d); }
@@ -130,10 +130,13 @@ export function appSteps(p: Profile, kind: AppKind): Steps {
   return s;
 }
 /** 后面的步骤办完了，前面的自然也办完了，只是不知道是哪天 */
-function doneOf(s: Steps, key: StepKey): string | undefined {
+export function doneOf(s: Steps, key: StepKey): string | undefined {
   if (s[key]) return s[key];
   return APP_KEYS.slice(APP_KEYS.indexOf(key) + 1).some((k) => s[k] && k !== 'receipt') ? '' : undefined;
 }
+
+/** 首页的小路线上一次跳过去的：办过，但不知道是哪天。5 是申请 OPT，7 是延期 */
+const skipped = (p: Profile, id: 5 | 7, key: StepKey): string | undefined => (p.small?.[`${id}.${key}`] !== undefined ? '' : undefined);
 
 /** “向学校要新 I-20”办了没有：首页勾过那条待办的也算，只是不知道是哪天 */
 const askedOn = (p: Profile, s: Steps): string | undefined => doneOf(s, 'asked') ?? (p.checked['5-0'] ? '' : undefined);
@@ -143,8 +146,8 @@ const past = (x: Step, on: string | undefined): Step => (on ? { ...x, date: on }
 
 // ---------- 工作记录 ----------
 
-const jobsOf = (p: Profile): Job[] => (p.jobs ?? []).filter((j) => j.start);
-const openJob = (jobs: Job[]): Job | undefined => jobs.find((j) => !j.end);
+export const jobsOf = (p: Profile): Job[] => (p.jobs ?? []).filter((j) => j.start);
+export const openJob = (jobs: Job[]): Job | undefined => jobs.find((j) => !j.end);
 const lastEnd = (jobs: Job[]): string | undefined => jobs.map((j) => j.end).filter((x): x is string => !!x).sort().pop();
 const workingOn = (jobs: Job[], d: string): boolean => jobs.some((j) => toUTC(j.start) <= toUTC(d) && (!j.end || toUTC(d) <= toUTC(j.end)));
 /** 出门那天手上没有工作，新的也还没定。没填过 OPT 开始日期、也没记过工作的，不下结论 */
@@ -169,7 +172,7 @@ const noCard: Outcome = {
 const needEad = (p: Profile, a: Answers): boolean => a.ead !== undefined || !p.docs?.eadStart || !p.docs?.eadEnd;
 
 /** 放进计划之前的工作记录：改回答时要从这里重新算，不能在改过的上面再改一遍 */
-const baseJobs = (p: Profile, today: string): Job[] => {
+export const baseJobs = (p: Profile, today: string): Job[] => {
   const s = p.events?.change?.jobs ?? p.events?.lost?.jobs;
   return (s ?? jobsOf(p)).filter((j) => j.start && toUTC(j.start) <= toUTC(today));
 };
@@ -248,16 +251,16 @@ const grad: Def = {
     };
 
     if (doneOf(s, 'filed') !== undefined) {
-      const f = s.filed ?? today, waited = Math.max(0, daysBetween(f, today));
+      const f = s.filed ?? today, waited = Math.max(0, daysBetween(f, today)), ok = doneOf(s, 'approved') ?? skipped(p, 5, 'approved');
       const steps: Step[] = [
         past(asked, s.asked), past(i20, s.i20), past(filed, s.filed),
-        { key: 'receipt', date: addDays(f, 21), title: '收到收据', note: '递交后两三周，USCIS 会发 Notice of Action', ask: 'USCIS 的收据收到了吗？', yes: '收到了', again: 7, done: doneOf(s, 'receipt') },
-        { key: 'approved', date: addDays(f, fast ? 45 : 120), from: addDays(f, fast ? 30 : 90), title: '批准', note: fast ? '加急，30 个工作日内出结果' : '按平均最长 120 天算，最近常常更久', ask: 'OPT 批了吗？', yes: '批了', when: '哪天批的？', again: fast ? 7 : 14, done: doneOf(s, 'approved') },
+        { key: 'receipt', date: addDays(f, 21), title: '收到收据', note: '递交后两三周，USCIS 会发 Notice of Action', ask: 'USCIS 的收据收到了吗？', yes: '收到了', again: 7, done: doneOf(s, 'receipt') ?? skipped(p, 5, 'receipt') },
+        { key: 'approved', date: addDays(f, fast ? 45 : 120), from: addDays(f, fast ? 30 : 90), title: '批准', note: fast ? '加急，30 个工作日内出结果' : '按平均最长 120 天算，最近常常更久', ask: 'OPT 批了吗？', yes: '批了', when: '哪天批的？', again: fast ? 7 : 14, done: ok },
         { key: 'card', date: s.approved ? addDays(s.approved, 10) : undefined, tag: s.approved ? undefined : '批准后', title: '收到 EAD 卡', note: '寄到申请里填的美国地址', ask: 'EAD 卡到了吗？', yes: '到了', again: 7, kind: 'card', done: doneOf(s, 'card') },
         graduation
       ];
       if (s.card) return { head: 'OPT 办好了', sub: '到了卡上的开始日期，就能上班。开始工作 10 天内报告雇主。', steps, finish: 'card' };
-      if (s.approved) return { head: '批了，\n等卡寄到', sub: '拿到卡、也到了卡上的开始日期，才能上班。', steps, finish: 'card' };
+      if (ok !== undefined) return { head: '批了，\n等卡寄到', sub: '拿到卡、也到了卡上的开始日期，才能上班。', steps, finish: 'card' };
       return {
         head: waited > 0 ? `已经等了 ${waited} 天` : '交上去了，\n接下来是等', finish: 'card', steps,
         sub: waited > 120 ? '超过学校说的平均时间了。最近普遍偏慢，不等于出了问题。可以用收据上的号码在 USCIS 网站查。' : fast ? '加急的，30 个工作日内出结果。' : '学校写的平均是 90 到 120 天，最近常常更久。'
@@ -487,7 +490,11 @@ const move: Def = {
 
 // ---------- 我要换工作、我现在没工作 ----------
 
-const report = (p: Profile): { title: string; ask: string } => (isU(p) ? { title: '在 iSTART 报告新公司', ask: '新公司在 iSTART 报告了吗？' } : { title: '向学校报告新公司', ask: '新公司报告了吗？' });
+/** first：第一份工作，没有“旧的” */
+const report = (p: Profile, first: boolean): { title: string; ask: string } => {
+  const x = first ? '公司' : '新公司';
+  return isU(p) ? { title: `在 iSTART 报告${x}`, ask: `${x}在 iSTART 报告了吗？` } : { title: `向学校报告${x}`, ask: `${x}报告给学校了吗？` };
+};
 
 function lostOutcome({ p, today }: Ctx, s?: SavedEvent): Outcome {
   const u = isU(p), d = p.docs ?? {}, lim = unemploymentLimit(p), jobs = jobsOf(p), start = d.eadStart ?? today, last = lastEnd(jobs), did = (k: string) => s?.done?.[k];
@@ -546,7 +553,7 @@ const change: Def = {
   },
   outcome(c, a, s) {
     if (a.ead === 'no') return noCard;
-    const { p, today } = c, did = (k: string) => s?.done?.[k], r = report(p);
+    const { p, today } = c, did = (k: string) => s?.done?.[k], first = !a.last, r = report(p, first);
     if (!a.start || a.start === 'none') return { ...lostOutcome(c, s), saveAs: 'lost' };
     const jobs = jobsOf(p), d = p.docs ?? {}, last = a.last || undefined, start = a.start, gap = last ? Math.max(0, daysBetween(last, start) - 1) : 0;
     const x = unemployment(d.eadStart ?? start, d.eadEnd, jobs, start, unemploymentLimit(p));
@@ -555,11 +562,12 @@ const change: Def = {
       ...(last ? [{ key: 'last', date: last, title: '旧工作最后一天' }] : []),
       // 旧工作结束也要 10 天内更新：空得久的，等不到新工作开始再一起报
       ...(last && !both ? [{ key: 'report0', date: addDays(last, 10), from: later(last, today), title: '报告旧工作结束', note: isU(p) ? '在 iSTART 更新，10 天以内' : '告诉学校，10 天以内', hot: true, ask: isU(p) ? '旧工作结束，在 iSTART 报告了吗？' : '旧工作结束，报告学校了吗？', yes: '报告了', again: 2, done: did('report0') }] : []),
-      { key: 'start', date: start, title: '新工作第一天', note: '每周至少 20 小时、和专业相关', ask: '新工作开始了吗？', yes: '开始了', no: '日子改了', kind: 'start', done: did('start') },
+      { key: 'start', date: start, title: first ? '第一天上班' : '新工作第一天', note: '每周至少 20 小时、和专业相关', ask: first ? '开始上班了吗？' : '新工作开始了吗？', yes: '开始了', no: '日子改了', kind: 'start', done: did('start') },
       { key: 'report', date: both ? addDays(last!, 10) : addDays(start, 10), from: later(start, today), title: r.title, note: why, hot: true, ask: r.ask, yes: '报告了', again: 2, done: did('report') }
     ];
-    if (did('report') !== undefined) return { head: '换好了', sub: '新公司也报告了。', steps, finish: 'report' };
+    if (did('report') !== undefined) return first ? { head: '报告好了', sub: '之后换工作、没工作了，也要在 10 天内更新。', steps, finish: 'report' } : { head: '换好了', sub: '新公司也报告了。', steps, finish: 'report' };
     if (x.left < 0) return { warn: true, head: `中间空 ${gap} 天，\n会超过上限`, sub: `到新工作开始那天，已经超过 ${-x.left} 天。先问学校，能不能早一点开始。`, steps, finish: 'report' };
+    if (first) return { warn: x.left <= 10, head: `上班后 10 天内，\n报告公司`, sub: `失业天数已经用了 ${x.used} 天，还剩 ${x.left} 天。有工作就不再累计。`, steps, finish: 'report' };
     return { warn: x.left <= 10, head: gap > 0 ? `中间空 ${gap} 天，\n至少还剩 ${x.left} 天` : `中间没有空档，\n还剩 ${x.left} 天`, sub: gap > 0 ? '周末也算进去了，这是最保守的算法。' : '失业天数不会再多。', steps, finish: 'report' };
   }
 };
@@ -588,15 +596,19 @@ const stem: Def = {
     const i20: Step = { key: 'i20', title: '拿到新 I-20', note: '60 天内要递交', ask: '新 I-20 到了吗？', yes: '到了', when: '哪天签发的？（第 1 页的 Date Issued）', done: doneOf(s, 'i20') };
     const filed: Step = { key: 'filed', title: '递交 I-765', ask: '延期的 I-765 交了吗？', yes: '交了', when: '哪天交的？', done: doneOf(s, 'filed') };
     const ends: Step = { key: 'D', date: D, title: '现在的 EAD 到期', note: '交了延期的，可以继续上班最多 180 天', hot: doneOf(s, 'filed') === undefined };
+    if (!s.filed && filed.done === undefined && skipped(p, 7, 'filed') !== undefined) return {
+      head: '递交了，\n补上是哪天', sub: '补上以后，这里会算等了多久，到时候来问你批了没有。', finish: 'card',
+      steps: [{ ...filed, date: today, from: today, ask: '延期的 I-765 是哪天交的？', yes: '补上日期', note: '你已经记过这一步' }, ends]
+    };
     if (s.filed) {
-      const waited = Math.max(0, daysBetween(s.filed, today));
+      const waited = Math.max(0, daysBetween(s.filed, today)), ok = doneOf(s, 'approved') ?? skipped(p, 7, 'approved');
       const steps: Step[] = [
         past(asked, s.asked), past(i20, s.i20), past(filed, s.filed),
-        { key: 'approved', date: addDays(s.filed, 120), from: addDays(s.filed, 90), title: '批准', note: '按平均最长 120 天算，最近常常更久', ask: 'STEM 延期批了吗？', yes: '批了', when: '哪天批的？', again: 14, done: doneOf(s, 'approved') },
+        { key: 'approved', date: addDays(s.filed, 120), from: addDays(s.filed, 90), title: '批准', note: '按平均最长 120 天算，最近常常更久', ask: 'STEM 延期批了吗？', yes: '批了', when: '哪天批的？', again: 14, done: ok },
         { key: 'card', date: s.approved ? addDays(s.approved, 10) : undefined, tag: s.approved ? undefined : '批准后', title: '收到新的 EAD 卡', ask: '新的 EAD 卡到了吗？', yes: '到了', again: 7, kind: 'card', done: doneOf(s, 'card') }, ends
       ];
       if (s.card) return { head: '延期办好了', sub: '之后每 6 个月向学校报告一次。', steps, finish: 'card' };
-      return { head: s.approved ? '批了，\n等卡寄到' : waited > 0 ? `已经等了 ${waited} 天` : '交上去了，\n接下来是等', sub: '在 EAD 到期前交的，可以继续上班最多 180 天，或者到出结果为止。', steps, finish: 'card' };
+      return { head: ok !== undefined ? '批了，\n等卡寄到' : waited > 0 ? `已经等了 ${waited} 天` : '交上去了，\n接下来是等', sub: '在 EAD 到期前交的，可以继续上班最多 180 天，或者到出结果为止。', steps, finish: 'card' };
     }
     if (toUTC(today) > toUTC(D)) return { warn: true, info: true, head: '现在的 EAD\n已经到期了', sub: '延期要在到期之前递交。还没交的话，马上联系学校。', steps: [ends] };
     const soon = s.i20 ? today : s.asked ? later(today, addDays(s.asked, 14)) : addDays(today, 14), limit = s.i20 ? sooner(addDays(s.i20, 60), D) : D, file = sooner(later(E, soon), limit), askOn = later(today, addDays(E, -21));
@@ -620,6 +632,9 @@ const apply: Def = {
 };
 
 export const EVENTS: Record<EventId, Def> = { grad, trip, intern, study, move, change, lost, stem, apply };
+/** 第一份工作：借的是“换工作”那一套，名字不能叫“换工作” */
+const firstJob = (id: EventId, s: SavedEvent | undefined): boolean => id === 'change' && !!s && !s.a.last;
+export const titleOf = (id: EventId, p: Profile): string => (firstJob(id, p.events?.[id]) ? '我开始上班了' : EVENTS[id].title);
 /** 点这件事去哪一页 */
 export const routeOf = (id: EventId): Route => (id === 'apply' ? { name: 'grad' } : { name: 'event', id });
 
@@ -668,7 +683,7 @@ export function planRows(p: Profile, today: string): Row[] {
   const act = activeEvents(p, today);
   // 出门那天没有工作、新的也还没定：回国的事先放着
   const go = p.events?.trip?.a.go, waiting = !!go && idleOn(p, go, today);
-  const rows = act.flatMap((e) => e.out.steps.filter((x) => x.date).map((x): Row => ({ ...x, id: e.id, tagName: EVENTS[e.id].tag, hold: e.id === 'trip' && waiting, saved: e.saved, over: e.over })));
+  const rows = act.flatMap((e) => e.out.steps.filter((x) => x.date).map((x): Row => ({ ...x, id: e.id, tagName: firstJob(e.id, e.saved) ? '上班' : EVENTS[e.id].tag, hold: e.id === 'trip' && waiting, saved: e.saved, over: e.over })));
   return rows.map((r, i) => ({ r, i })).sort((x, y) => toUTC(x.r.date!) - toUTC(y.r.date!) || x.i - y.i).map((x) => x.r);
 }
 

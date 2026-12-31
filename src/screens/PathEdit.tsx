@@ -45,7 +45,7 @@ export function PathEdit() {
           <div className="card pad pp-result">
             <span className="card-title">改完之后的路线</span>
             <span className="pp-chain">{chain.map((t, i) => <span key={i}><b>{t}</b>{i < chain.length - 1 && <i aria-hidden="true">→</i>}</span>)}</span>
-            <span className="small muted">保存后路线上的站会跟着变。盖过的章都留着；如果现在这一站变了，这一站勾过的待办会清空。</span>
+            <span className="small muted">保存后路线上的站会跟着变。盖过的章都留着；如果现在这一站变了，小路线上记过的会清空。</span>
           </div>
         )}
       </div>

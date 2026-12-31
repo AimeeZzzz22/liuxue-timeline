@@ -75,14 +75,14 @@ export function FirstTicket() {
     if (!end || !done || !mine) return;
     SFX.chime();
     haptic();
-    const blank = { ...DEMO, path: mine, stem, current: stops[0].id, took: undefined, checked: {}, stamps: [], doneWhen: {} };
+    const blank = { ...DEMO, path: mine, stem, current: stops[0].id, took: undefined, checked: {}, small: undefined, stamps: [], doneWhen: {} };
     update({
       school, programEnd: end, stem, askStem: path.stem === 'unsure', path: mine,
       // 从第一站换到现在这一站：路过的 CPT、STEM 延期不知道走没走过，先算跳过，不替他说“已完成”
       ...moveTo(blank, at).patch,
       demo: false, peek: false, checked: {}, i20Issued: undefined, doneWhen: {}, stamps: [],
-      // 看示例时点过的几件事，是按示例的毕业日期算的，不能带过来
-      events: undefined, app: undefined, plan: undefined, trip: undefined, calendar: undefined
+      // 看示例时点过的几件事，是按示例的毕业日期算的，不能带过来；在示例里走过的几小步、填过的卡和工作也一样
+      small: undefined, nag: undefined, docs: undefined, jobs: undefined, events: undefined, app: undefined, plan: undefined, trip: undefined, calendar: undefined
     });
   };
 

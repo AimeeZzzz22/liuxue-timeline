@@ -28,7 +28,8 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
   // 报平安：孩子打开了这一项、而且是 3 天之内的，才显示；否则这一行直接不出现
   const now = Date.now();
   const safe = isShared(p, 'safety') ? freshSafe(p.safe, now) : null;
-  const news = [...p.stamps].reverse().slice(0, 3);
+  // 只有告诉过他们的才算；孩子自己预览时也一样
+  const news = p.stamps.filter((x) => x.told).reverse().slice(0, 3);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => { if (root.current) rise(root.current.querySelectorAll('.rise'), { start: 160, gap: 40 }); }, []);
 
@@ -63,7 +64,7 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
                   <h2>孩子现在在这一步：<br />{x.name}</h2>
                   {news.map((n) => {
                     const ms = milestone(n.station, n.key);
-                    return ms ? <button key={n.station + n.key} className="p-flag pressable" onClick={() => nav.push({ name: 'card', station: n.station, key: n.key })}><span>好消息：{ms.parent.title}</span><small>{fmtShortCN(n.date)} · 点开看这是什么意思</small></button> : null;
+                    return ms ? <button key={n.station + n.key + n.date} className="p-flag pressable" onClick={() => nav.push({ name: 'card', station: n.station, key: n.key })}><span>好消息：{ms.parent.title}</span><small>{fmtShortCN(n.date)} · 点开看这是什么意思</small></button> : null;
                   })}
                   <small>这是什么</small>
                   <span>{x.parent.what}</span>

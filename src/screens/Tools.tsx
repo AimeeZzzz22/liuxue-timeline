@@ -6,7 +6,7 @@ import { Chevron, Search } from '../components/Icons';
 import { Phrases } from '../components/Phrases';
 import { useWhere } from '../lib/account';
 import { todayLocal } from '../lib/dates';
-import { EVENTS, activeEvents, dueRows, eventList, groupOf, lineOf, nextRow, planRows, relationOf, routeOf, type EventId } from '../lib/events';
+import { EVENTS, activeEvents, dueRows, eventList, groupOf, lineOf, nextRow, planRows, relationOf, routeOf, titleOf, type EventId } from '../lib/events';
 import { headOf, mineOf } from '../lib/grad';
 import { useProfile } from '../lib/store';
 import { docAlerts, docInfos } from '../lib/tools';
@@ -63,7 +63,7 @@ export function Tools() {
             const h = hint(id);
             return (
               <button key={id} className={'pressable' + (h.on ? ' is-on' : '')} onClick={() => nav.push(routeOf(id))}>
-                <span><b>{EVENTS[id].title}</b><small><Phrases text={h.text} /></small></span>
+                <span><b>{live.some((x) => x.id === id) ? titleOf(id, p) : EVENTS[id].title}</b><small><Phrases text={h.text} /></small></span>
                 <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><circle cx="17" cy="17" r="15.500" strokeWidth="2.400" /><path className="plus" d="M17 10.500v13M10.500 17h13" strokeWidth="2.800" strokeLinecap="round" /><path className="tick" d="M10.500 17.500l4.600 4.600 8.800-9.600" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>
             );

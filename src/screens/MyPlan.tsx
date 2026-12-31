@@ -61,7 +61,7 @@ export function MyPlan() {
         {act.length > 0 && (
           <div className="ev-chips">
             <span className="label">正在办的事</span>
-            {act.map((x) => <button key={x.id} className="pressable" onClick={() => nav.push(routeOf(x.id))}>{x.out.finish && x.over ? '✓ ' : ''}{EVENT_NAME[x.id]}</button>)}
+            {act.map((x) => <button key={x.id} className="pressable" onClick={() => nav.push(routeOf(x.id))}>{x.out.finish && x.over ? '✓ ' : ''}{x.id === 'change' && !x.saved.a.last ? '开始上班' : EVENT_NAME[x.id]}</button>)}
           </div>
         )}
       </div>

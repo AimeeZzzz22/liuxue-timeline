@@ -13,6 +13,7 @@ import { STATIONS } from '../content/stations';
 import { stateOf, todoKey, visibleStations } from './progress';
 import { BASE64, PHOTO_MAX_CHARS } from './photo';
 import { freshSafe } from './safe';
+import { smallCount } from './small';
 import { DEMO, isShared, type Profile } from './store';
 
 export interface Snapshot {
@@ -21,9 +22,11 @@ export interface Snapshot {
   current: number;
   /** 发送的日期 */
   at: string;
-  /** 项目结束日期：只有分享了"截止日期和待办进度"才带 */
+  /** 项目结束日期：只有分享了"截止日期和进度"才带 */
   end?: string;
-  /** 当前这一站已完成的待办序号：同上 */
+  /** 当前这一站走完了几小步、一共几小步：同上。只有两个数，不说是哪一步 */
+  prog?: [number, number];
+  /** 以前的进度：三条待办里勾了哪几条。旧链接里还有，新的不再发 */
   done?: number[];
   /** 孩子点过"告诉爸妈"的章 */
   stamps: { station: number; key: string; date: string }[];
@@ -55,8 +58,7 @@ export function buildSnapshot(p: Profile, today: string, focus?: { station: numb
   if (skip.length) snap.skip = skip;
   if (isShared(p, 'deadlines')) {
     snap.end = p.programEnd;
-    const s = STATIONS.find((x) => x.id === p.current);
-    snap.done = (s?.todos ?? []).map((_, i) => i).filter((i) => p.checked[todoKey(p.current, i)]);
+    snap.prog = smallCount(p, today);
   }
   if (isShared(p, 'safety')) {
     const at = freshSafe(p.safe, now);
@@ -87,6 +89,7 @@ const b64 = {
 export function toWire(s: Snapshot): Record<string, unknown> {
   const o: Record<string, unknown> = { v: 1, s: s.school, t: s.stem ? 1 : 0, c: s.current, a: s.at, m: s.stamps.map((x) => [x.station, x.key, x.date]) };
   if (s.end) o.e = s.end;
+  if (s.prog) o.q = s.prog;
   if (s.done) o.d = s.done;
   if (s.safe) {
     o.p = s.safe;
@@ -117,6 +120,11 @@ export function fromWire(input: unknown): Snapshot | null {
   if (o.d !== undefined) {
     if (!Array.isArray(o.d) || o.d.length > 10 || !o.d.every((i) => Number.isInteger(i) && i >= 0 && i < 10)) return null;
     snap.done = o.d as number[];
+  }
+  if (o.q !== undefined) {
+    const q = o.q;
+    if (!Array.isArray(q) || q.length !== 2 || !q.every((n) => Number.isInteger(n) && n >= 0 && n <= 20) || q[0] > q[1] || q[1] < 1) return null;
+    snap.prog = [q[0], q[1]];
   }
   if (o.p !== undefined) {
     // 2020 年之后、不晚于明天的整数秒
@@ -171,6 +179,7 @@ export function snapshotToProfile(s: Snapshot): Profile {
     school: s.school, stem: s.stem, current: s.current,
     took: s.skip?.length ? Object.fromEntries(s.skip.map((i) => [i, false])) : undefined,
     programEnd: s.end ?? '2000-01-01', i20Issued: undefined, doneWhen: {}, checked,
+    small: undefined, prog: s.prog,
     share: { all: false, items: { deadlines: !!s.end, safety: !!s.safe } },
     safe: s.safe ? s.safe * 1000 : undefined, safePhoto: s.safePhoto, safeNote: s.safeNote,
     stamps: s.stamps.map((x) => ({ ...x, told: true })), demo: false, sound: true,

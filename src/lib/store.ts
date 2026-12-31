@@ -19,6 +19,13 @@ export interface Profile {
   took?: Record<number, boolean>;
   /** 待办是否勾选，键是 '站点id-序号' */
   checked: Record<string, boolean>;
+  /** 首页小路线上记的：键是 '站点id.步骤'，值是哪天办的；空字符串是办过、但不知道哪天。
+   *  申请 OPT 和延期那几步记在 app.steps，这里只记一次跳过去、不知道哪天的 */
+  small?: Record<string, string>;
+  /** 小路线来问过、说“还没”的：哪天再问。键同上 */
+  nag?: Record<string, string>;
+  /** 只在爸妈那边有：孩子这一站走完了几小步、一共几小步 */
+  prog?: [number, number];
   /** 分享设置：all 是完全同步；items 是一项一项选。关掉的内容在爸妈那边直接不出现，也没有任何提示 */
   share: { all: boolean; items: Record<string, boolean> };
   /** 盖过的章，按时间顺序 */
@@ -70,6 +77,7 @@ export const DEMO: Profile = {
   i20Issued: '2026-12-21',
   doneWhen: { 1: '2023-07', 2: '2023-08', 4: '2026-06' },
   checked: { '5-0': true },
+  small: { '5.asked': '2026-12-09' },
   share: { all: false, items: { deadlines: true } },
   stamps: [],
   sound: true,
@@ -86,7 +94,7 @@ function load(): Profile {
     if (raw) {
       const saved = JSON.parse(raw) as Partial<Profile>;
       // 用户自己的资料里没有的项目，不能拿示例数据来补：示例里那个 I-20 签发日只属于示例
-      const own: Profile = saved.demo === false ? { ...DEMO, i20Issued: undefined, doneWhen: {}, checked: {}, ...saved } : { ...DEMO, ...saved };
+      const own: Profile = saved.demo === false ? { ...DEMO, i20Issued: undefined, doneWhen: {}, checked: {}, small: undefined, ...saved } : { ...DEMO, ...saved };
       // 以前就填过递交日期的人：把“递交 I-765”那条待办补上勾
       if (own.app?.kind === 'opt' && own.app.steps.filed && !own.checked['5-1']) own.checked = { ...own.checked, '5-1': true };
       return upgrade(own);
@@ -162,11 +170,9 @@ export function setTrip(patch: NonNullable<Profile['trip']>): void {
   update({ trip: { ...state.trip, ...patch } });
 }
 
+/** 材料清单里的一项：勾上、去掉 */
 export function toggleTodo(key: string): void {
-  const on = !state.checked[key], app = state.app;
-  // 把“递交 I-765”的勾去掉：记过的递交日期和后面几步也收回，不然票上还写着已递交
-  const back = key === '5-1' && !on && app?.kind === 'opt' && app.steps.filed ? { app: { ...app, steps: { asked: app.steps.asked, i20: app.steps.i20 } } } : {};
-  update({ checked: { ...state.checked, [key]: on }, ...back });
+  update({ checked: { ...state.checked, [key]: !state.checked[key] } });
 }
 
 export function useProfile(): Profile {

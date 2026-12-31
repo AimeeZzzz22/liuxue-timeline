@@ -90,17 +90,24 @@ describe('分享链接', () => {
   it('没分享截止日期时，链接里没有日期和待办', () => {
     const snap = buildSnapshot({ ...kid, share: { all: false, items: {} } }, '2026-12-29');
     expect(snap.end).toBeUndefined();
-    expect(snap.done).toBeUndefined();
+    expect(snap.prog).toBeUndefined();
     expect(JSON.stringify(snap)).not.toContain('2026-12-16');
     const p = snapshotToProfile(snap);
     expect(p.share.items.deadlines).toBe(false);
     expect(p.checked).toEqual({});
   });
-  it('分享了截止日期时，父母版能还原出日期和完成的待办', () => {
-    const p = snapshotToProfile(buildSnapshot(kid, '2026-12-29'));
+  it('分享了截止日期时，父母版看得到日期和走完了几小步，但不知道是哪一步、哪天办的', () => {
+    const snap = buildSnapshot(kid, '2026-12-29'), p = snapshotToProfile(snap);
     expect(p.programEnd).toBe('2026-12-16');
-    expect(p.checked).toEqual({ '5-0': true });
+    expect(p.prog).toEqual([2, 6]);
+    expect(p.checked).toEqual({});
     expect(p.i20Issued).toBeUndefined();
+    expect(JSON.stringify(snap)).not.toMatch(/2026-12-(09|21)|asked|i20/);
+  });
+  it('以前发出去的链接还读得出三条待办的进度；乱写的步数不认', () => {
+    const w = toWire(buildSnapshot(kid, '2026-12-29')), old = { ...w, q: undefined, d: [0, 1] };
+    expect(snapshotToProfile(fromWire(JSON.parse(JSON.stringify(old)))!)).toMatchObject({ checked: { '5-0': true, '5-1': true }, prog: undefined });
+    for (const q of [[7, 6], [1], [1, 2, 3], ['1', 6], [-1, 6], [0, 0], [1, 99], 'x']) expect(fromWire({ ...w, q })).toBeNull();
   });
   it('链接能读回来', () => {
     const url = shareUrl(buildSnapshot(kid, '2026-12-29', { station: 5, key: 'approved' }), 'c', 'https://example.com/app/');
