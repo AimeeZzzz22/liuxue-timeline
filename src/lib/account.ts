@@ -10,13 +10,15 @@ const SKEY = 'liuxue-timeline/session/v1';
 const CKEY = 'liuxue-timeline/cloud/v1';
 
 /** 登录后服务器给的两串凭证。access 一小时左右过期，用 refresh 换新的 */
-interface Session { access: string; refresh: string; exp: number; email: string }
+interface Session { access: string; refresh: string; exp: number; email: string; name?: string }
 /** at：这台手机上一次和账号对齐时，账号里那一份的时间；dirty：那之后手机上又改过 */
 export interface CloudState { at?: string; dirty: boolean }
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'offline' | 'busy';
 export interface Remote { data: Profile; at: string }
 export interface Account {
   email?: string;
+  /** 注册时起的用户名。只用来显示，登录用的是邮箱；不要求真名，也不要求和别人不一样 */
+  name?: string;
   status: SaveStatus;
   savedAt?: number;
   /** 账号里的和手机上的不一样，而且两边都改过：要人来选留哪一份 */
@@ -89,6 +91,9 @@ export function authMessage(status: number, body: unknown): string {
 }
 
 export const MIN_PASSWORD = 8;
+/** 用户名：2 到 20 个字，去掉两头的空格 */
+export const cleanName = (s: string): string => s.trim().replace(/\s+/g, ' ').slice(0, 20);
+export const nameOk = (s: string): boolean => cleanName(s).length >= 2;
 export const looksLikeEmail = (s: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.trim());
 
 // ---------- 状态 ----------
@@ -102,7 +107,7 @@ function write(key: string, v: unknown): void {
 
 let session: Session | null = read<Session>(SKEY);
 let cloud: CloudState = read<CloudState>(CKEY) ?? { dirty: false };
-let acct: Account = { email: session?.email, status: 'idle' };
+let acct: Account = { email: session?.email, name: session?.name, status: 'idle' };
 const listeners = new Set<() => void>();
 let rev = 0;
 let applying = false;
@@ -145,11 +150,12 @@ async function authCall(path: string, body: unknown, bearer?: string): Promise<A
   }
 }
 
-function sessionFrom(body: unknown, fallbackEmail: string): Session | null {
-  const b = (body && typeof body === 'object' ? body : {}) as { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown; user?: { email?: unknown } };
+function sessionFrom(body: unknown, fallbackEmail: string, fallbackName?: string): Session | null {
+  const b = (body && typeof body === 'object' ? body : {}) as { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown; user?: { email?: unknown; user_metadata?: { name?: unknown } } };
+  const meta = b.user?.user_metadata?.name;
   if (typeof b.access_token !== 'string' || typeof b.refresh_token !== 'string') return null;
   const secs = typeof b.expires_in === 'number' ? b.expires_in : 3600;
-  return { access: b.access_token, refresh: b.refresh_token, exp: Date.now() + secs * 1000, email: typeof b.user?.email === 'string' ? b.user.email : fallbackEmail };
+  return { access: b.access_token, refresh: b.refresh_token, exp: Date.now() + secs * 1000, email: typeof b.user?.email === 'string' ? b.user.email : fallbackEmail, name: typeof meta === 'string' && meta ? cleanName(meta) : fallbackName };
 }
 
 function expire(): void {
@@ -169,7 +175,7 @@ async function token(): Promise<string | null> {
     if (!cur) return null;
     try {
       const r = await authCall('token?grant_type=refresh_token', { refresh_token: cur.refresh });
-      const next = r.ok ? sessionFrom(r.body, cur.email) : null;
+      const next = r.ok ? sessionFrom(r.body, cur.email, cur.name) : null;
       if (next) { setSession(next); return next.access; }
       // 服务器明确说这串凭证不能用了：要重新登录。别的情况（比如服务器出错）当作暂时连不上
       if (r.status >= 400 && r.status < 500 && r.status !== 429) expire();
@@ -183,17 +189,19 @@ async function token(): Promise<string | null> {
 
 export type AuthResult = { ok: true } | { ok: false; msg: string };
 
-async function enter(mode: 'in' | 'up', email: string, password: string): Promise<AuthResult> {
+async function enter(mode: 'in' | 'up', email: string, password: string, name?: string): Promise<AuthResult> {
   const mail = email.trim().toLowerCase();
   try {
-    const r = await authCall(mode === 'up' ? 'signup' : 'token?grant_type=password', { email: mail, password });
+    const r = mode === 'up'
+      ? await authCall('signup', { email: mail, password, data: { name: cleanName(name ?? '') } })
+      : await authCall('token?grant_type=password', { email: mail, password });
     if (!r.ok) return { ok: false, msg: authMessage(r.status, r.body) };
     const s = sessionFrom(r.body, mail);
     // 注册成功却没有给凭证：服务器还开着“先验证邮箱”，而我们现在发不了验证信
     if (!s) return { ok: false, msg: authMessage(r.status, { code: 'needs_setup' }) };
     setSession(s);
     setCloud({ dirty: false });
-    acct = { email: s.email, status: 'idle' };
+    acct = { email: s.email, name: s.name, status: 'idle' };
     listeners.forEach((l) => l());
     await syncNow();
     return { ok: true };
@@ -202,7 +210,7 @@ async function enter(mode: 'in' | 'up', email: string, password: string): Promis
   }
 }
 export const signIn = (email: string, password: string) => enter('in', email, password);
-export const signUp = (email: string, password: string) => enter('up', email, password);
+export const signUp = (email: string, password: string, name: string) => enter('up', email, password, name);
 
 /** 只在这台手机上退出：不动账号里的内容，也不动手机上的内容 */
 export function forget(): void {

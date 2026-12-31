@@ -804,3 +804,7 @@ input[type='email']:focus, input[type='password']:focus { border-color: var(--pr
 .first-link { font-size: 12px; font-weight: 700; color: var(--primary); text-decoration: underline; padding: 6px 2px; }
 .acct-label { display: flex; justify-content: space-between; align-items: center; }
 .acct-show { font-size: 13px; font-weight: 700; color: var(--primary); padding: 4px 6px; }
+.acct-agree { display: flex; align-items: center; gap: 10px; font-size: 14px; padding-top: 4px; }
+.acct-agree .first-link { font-size: 14px; }
+.acct-box { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 2px solid #9AA8A4; background: #FFFFFF; color: #FFFFFF; font-size: 16px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.acct-box.is-on { background: var(--primary); border-color: var(--primary); }

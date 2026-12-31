@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Header } from '../components/Parts';
 import { stationById } from '../content/stations';
-import { MIN_PASSWORD, accountEnabled, deleteAccount, looksLikeEmail, resolveConflict, signIn, signOut, signUp, useAccount, type Account } from '../lib/account';
+import { MIN_PASSWORD, nameOk, accountEnabled, deleteAccount, looksLikeEmail, resolveConflict, signIn, signOut, signUp, useAccount, type Account } from '../lib/account';
 import { useProfile, type Profile } from '../lib/store';
 import { useNav } from '../nav';
 
@@ -53,18 +53,20 @@ function SignedOut({ expired, lastEmail, start }: { expired: boolean; lastEmail?
   const [email, setEmail] = useState(lastEmail ?? '');
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
+  const [name, setName] = useState('');
+  const [agree, setAgree] = useState(false);
   const [show, setShow] = useState(false);
   const nav = useNav();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   // 现在不能找回密码，所以注册时要输两次，免得手滑打错就再也进不去
   const mismatch = mode === 'up' && again.length > 0 && again !== password;
-  const ready = looksLikeEmail(email) && (mode === 'up' ? password.length >= MIN_PASSWORD && again === password : password.length >= 1);
+  const ready = looksLikeEmail(email) && (mode === 'up' ? nameOk(name) && agree && password.length >= MIN_PASSWORD && again === password : password.length >= 1);
   const go = async () => {
     if (!ready || busy) return;
     setBusy(true);
     setErr('');
-    const r = await (mode === 'up' ? signUp(email, password) : signIn(email, password));
+    const r = await (mode === 'up' ? signUp(email, password, name) : signIn(email, password));
     setBusy(false);
     if (!r.ok) setErr(r.msg);
     else { setPassword(''); setAgain(''); }
@@ -83,6 +85,12 @@ function SignedOut({ expired, lastEmail, start }: { expired: boolean; lastEmail?
 
       <form className="acct-form" onSubmit={(e) => { e.preventDefault(); void go(); }}>
         <h2 className="acct-title">{mode === 'up' ? '注册新账号' : '登录'}</h2>
+        {mode === 'up' && (
+          <>
+            <span className="label">用户名（2 到 20 个字，不用真名）</span>
+            <input type="text" name="nickname" value={name} maxLength={20} onChange={(e) => { setName(e.target.value); setErr(''); }} placeholder="比如 小米、Aimee" aria-label="用户名" autoComplete="nickname" autoCapitalize="off" spellCheck={false} />
+          </>
+        )}
         <span className="label">邮箱</span>
         <input type="email" name="email" value={email} maxLength={120} onChange={(e) => { setEmail(e.target.value); setErr(''); }} placeholder="you@example.com" aria-label="邮箱" inputMode="email" autoComplete="username" autoCapitalize="off" spellCheck={false} />
         <span className="label acct-label">密码{mode === 'up' && `（至少 ${MIN_PASSWORD} 位）`}<button type="button" className="acct-show" onClick={() => setShow(!show)}>{show ? '隐藏' : '显示'}</button></span>
@@ -94,11 +102,17 @@ function SignedOut({ expired, lastEmail, start }: { expired: boolean; lastEmail?
             {mismatch && <span className="small danger-text" role="alert">两次输入的密码不一样。</span>}
           </>
         )}
+        {mode === 'up' && (
+          <div className="acct-agree">
+            <button type="button" role="checkbox" aria-checked={agree} aria-label="我已阅读并同意隐私和使用说明" className={'acct-box pressable' + (agree ? ' is-on' : '')} onClick={() => setAgree(!agree)}>{agree ? '✓' : ''}</button>
+            <span>我已阅读并同意 <button type="button" className="first-link" onClick={() => nav.push({ name: 'about' })}>隐私和使用说明</button></span>
+          </div>
+        )}
         {err && <div className="alert is-bad" role="alert"><span><b>{err}</b></span></div>}
         <button type="submit" className="primary pressable" disabled={!ready || busy}>{busy ? '请稍等…' : mode === 'up' ? '注册' : '登录'}</button>
         <button type="button" className="outline pressable acct-switch" onClick={() => { setMode(mode === 'up' ? 'in' : 'up'); setErr(''); }}>{mode === 'up' ? '已有账号？去登录' : '还没有账号？去注册'}</button>
       </form>
-      {mode === 'up' && <p className="footnote">注册只需要邮箱和密码。我们不要你的名字、手机号和证件号码。存了什么、谁能看，写在 <button type="button" className="first-link" onClick={() => nav.push({ name: 'about' })}>隐私和使用说明</button> 里。</p>}
+      {mode === 'up' && <p className="footnote">用户名只显示在“我的”里，登录用的是邮箱。我们不要你的真实姓名、手机号和证件号码。</p>}
       <p className="footnote">{mode === 'up' ? '注册不用验证邮箱，所以请确认邮箱没有打错。' : ''}现在还不能自助找回密码。手机问你要不要保存密码时，建议选保存。不要用和银行、学校账号相同的密码。</p>
     </>
   );
@@ -120,6 +134,7 @@ function SignedIn({ a }: { a: Account }) {
     <>
       <ConflictCard />
       <div className="card rows">
+        {a.name && <div className="kv"><span>用户名</span><b className="acct-mail">{a.name}</b></div>}
         <div className="kv"><span>邮箱</span><b className="acct-mail">{a.email}</b></div>
         <div className="kv"><span>状态</span><b>{statusText(a, p.demo)}</b></div>
       </div>

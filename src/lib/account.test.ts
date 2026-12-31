@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authMessage, decide, fromCloud, looksLikeEmail, sameProfile, stable, toCloud } from './account';
+import { authMessage, cleanName, nameOk, decide, fromCloud, looksLikeEmail, sameProfile, stable, toCloud } from './account';
 import { DEMO, type Profile } from './store';
 
 const own: Profile = { ...DEMO, demo: false, i20Issued: undefined, doneWhen: {}, checked: { '1-0': true }, programEnd: '2027-05-15', current: 3 };
@@ -77,5 +77,11 @@ describe('账号：登录注册的提示', () => {
     expect(looksLikeEmail('a@b.co')).toBe(true);
     expect(looksLikeEmail('a@b')).toBe(false);
     expect(looksLikeEmail('a b@c.com')).toBe(false);
+  });
+  it('用户名：去掉两头空格，至少 2 个字，最多 20 个', () => {
+    expect(nameOk(' a ')).toBe(false);
+    expect(nameOk('小米')).toBe(true);
+    expect(cleanName('  Aimee   Z  ')).toBe('Aimee Z');
+    expect(cleanName('x'.repeat(40)).length).toBe(20);
   });
 });

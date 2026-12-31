@@ -51,7 +51,7 @@ export function Me() {
         {accountEnabled && (
           <div className="card list">
             <button className="nav-row pressable" onClick={() => nav.push({ name: 'account' })}>
-              <span><b>账号</b><small>{signed ? `${acct.email} · ${statusText(acct, p.demo)}` : acct.expired ? '登录过期了，点这里重新登录' : '没登录 · 登录后换手机也能找回'}</small></span><Chevron />
+              <span><b>账号</b><small>{signed ? `${acct.name ?? acct.email} · ${statusText(acct, p.demo)}` : acct.expired ? '登录过期了，点这里重新登录' : '没登录 · 登录后换手机也能找回'}</small></span><Chevron />
             </button>
           </div>
         )}
