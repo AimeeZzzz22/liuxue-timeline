@@ -1,4 +1,4 @@
-// 读研读博那张图上的每一行：是什么状态，哪天截止，什么时候出结果。只算日子，不碰界面。
+// 读研申请那张图上的每一行：是什么状态，哪天截止，什么时候出结果。只算日子，不碰界面。
 // 图分两半：左边是最近两周，放大；右边是以后几个月，压小。日子近了，事情就从右边走到左边；左边空着，就是没事。
 import { COLORS, PLAIN, type Colors } from '../content/programs';
 import { addDays, daysBetween, fmtCN, fmtShortCN, toUTC } from './dates';

@@ -1,4 +1,4 @@
-// 读研读博的那张图。左边是最近两周，放大；右边是以后几个月，压小。左右滑是往后看，松手停在那儿，点“回到今天”回来。
+// 读研申请的那张图。左边是最近两周，放大；右边是以后几个月，压小。左右滑是往后看，松手停在那儿，点“回到今天”回来。
 // 每一行的日子由 lib/flow.ts 算好，这里只管画在哪。位置跟着手指每一帧都在变，所以直接改元素的样式，不走重新渲染。
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { addDays, daysBetween, fmtShortCN } from '../lib/dates';

@@ -1,4 +1,4 @@
-// 读研读博的申请：选了项目，截止日、要准备的东西就有；交没交、有没有结果，到日子来问。
+// 读研的申请：选了项目，截止日、要准备的东西就有；交没交、有没有结果，到日子来问。
 // 纯函数，不碰界面和存储。学校的日期和要求在 content/programs.ts。
 import { SURE_ID, programById, type Program } from '../content/programs';
 import { addDays, daysBetween, fmtCN, fmtShortCN, fromUTC, toUTC } from './dates';

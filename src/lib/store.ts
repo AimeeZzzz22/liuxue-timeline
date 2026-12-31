@@ -48,7 +48,7 @@ export interface Profile {
   events?: Partial<Record<EventId, SavedEvent>>;
   /** 上一次放进手机日历的是哪些日子：之后计划变了，好提醒再放一次 */
   calendar?: string;
-  /** 读研读博的申请：每个项目的名字、截止日期和状态。不会发给爸妈。
+  /** 读研的申请：每个项目的名字、截止日期和状态。不会发给爸妈。
    *  pid 是项目库里的编号（自己加的没有）；due 是选的时候的截止日；sent 是哪天交的；res 是哪天出的结果 */
   grad?: { id: number; pid?: string; school: string; program: string; due?: string; status: string; sent?: string; res?: string }[];
   /** 最近一次报平安的时间（毫秒）。只有在分享设置里打开了"报平安"才会发给爸妈 */

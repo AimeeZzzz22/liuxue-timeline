@@ -1,4 +1,4 @@
-// 选学校：点一下就加进来，截止日和要求都是填好的。第一次打开“读研读博的申请”先到这里；以后从那一页点“再加几个”进来。
+// 选学校：点一下就加进来，截止日和要求都是填好的。第一次打开“读研的申请”先到这里；以后从那一页点“再加几个”进来。
 import { useEffect, useRef, useState } from 'react';
 import { Chevron } from '../components/Icons';
 import { Header } from '../components/Parts';

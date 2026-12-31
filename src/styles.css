@@ -670,7 +670,7 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 .p-btn.is-ghost { background: #FFFFFF; color: var(--primary); border: 2.5px solid var(--primary); box-shadow: none; }
 .p-link { min-height: 48px; font-size: 16px; font-weight: 700; color: var(--primary); text-align: center; text-decoration: underline; text-underline-offset: 4px; }
 
-/* ---------- 每一步是哪天、读研读博、身份说明 ---------- */
+/* ---------- 每一步是哪天、读研申请、身份说明 ---------- */
 .alert.is-info { background: var(--soft); color: var(--ink); }
 .alert small { font-size: 13px; line-height: 1.6; }
 .date-row > span { flex: 1 1 auto; white-space: normal; line-height: 1.35; }
@@ -980,7 +980,7 @@ input[type='email']:focus, input[type='password']:focus { border-color: var(--pr
 /* 收起来的面板就停在屏幕下边缘外面，影子会漏上来，像底下有一层雾 */
 .sheet[aria-hidden='true'] { box-shadow: none; }
 
-/* ---------- 读研读博：选学校、选了以后的计划 ---------- */
+/* ---------- 读研申请：选学校、选了以后的计划 ---------- */
 .pk-lead { font-size: 15px; line-height: 1.6; color: var(--muted); }
 .pk-cuts { gap: 6px; }
 .opts.pk-cuts button { padding: 0 11px; }
@@ -1009,7 +1009,7 @@ input[type='email']:focus, input[type='password']:focus { border-color: var(--pr
 .sure-head b { font-size: 15px; color: var(--primary); }
 .sure-head small { font-size: 14px; line-height: 1.45; }
 
-/* ---------- 读研读博：一张图看这两周有没有事 ---------- */
+/* ---------- 读研申请：一张图看这两周有没有事 ---------- */
 .say { min-height: 90px; padding: 2px 2px 4px; display: flex; flex-direction: column; gap: 4px; }
 .say h2 { font-size: 26px; font-weight: 900; line-height: 1.28; text-wrap: balance; }
 .say span { font-size: 14px; line-height: 1.6; color: var(--muted); }

@@ -22,7 +22,7 @@ export function About({ parent = false }: { parent?: boolean }) {
           <div className="card pad">
             <ul className="plain-list">
               <li>学校、毕业日期、走到哪一站、每一小步是哪天办的、跳过了哪几站、盖过的章</li>
-              <li>“工具”里填的东西：你点过哪几件事、怎么回答的、每一步哪天办的，证件的日期，工作的起止日期，读研读博的项目</li>
+              <li>“工具”里填的东西：你点过哪几件事、怎么回答的、每一步哪天办的，证件的日期，工作的起止日期，读研申请的项目</li>
             </ul>
             <span className="small muted">不登录时，这些不会上传，只有一个例外：在 iPhone 上点“放进手机日历”，见下面。不管登不登录，“工具”里填的东西都不会发给爸妈。</span>
           </div>

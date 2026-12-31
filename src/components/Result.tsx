@@ -1,4 +1,4 @@
-// 算出来的结论：最上面一句大字，下面几样够不够、要不要准备。每件事的页面和“读研读博的申请”都用它。
+// 算出来的结论：最上面一句大字，下面几样够不够、要不要准备。每件事的页面和“读研的申请”都用它。
 import type { Outcome } from '../lib/events';
 import { Check } from './Icons';
 import { Phrases } from './Phrases';

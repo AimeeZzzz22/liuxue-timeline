@@ -1,4 +1,4 @@
-// 读研读博的申请：项目库里的每一条站得住，选了以后日子、要准备的、来问的时候都对，录取了能接上换 I-20
+// 读研的申请：项目库里的每一条站得住，选了以后日子、要准备的、来问的时候都对，录取了能接上换 I-20
 import { describe, expect, it } from 'vitest';
 import sql from '../../supabase/migrations/0006_calendar.sql?raw';
 import { FIELDS, PROGRAMS, SURE_ID, UIUC_SURE, programById } from '../content/programs';

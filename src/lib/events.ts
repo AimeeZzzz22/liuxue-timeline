@@ -623,10 +623,10 @@ const stem: Def = {
   }
 };
 
-// ---------- 读研读博的申请：选学校在自己的那一页（screens/Grad.tsx），这里只管把日子排进计划 ----------
+// ---------- 读研的申请：选学校在自己的那一页（screens/Grad.tsx），这里只管把日子排进计划 ----------
 
 const apply: Def = {
-  title: '读研读博的申请', hint: '选学校，截止日和材料就排好', tag: '申请', station: 9, most: 0,
+  title: '读研的申请', hint: '选学校，截止日和材料就排好', tag: '申请', station: 9, most: 0,
   questions: () => [],
   outcome: ({ p, today }, _a, s) => ({ ...headOf(p, today), checks: needsOf(p, today), steps: applySteps(p, today, s) })
 };

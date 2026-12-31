@@ -46,7 +46,7 @@ export function Tools() {
   const look: { route: Route; title: string; cls: string; text: string }[] = [
     { route: { name: 'docs' }, title: '证件有效期', ...docLine },
     // 正在办的时候，它已经排在最上面的列表里了
-    ...(live.some((x) => x.id === 'apply') ? [] : [{ route: { name: 'grad' } as const, title: '读研读博的申请', cls: '', text: grad.length ? `选了 ${grad.length} 个项目` : '选学校，截止日和材料就排好' }]),
+    ...(live.some((x) => x.id === 'apply') ? [] : [{ route: { name: 'grad' } as const, title: '读研的申请', cls: '', text: grad.length ? `选了 ${grad.length} 个项目` : '选学校，截止日和材料就排好' }]),
     { route: { name: 'status' }, title: '身份说明', cls: '', text: 'F-1 身份本身，和毕业后的几条路' },
     { route: { name: 'glossary' }, title: '名词表', cls: '', text: 'I-20、SEVIS、EAD 这些词是什么意思' }
   ];

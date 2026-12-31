@@ -1,4 +1,4 @@
-// 读研读博的申请。打开先回答一件事：这两周有没有事。有就说先办哪件，按钮在最底下；没有就直接说没事，也没有按钮。
+// 读研的申请。打开先回答一件事：这两周有没有事。有就说先办哪件，按钮在最底下；没有就直接说没事，也没有按钮。
 // 自己加的项目（库里没有的学校）和从库里选的放在一起，一样会提醒。
 import { useEffect, useRef, useState } from 'react';
 import { AskBody, AskSheet } from '../components/AskCard';
@@ -67,7 +67,7 @@ function Plan() {
 
   return (
     <div className="screen">
-      <Header title="读研读博的申请" sub={`${TERM}入学 · 选了 ${all.length} 个`} />
+      <Header title="读研的申请" sub={`${TERM}入学 · 选了 ${all.length} 个`} />
       <div className="scroll ev-in">
         {moved.length > 0 && (
           <div className="alert"><span>

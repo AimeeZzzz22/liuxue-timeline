@@ -318,7 +318,7 @@ describe('第 9 站 接着读书', () => {
     const done = run(run(stay, 'new', on, on), 'begin', '2027-08-24', '2027-08-24');
     expect(smallRoute(done, '2027-08-24')).toMatchObject({ at: 4, next: { last: true } });
   });
-  it('读研读博那边录取了的，第一步不用再点', () => {
+  it('读研申请那边录取了的，第一步不用再点', () => {
     expect(at({ ...s, current: 9, grad: [{ id: 1, pid: 'uiuc-mcs-f27', school: 'UIUC', program: 'MCS', status: 'admit', res: '2027-03-01' }] }, '2027-03-05').key).toBe('where');
   });
 });

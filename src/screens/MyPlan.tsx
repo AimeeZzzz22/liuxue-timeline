@@ -68,4 +68,4 @@ export function MyPlan() {
     </div>
   );
 }
-const EVENT_NAME: Record<string, string> = { grad: '毕业', trip: '回国', intern: '实习', study: '接着读书', move: '搬家', change: '换工作', lost: '没工作', stem: '延期 OPT', apply: '读研读博' };
+const EVENT_NAME: Record<string, string> = { grad: '毕业', trip: '回国', intern: '实习', study: '接着读书', move: '搬家', change: '换工作', lost: '没工作', stem: '延期 OPT', apply: '读研申请' };

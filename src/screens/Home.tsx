@@ -245,7 +245,7 @@ export function Home() {
         {/* 已经在“毕业后升学”那一站的，小路线第一步自己有“去选学校” */}
         {!p.demo && (applying || (p.path?.after === 'study' && p.current !== STUDY_STATION)) && (
           <button className="card pad ask-card rise pressable" onClick={() => nav.push({ name: 'grad' })}>
-            <span><b>{applying ? `读研读博：${applying.head}` : `毕业后接着读${p.path?.next === 'phd' ? '博士' : '硕士'}`}</b><small><Phrases text={applying ? applying.sub : '选好想申请的学校，截止日和要准备的材料就排好了。'} /></small></span>
+            <span><b>{applying ? `读研的申请：${applying.head}` : `毕业后接着读${p.path?.next === 'phd' ? '博士' : '硕士'}`}</b><small><Phrases text={applying ? applying.sub : p.path?.next === 'phd' ? '博士项目还没收进来。自己加上学校和截止日，到日子来提醒。' : '选好想申请的学校，截止日和要准备的材料就排好了。'} /></small></span>
           </button>
         )}
         {p.path?.after === 'unsure' && !p.demo && (

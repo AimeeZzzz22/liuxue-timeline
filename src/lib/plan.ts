@@ -47,7 +47,7 @@ export function takeOut(id: EventId, place: Place = 'bottom'): void {
   commit(removeEvent(p, id, todayLocal()), `拿掉了：${titleOf(id, p)}`, undefined, place, SFX.untick);
 }
 
-/** brief：读研读博那一页上有图，接下来是什么一眼就看得到，只说这一件 */
+/** brief：读研申请那一页上有图，接下来是什么一眼就看得到，只说这一件 */
 export function markRow(r: Row, on: string, extra: Answers | undefined, place: Place, brief = false): void {
   const p = getProfile(), today = todayLocal(), step = markStep(p, r.id, r.key, on, today, extra), seal = sealPlan({ ...p, ...step }, r.id, r.key, on || today), patch = { ...step, ...seal.patch }, q = { ...p, ...patch };
   // 录取了：不弹那一条，把票印出来
@@ -130,7 +130,7 @@ export function askAgain(r: Row, place: Place): void {
   commit(patch, `好，${daysBetween(today, on) === 1 ? '明天' : fmtDay(on, today)}再来问你`, r.hot && r.date && daysBetween(today, r.date) >= 0 ? `最晚是 ${fmtDay(r.date, today)}。` : undefined, place, SFX.untick);
 }
 
-// ---------- 读研读博：加、删、改一个项目 ----------
+// ---------- 读研申请：加、删、改一个项目 ----------
 
 /** 点一下加进来，再点一下拿掉。已经交过、有结果的，拿掉时给一次撤销的机会 */
 export function toggleProgram(pid: string, place: Place): void {
