@@ -12,9 +12,12 @@ interface Nav { push: (r: Route) => void; back: () => void }
 const Ctx = createContext<Nav>({ push: () => {}, back: () => {} });
 export const useNav = () => useContext(Ctx);
 
-/** 根页面（带底部导航的那一层）现在是不是被别的页面盖住了 */
+/** 自己所在的这一层，现在是不是被别的页面盖住了 */
 const CoveredCtx = createContext(false);
-export const useRootCovered = () => useContext(CoveredCtx);
+export const useCovered = () => useContext(CoveredCtx);
+/** 返回之后会看到哪一页。root 是带底部导航的那一层 */
+const BelowCtx = createContext<Route['name'] | 'root'>('root');
+export const useBelow = () => useContext(BelowCtx);
 
 export function Navigator({ root, render }: { root: ReactNode; render: (r: Route) => ReactNode }) {
   const [stack, setStack] = useState<Entry[]>([]);
@@ -78,7 +81,7 @@ export function Navigator({ root, render }: { root: ReactNode; render: (r: Route
               if (e.leaving && ev.target === ev.currentTarget) removeLeaving(e.key);
             }}
           >
-            {render(e.route)}
+            <CoveredCtx.Provider value={above}><BelowCtx.Provider value={stack[i - 1]?.route.name ?? 'root'}>{render(e.route)}</BelowCtx.Provider></CoveredCtx.Provider>
           </div>
         );
       })}

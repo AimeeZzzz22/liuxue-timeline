@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Flag, Grid, People, Person } from './components/Icons';
+import { MoveBar } from './components/MoveBar';
 import { SheetHost } from './components/Sheet';
 import { schoolById } from './content/schools';
 import { todayLocal } from './lib/dates';
@@ -133,6 +134,7 @@ function KidApp() {
   return (
     <SheetHost>
       <Navigator root={<Root />} render={render} />
+      <MoveBar />
     </SheetHost>
   );
 }

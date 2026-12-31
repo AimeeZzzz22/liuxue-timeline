@@ -1,6 +1,6 @@
 import { useAccount } from '../lib/account';
 import { myTiles } from '../lib/mine';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Arrow, Chevron, Search } from '../components/Icons';
 import { RollNumber, useTilt } from '../components/Motion';
 import { Section, Todos } from '../components/Parts';
@@ -11,7 +11,8 @@ import { REDUCED, mix, rise, spring, sweep } from '../lib/motion';
 import { countdownFor, doneCount, stateOf, visibleStations, hasFiled } from '../lib/progress';
 import { update, useProfile } from '../lib/store';
 import { docAlerts, unemployment, unemploymentLimit } from '../lib/tools';
-import { useNav, useRootCovered } from '../nav';
+import { goToStation } from '../lib/move';
+import { useCovered, useNav } from '../nav';
 
 function greeting(h: number): string {
   return h < 5 ? '夜深了' : h < 11 ? '早上好' : h < 13 ? '中午好' : h < 18 ? '下午好' : '晚上好';
@@ -25,7 +26,7 @@ export function Home() {
   const signedInNow = !!acctNow.email && !acctNow.expired;
   const p = useProfile();
   const nav = useNav();
-  const covered = useRootCovered();
+  const covered = useCovered();
   const today = todayLocal();
   const school = schoolById(p.school);
   const list = visibleStations(p);
@@ -72,6 +73,28 @@ export function Home() {
     }
   }, [p.current, covered]);
 
+  // 换站时，这条线像车上的站牌一样移过一站：留下的几行滑到新位置，新的一行从边上进来
+  const line = useRef<HTMLOListElement>(null), tops = useRef(new Map<number, number>()), hold = useRef<number | null>(null), from = useRef(p.current);
+  useLayoutEffect(() => {
+    const ol = line.current;
+    if (!ol) return;
+    // 上面的待办换了一站，高度会变：把按钮留在手指底下，方便接着点下一站
+    if (hold.current !== null) {
+      const sc = ol.closest('.scroll'), btn = ol.querySelector('.go-btn');
+      if (sc && btn) sc.scrollTop += btn.getBoundingClientRect().top - hold.current;
+      hold.current = null;
+    }
+    const rows = [...ol.children] as HTMLLIElement[], was = tops.current, forward = p.current >= from.current;
+    tops.current = new Map(rows.map((r) => [Number(r.dataset.id), r.offsetTop]));
+    from.current = p.current;
+    if (!was.size || REDUCED) return;
+    rows.forEach((r) => {
+      const old = was.get(Number(r.dataset.id)), dy = old === undefined ? (forward ? 44 : -44) : old - r.offsetTop;
+      if (dy) spring(r, (q) => ({ transform: `translateY(${mix(dy, 0, q)}px)`, opacity: old === undefined ? Math.min(1, q * 1.4) : 1 }), { stiffness: 260, damping: 25 });
+    });
+  }, [p.current]);
+  const goNext = (id: number) => { hold.current = line.current?.querySelector('.go-btn')?.getBoundingClientRect().top ?? null; goToStation(id, 'top'); };
+
   return (
     <div className="screen home">
       <div className="scroll" ref={root}>
@@ -102,7 +125,7 @@ export function Home() {
                 <span className="right"><small>到</small><b>{s.to}</b></span>
               </span>
               <span className="ticket-goal">{s.goal}</span>
-              <span className="ticket-dashes" aria-hidden="true">{list.map((x, i) => <i key={x.id} className={i < pos ? 'is-done' : i === pos ? 'is-now' : ''} />)}</span>
+              <span className="ticket-dashes" aria-hidden="true">{list.map((x) => <i key={x.id} className={'is-' + stateOf(p, x.id)} />)}</span>
             </span>
             <span className="ticket-stub">
               {cd ? (
@@ -148,7 +171,7 @@ export function Home() {
           <div className="card pad ask-card rise">
             <span><b>票出好了。再问一句：你的专业是 STEM 吗？</b><small>理工科可以多一站“STEM OPT 延期”。不确定就先选“是”，之后能改。</small></span>
             <div className="two-btn"><button className="outline pressable" onClick={() => update({ stem: true, askStem: false })}>是</button><button className="outline pressable" onClick={() => update({ stem: false, askStem: false })}>不是</button></div>
-            <button className="text-btn left pressable" onClick={() => nav.push({ name: 'setup' })}>现在这一站不对？改一下</button>
+            <button className="text-btn left pressable" onClick={() => nav.push({ name: 'route' })}>现在这一站不对？换一站</button>
           </div>
         )}
 
@@ -175,14 +198,16 @@ export function Home() {
 
         <div className="rise">
           <Section title="路线" right={<button className="link pressable" onClick={() => nav.push({ name: 'route' })}>查看全部 {list.length} 站</button>}>
-            <ol className="mini-route">
+            <ol className="mini-route is-home" ref={line}>
               {around.map((x) => {
                 const st = stateOf(p, x.id);
                 return (
-                  <li key={x.id} className={'is-' + st}>
+                  <li key={x.id} data-id={x.id} className={'is-' + st}>
                     <i />
-                    <span className="name">{x.name}</span>
-                    <span className="when">{st === 'done' ? '已完成' : st === 'now' ? '现在' : x.when}</span>
+                    <button className="name pressable" onClick={() => nav.push({ name: 'detail', id: x.id })}>{x.name}{st === 'next' && <small>{x.when}</small>}</button>
+                    {st === 'next'
+                      ? <button className="go-btn pressable" aria-label={`到这一站了：${x.name}`} onClick={() => goNext(x.id)}>到这一站了</button>
+                      : <span className="when">{st === 'done' ? '已完成' : st === 'skip' ? '跳过了' : '现在'}</span>}
                   </li>
                 );
               })}

@@ -10,7 +10,7 @@ import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { fmtShortCN } from '../lib/dates';
 import { rise } from '../lib/motion';
-import { stateOf, visibleStations } from '../lib/progress';
+import { stateOf, parentStations } from '../lib/progress';
 import { photoSrc } from '../lib/photo';
 import { fmtWhen, freshSafe } from '../lib/safe';
 import { isShared, useIsPreview, useViewProfile } from '../lib/store';
@@ -22,7 +22,7 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
   const preview = useIsPreview();
   const nav = useNav();
   const school = schoolById(p.school);
-  const list = visibleStations(p);
+  const list = parentStations(p);
   const s = stationById(p.current);
   const schoolNote = school.parentNotes[s.id];
   // 报平安：孩子打开了这一项、而且是 3 天之内的，才显示；否则这一行直接不出现

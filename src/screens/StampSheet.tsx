@@ -9,6 +9,7 @@ import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { fmtYM, todayLocal } from '../lib/dates';
 import { REDUCED, landSeal, mix, spring, sweep, tween } from '../lib/motion';
+import { goToStation } from '../lib/move';
 import { visibleStations } from '../lib/progress';
 import { SFX, haptic } from '../lib/sound';
 import { ensureShare } from '../lib/sharing';
@@ -16,9 +17,9 @@ import { buildSnapshot, shareLink, shareUrl, syncUrl } from '../lib/snapshot';
 import { syncEnabled } from '../lib/sync';
 import { update, useProfile } from '../lib/store';
 
-export interface StampResult { key?: string; preview?: boolean }
+export interface StampResult { key?: string; preview?: boolean; /** 盖完章进了下一站 */ moved?: boolean }
 
-export function StampSheet({ id }: { id: number }) {
+export function StampSheet({ id, place }: { id: number; place: 'top' | 'bottom' }) {
   const p = useProfile();
   const sheet = useSheet();
   const today = todayLocal();
@@ -113,7 +114,9 @@ export function StampSheet({ id }: { id: number }) {
 
   const moveOn = () => {
     if (!next) return;
-    update({ current: next.id, doneWhen: { ...p.doneWhen, [id]: fmtYM(today).replace('.', '-') } });
+    update({ doneWhen: { ...p.doneWhen, [id]: fmtYM(today).replace('.', '-') } });
+    goToStation(next.id, place);
+    sheet.setResult({ key: m?.key, moved: true } satisfies StampResult);
     sheet.close();
   };
   const canMoveOn = !!(m?.completes && next);

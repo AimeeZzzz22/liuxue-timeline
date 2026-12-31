@@ -4,7 +4,7 @@ import { daysBetween, earlier, i765Deadline, optWindow } from './dates';
 import type { PathAnswers } from './path';
 import type { Profile } from './store';
 
-export type StationState = 'done' | 'now' | 'next';
+export type StationState = 'done' | 'now' | 'next' | 'skip';
 /** “30 天内递交 I-765 并缴费”这条待办 */
 export const FILED_TODO = '5-1';
 export const hasFiled = (p: Profile): boolean => !!p.checked[FILED_TODO] || (p.app?.kind !== 'stem' && !!p.app?.steps.filed);
@@ -13,14 +13,48 @@ export const STUDY_STATION = 9;
 /** 硕士、博士：有些学校规定和本科不一样 */
 export const isGrad = (p: Profile): boolean => p.path?.level === 'ms' || p.path?.level === 'phd';
 
-export function visibleStations(p: Profile): Station[] {
+/** 不是每个人都会走的站。跨过去时不能直接算“已完成”，不然自己和爸妈都会看到一件没做过的事 */
+export const OPTIONAL_STATIONS = [4, 7];
+
+export function visibleStations(p: Pick<Profile, 'path' | 'stem'>): Station[] {
   // 毕业后继续读书的：工作那几站（申请 OPT 之后的）不出现
   if (p.path?.after === 'study') return STATIONS.filter((s) => s.id <= 4 || s.id === STUDY_STATION);
   return STATIONS.filter((s) => s.id !== STUDY_STATION && (p.stem || s.id !== 7));
 }
 
-export function stateOf(p: Profile, id: number): StationState {
-  return id < p.current ? 'done' : id === p.current ? 'now' : 'next';
+export function stateOf(p: Pick<Profile, 'current' | 'took'>, id: number): StationState {
+  if (id === p.current) return 'now';
+  if (id > p.current) return 'next';
+  return p.took?.[id] === false ? 'skip' : 'done';
+}
+
+/** 爸妈那边的路线：孩子跳过的站不出现，也没有任何提示 */
+export function parentStations(p: Profile): Station[] {
+  return visibleStations(p).filter((s) => stateOf(p, s.id) !== 'skip');
+}
+
+/** 这一站有没有办过的痕迹：盖过章，或者勾过待办 */
+const touched = (p: Profile, id: number): boolean =>
+  p.stamps.some((x) => x.station === id) || Object.keys(p.checked).some((k) => p.checked[k] && k.startsWith(`${id}-`));
+
+export interface Move {
+  patch: Pick<Profile, 'current' | 'took'>;
+  /** 这一次路过、先算跳过的站 */
+  skipped: Station[];
+}
+
+/** 换到某一站：往前、往后、一次跨几站都行。勾过的待办、盖过的章都不动 */
+export function moveTo(p: Profile, id: number): Move {
+  const took: Record<number, boolean> = { ...p.took };
+  const skipped: Station[] = [];
+  for (const s of visibleStations(p)) {
+    if (s.id < p.current || s.id >= id || !OPTIONAL_STATIONS.includes(s.id) || took[s.id] !== undefined) continue;
+    took[s.id] = touched(p, s.id);
+    if (!took[s.id]) skipped.push(s);
+  }
+  // 正站在这一站上，就没有跳没跳过这回事
+  delete took[id];
+  return { patch: { current: id, took: Object.keys(took).length ? took : undefined }, skipped };
 }
 
 export interface Countdown {

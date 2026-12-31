@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Header } from '../components/Parts';
 import { SCHOOLS } from '../content/schools';
 import { fmtCN, optWindow, todayLocal } from '../lib/dates';
-import { inferCurrent, visibleStations } from '../lib/progress';
+import { inferCurrent, moveTo, visibleStations } from '../lib/progress';
 import { update, useProfile } from '../lib/store';
 import { useNav } from '../nav';
 
@@ -32,12 +32,14 @@ export function Setup() {
   const picked = current !== null && list.some((s) => s.id === current) ? current : guess;
 
   const finish = () => {
-    const sameRoute = !p.demo && p.programEnd === end && p.current === picked;
+    // 换了毕业日期，等于换了一个项目：之前的勾选和日期不再适用。只是换站的话，都留着
+    const same = !p.demo && p.programEnd === end;
+    const from = { ...p, stem: isStem, checked: same ? p.checked : {}, stamps: p.demo ? [] : p.stamps, took: p.demo ? undefined : p.took, ...(p.demo ? { current: list[0].id } : {}) };
     update({
-      school, programEnd: end, stem: isStem, current: picked, demo: false,
-      // 换了毕业日期或当前站，之前的勾选和日期就不再适用
-      checked: sameRoute ? p.checked : {},
-      i20Issued: sameRoute ? p.i20Issued : undefined,
+      school, programEnd: end, stem: isStem, demo: false,
+      ...moveTo(from, picked).patch,
+      checked: same ? p.checked : {},
+      i20Issued: same ? p.i20Issued : undefined,
       doneWhen: p.demo ? {} : p.doneWhen,
       stamps: p.demo ? [] : p.stamps
     });

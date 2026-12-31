@@ -10,7 +10,7 @@
 import { MILESTONES } from '../content/milestones';
 import { SCHOOLS } from '../content/schools';
 import { STATIONS } from '../content/stations';
-import { todoKey } from './progress';
+import { stateOf, todoKey, visibleStations } from './progress';
 import { BASE64, PHOTO_MAX_CHARS } from './photo';
 import { freshSafe } from './safe';
 import { DEMO, isShared, type Profile } from './store';
@@ -36,6 +36,8 @@ export interface Snapshot {
   focus?: { station: number; key: string };
   /** 孩子选的是“毕业后继续读书”的路线：爸妈那边的路线要和孩子的一样 */
   study?: boolean;
+  /** 孩子跳过的站：爸妈那边直接不出现 */
+  skip?: number[];
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -49,6 +51,8 @@ export function buildSnapshot(p: Profile, today: string, focus?: { station: numb
     stamps: p.stamps.filter((x) => x.told || (focus && x.station === focus.station && x.key === focus.key)).map(({ station, key, date }) => ({ station, key, date }))
   };
   if (p.path?.after === 'study') snap.study = true;
+  const skip = visibleStations(p).filter((s) => stateOf(p, s.id) === 'skip').map((s) => s.id);
+  if (skip.length) snap.skip = skip;
   if (isShared(p, 'deadlines')) {
     snap.end = p.programEnd;
     const s = STATIONS.find((x) => x.id === p.current);
@@ -91,6 +95,7 @@ export function toWire(s: Snapshot): Record<string, unknown> {
   }
   if (s.focus) o.f = [s.focus.station, s.focus.key];
   if (s.study) o.w = 1;
+  if (s.skip?.length) o.k = s.skip;
   return o;
 }
 
@@ -104,6 +109,10 @@ export function fromWire(input: unknown): Snapshot | null {
     stem: o.t === 1, current: o.c, at: o.a, stamps: []
   };
   if (o.w !== undefined) { if (o.w !== 1) return null; snap.study = true; }
+  if (o.k !== undefined) {
+    if (!Array.isArray(o.k) || o.k.length > STATIONS.length || !o.k.every(isStation)) return null;
+    snap.skip = o.k as number[];
+  }
   if (o.e !== undefined) { if (!isDate(o.e)) return null; snap.end = o.e; }
   if (o.d !== undefined) {
     if (!Array.isArray(o.d) || o.d.length > 10 || !o.d.every((i) => Number.isInteger(i) && i >= 0 && i < 10)) return null;
@@ -160,6 +169,7 @@ export function snapshotToProfile(s: Snapshot): Profile {
   return {
     ...DEMO,
     school: s.school, stem: s.stem, current: s.current,
+    took: s.skip?.length ? Object.fromEntries(s.skip.map((i) => [i, false])) : undefined,
     programEnd: s.end ?? '2000-01-01', i20Issued: undefined, doneWhen: {}, checked,
     share: { all: false, items: { deadlines: !!s.end, safety: !!s.safe } },
     safe: s.safe ? s.safe * 1000 : undefined, safePhoto: s.safePhoto, safeNote: s.safeNote,

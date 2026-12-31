@@ -5,19 +5,19 @@ import { QUESTIONS } from '../content/questions';
 import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { fmtShortCN, todayLocal } from '../lib/dates';
-import { countdownFor, doneCount, stateOf, visibleStations } from '../lib/progress';
+import { countdownFor, doneCount, stateOf, parentStations } from '../lib/progress';
 import { isShared, useIsPreview, useViewProfile } from '../lib/store';
 import { useNav } from '../nav';
 import { QAList } from './Ask';
 
-const STATE_LABEL = { done: '孩子已经走完', now: '孩子现在在这一步', next: '还没到' } as const;
+const STATE_LABEL = { done: '孩子已经走完', now: '孩子现在在这一步', next: '还没到', skip: '不在孩子的路线上' } as const;
 
 export function ParentStation({ id }: { id: number }) {
   const p = useViewProfile();
   const preview = useIsPreview();
   const nav = useNav();
   const s = stationById(id);
-  const list = visibleStations(p);
+  const list = parentStations(p);
   const pos = list.findIndex((x) => x.id === id);
   const st = stateOf(p, id);
   const school = schoolById(p.school);

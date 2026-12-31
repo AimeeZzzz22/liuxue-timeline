@@ -13,6 +13,8 @@ export interface Profile {
   i20Issued?: string;
   /** 已走完的站是什么时候完成的，'YYYY-MM' */
   doneWhen: Record<number, string>;
+  /** 不是每个人都会走的站（CPT 实习、STEM 延期）走没走过：false 是跳过了，true 是走过。没有记录的按走过算 */
+  took?: Record<number, boolean>;
   /** 待办是否勾选，键是 '站点id-序号' */
   checked: Record<string, boolean>;
   /** 分享设置：all 是完全同步；items 是一项一项选。关掉的内容在爸妈那边直接不出现，也没有任何提示 */

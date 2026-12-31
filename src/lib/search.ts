@@ -53,6 +53,7 @@ export function buildIndex(schoolId: string): Entry[] {
     if (school.covered && note) out.push({ id: `n${s.id}`, kind: '学校要求', title: `${school.short} · ${s.name}`, text: note.text, go, boost: 2 });
   }
   for (const t of TERMS) out.push({ id: 't' + t.id, kind: '名词', title: `${t.term}（${t.cn}）`, text: t.kid, names: [t.term, t.cn], go: { name: 'glossary', focus: t.id }, boost: 2 });
+  out.push({ id: 'tool-move', kind: '工具', title: '换到别的站', text: '走到下一站了，想往回退，或者想一次跳过几站。', keys: '下一站 上一站 跳过 跳站 快进 换站 移动 往前 退回', go: { name: 'route' }, boost: 3 });
   out.push({ id: 'tool-docs', kind: '工具', title: '证件有效期', text: '护照、签证、旅行签字、EAD 哪天到期，快到期时提醒你。', keys: '护照 签证 过期 到期 旅行签字 EAD 工卡', go: { name: 'docs' }, boost: 2 });
   out.push({ id: 'tool-un', kind: '工具', title: 'OPT 失业天数', text: '按你的工作起止日期，算已经用了几天、还剩几天。', keys: '失业 90 天 150 天 unemployment 找工作 没工作', go: { name: 'unemployed' }, boost: 2 });
   out.push({ id: 'tool-trip', kind: '工具', title: '出入境前检查', text: '回国或出境之前，对一遍证件够不够。', keys: '回国 出境 入境 旅行 机票 travel 海关', go: { name: 'trip' }, boost: 2 });

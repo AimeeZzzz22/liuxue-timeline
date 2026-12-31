@@ -194,6 +194,16 @@ section { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .mini-route .is-now .name { font-weight: 800; }
 .mini-route .when { font-size: 12px; color: var(--muted); }
 .mini-route .is-now .when { font-weight: 800; color: var(--primary); }
+.mini-route li.is-skip:not(:last-child)::after { background: var(--primary); }
+.mini-route .is-skip i { transform: scale(0.7); }
+.mini-route .is-skip .name { color: var(--muted); }
+/* 首页这三行：名字点进去看说明，后一站右边能直接点“到这一站了” */
+.mini-route.is-home li { min-height: 44px; }
+.mini-route.is-home button.name { min-height: 44px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; line-height: 1.35; }
+.mini-route.is-home .name small { display: block; font-size: 12px; color: var(--muted); }
+.mini-route.is-home li:last-child.is-next { min-height: 56px; }
+.go-btn { position: relative; flex: none; min-height: 38px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--primary); background: #FFFFFF; color: var(--primary); font-size: 14px; font-weight: 700; }
+.go-btn::before { content: ''; position: absolute; inset: -6px; }
 
 /* ---------- 完整路线 ---------- */
 .summary { padding: 12px 16px; border-radius: 16px; background: var(--soft); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
@@ -202,14 +212,27 @@ section { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .dots i { width: 10px; height: 10px; border-radius: 50%; background: #FFFFFF; }
 .dots .is-done { background: var(--primary); }
 .dots .is-now { background: var(--accent); }
+.dots .is-skip { background: transparent; box-shadow: inset 0 0 0 2px var(--ring); }
 
 .route { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
 .route li { position: relative; display: flex; align-items: center; gap: 14px; }
-.route li:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 50%; height: calc(100% + 10px); width: 4px; border-radius: 2px; background: #CBD6D2; }
-.route li.is-done:not(:last-child)::after { background: var(--primary); }
+.route li:not(:last-child)::after { content: ''; position: absolute; left: 15px; top: 50%; height: calc(100% + 10px); width: 4px; border-radius: 2px; background: #CBD6D2 linear-gradient(var(--primary), var(--primary)) no-repeat 0 0 / 100% 0%; transition: background-size 120ms linear; }
+.route li.is-done:not(:last-child)::after, .route li.is-skip:not(:last-child)::after { background-size: 100% 100%; }
 .route .dot { position: relative; z-index: 1; flex: none; width: 34px; height: 34px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #FFFFFF; border: 3px solid var(--ring); color: #FFFFFF; }
 .route .is-done .dot { background: var(--primary); border-color: var(--primary); }
 .route .is-now .dot { background: var(--accent); border: 5px solid var(--primary); }
+/* 圆圈能点：看上去 34px，手指能点到的是 50px */
+.route button.dot::before { content: ''; position: absolute; inset: -11px; border-radius: 50%; }
+.route .is-now button.dot::before { inset: -13px; }
+.route .dot { transition: transform 120ms ease, opacity 120ms ease, background-color 120ms ease, border-color 120ms ease; }
+.route .dot em { width: 12px; height: 3px; border-radius: 2px; background: var(--ring); }
+.route .is-skip .name { color: var(--muted); }
+.route-tip { display: flex; gap: 16px; padding: 2px 4px 0; font-size: 13px; color: var(--muted); }
+.route-tip span { display: flex; align-items: center; gap: 6px; }
+.route-tip i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--ring); background: #FFFFFF; box-sizing: border-box; }
+/* 圆点走到了，这一站的卡片落下来 */
+.now-card.is-landing { animation: card-land 420ms cubic-bezier(0.2, 1.25, 0.4, 1) both; }
+@keyframes card-land { from { transform: scale(0.94); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
 .route .row { flex: 1; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .route .name { font-size: 15px; font-weight: 500; }
 .route .is-done .name { color: var(--muted); }
@@ -241,6 +264,8 @@ section { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 /* ---------- 表单：首次设置、我的 ---------- */
 input { font: inherit; color: inherit; -webkit-user-select: text; user-select: text; }
 input[type='date'] { min-height: 48px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--primary); background: #FFFFFF; font-size: 17px; font-weight: 700; -webkit-appearance: none; appearance: none; min-width: 0; }
+select { font: inherit; color: inherit; min-height: 48px; padding: 0 40px 0 12px; border-radius: 12px; border: 2px solid var(--primary); font-size: 17px; font-weight: 700; -webkit-appearance: none; appearance: none; min-width: 0; text-overflow: ellipsis;
+  background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%234D5C59' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 12px center; }
 .label { font-size: 13px; font-weight: 700; color: var(--muted); padding-top: 6px; margin-bottom: -4px; }
 .hint { font-size: 12px; color: var(--muted); margin-top: -4px; }
 .steps { display: flex; gap: 6px; }
@@ -621,6 +646,7 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 .ticket-dashes { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
 .ticket-dashes i { flex: 1; height: 6px; border-radius: 3px; background: rgba(26, 26, 26, 0.22); }
 .ticket-dashes .is-done { background: #1A1A1A; }
+.ticket-dashes .is-skip { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(26, 26, 26, 0.55); }
 .ticket-dashes .is-now { background: #FFFFFF; box-shadow: 0 0 0 2px #1A1A1A; }
 .ticket-stub > .count-row { flex-direction: row; align-items: baseline; gap: 10px; }
 .count-row .big { font-size: 52px; font-weight: 900; line-height: 1; color: var(--primary); font-variant-numeric: tabular-nums; }
@@ -647,7 +673,8 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 .ticket.is-blank .ticket-route b { opacity: 0.34; }
 .first-fields { gap: 8px; padding-top: 12px; }
 .first-fields .label { padding-top: 4px; margin-bottom: 0; }
-.first-fields input[type='date'] { width: 100%; }
+.first-fields input[type='date'], .first-fields select { width: 100%; }
+.first-at { display: flex; flex-direction: column; gap: 8px; animation: ppRise 0.45s cubic-bezier(0.2, 1.1, 0.4, 1); }
 .seg.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* ---------- 定下来的父母版：一条线。字大，一条线从上读到下，不用票 ---------- */
@@ -667,7 +694,8 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 .p-st.is-done:first-child::after, .p-st.is-now:first-child::after { display: none; }
 .p-st.is-now { margin: 10px 0; }
 .p-st.is-now::before { top: 24px; background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px #FFFFFF, 0 0 0 7px var(--primary); }
-.p-st.is-now::after { height: 42px; }
+/* 这一步上下各多留了 10px，线也要长出来，不然和上一个圆之间会断开一小截 */
+.p-st.is-now::after { top: -28px; height: 54px; }
 .p-now { align-self: stretch; border-radius: 22px; background: #FFFFFF; padding: 18px 20px 14px; display: flex; flex-direction: column; gap: 6px; color: var(--ink); box-shadow: 0 2px 4px rgba(22, 33, 31, 0.04), 0 14px 28px -18px rgba(22, 33, 31, 0.4); }
 .p-now h2 { font-size: 24px; font-weight: 900; line-height: 1.35; }
 .p-now > small { font-size: 15px; font-weight: 800; color: var(--primary); padding-top: 8px; }
@@ -808,3 +836,18 @@ input[type='email']:focus, input[type='password']:focus { border-color: var(--pr
 .acct-agree .first-link { font-size: 14px; }
 .acct-box { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 2px solid #9AA8A4; background: #FFFFFF; color: #FFFFFF; font-size: 16px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
 .acct-box.is-on { background: var(--primary); border-color: var(--primary); }
+
+/* ---------- 换站之后底下弹出的一条 ---------- */
+.movebar { position: absolute; left: 14px; right: 14px; padding: 4px 6px 4px 16px; border-radius: 18px; background: #16211F; color: #FFFFFF; box-shadow: 0 12px 30px -10px rgba(8, 14, 13, 0.55); opacity: 0; pointer-events: none; transition: transform 320ms cubic-bezier(0.2, 1.1, 0.4, 1), opacity 180ms ease; }
+.movebar.is-bottom { bottom: calc(68px + var(--safe-bottom)); transform: translateY(24px); }
+.movebar.is-top { top: calc(60px + var(--safe-top)); transform: translateY(-24px); }
+.movebar.is-on { transform: translateY(0); opacity: 1; pointer-events: auto; }
+.movebar-row { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.movebar-row b { font-size: 15px; font-weight: 800; line-height: 1.4; }
+.movebar-row span { font-size: 13px; line-height: 1.5; color: #D5DEDB; }
+.movebar-row button { flex: none; min-height: 44px; padding: 0 12px; font-size: 14px; font-weight: 800; color: #FFB98F; }
+.movebar-row.is-note { border-top: 1px solid rgba(255, 255, 255, 0.14); }
+@media (prefers-reduced-motion: reduce) {
+  .movebar, .route li::after, .route .dot { transition: none; }
+  .now-card.is-landing, .first-at { animation: none; }
+}

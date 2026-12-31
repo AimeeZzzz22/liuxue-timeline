@@ -42,7 +42,7 @@ export function Me() {
             <div className="kv"><span>项目结束日期</span><b>{fmtCN(p.programEnd)}</b></div>
             <button className="kv pressable" onClick={() => nav.push({ name: 'path' })}><span>路线</span><b>{p.path ? pathChain({ ...p.path, stem: p.stem ? 'yes' : 'no' }).slice(0, 2).join(' → ') : '还没选'} · 改</b></button>
             {p.path?.after !== 'study' && <div className="kv"><span>STEM 专业</span><b>{p.stem ? '是' : '不是'}</b></div>}
-            <div className="kv"><span>现在这一站</span><b>{stationById(p.current).name}</b></div>
+            <button className="kv pressable" onClick={() => nav.push({ name: 'route' })}><span>现在这一站</span><b>{stationById(p.current).name} · 换</b></button>
           </div>
         )}
 

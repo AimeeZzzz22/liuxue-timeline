@@ -7,7 +7,7 @@ import { SFX } from '../lib/sound';
 import { Seal } from '../components/Seal';
 import { milestone } from '../content/milestones';
 import { fmtShortCN } from '../lib/dates';
-import { visibleStations } from '../lib/progress';
+import { parentStations } from '../lib/progress';
 import { useState } from 'react';
 import { useIsPreview, useViewProfile } from '../lib/store';
 import { useNav } from '../nav';
@@ -28,7 +28,7 @@ export function ParentCard({ station, k, root: isRoot = false }: { station: numb
   };
   const m = milestone(station, k);
   const rec = p.stamps.find((x) => x.station === station && x.key === k);
-  const list = visibleStations(p);
+  const list = parentStations(p);
   const pos = list.findIndex((x) => x.id === station);
   const root = useRef<HTMLDivElement>(null), ticket = useRef<HTMLDivElement>(null), wrap = useRef<HTMLDivElement>(null), seal = useRef<SVGSVGElement>(null);
   const tilt = useTilt(ticket, { max: 7 });

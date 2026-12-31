@@ -4,7 +4,7 @@ import { Header } from '../components/Parts';
 import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { rise } from '../lib/motion';
-import { visibleStations } from '../lib/progress';
+import { parentStations } from '../lib/progress';
 import { isShared, useIsPreview, useViewProfile } from '../lib/store';
 import { useNav } from '../nav';
 
@@ -14,7 +14,7 @@ export function Welcome({ onStart }: { onStart?: () => void }) {
   const preview = useIsPreview();
   const nav = useNav();
   const s = stationById(p.current);
-  const list = visibleStations(p);
+  const list = parentStations(p);
   const pos = list.findIndex((x) => x.id === s.id);
   const [y, m] = p.programEnd.split('-').map(Number);
   const root = useRef<HTMLDivElement>(null);
