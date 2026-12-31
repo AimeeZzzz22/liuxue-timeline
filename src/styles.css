@@ -802,3 +802,5 @@ input[type='email']:focus, input[type='password']:focus { border-color: var(--pr
 .acct-banner span { font-size: 13px; text-decoration: underline; }
 .acct-banner + .tab-body .scroll { padding-top: 0; }
 .first-link { font-size: 12px; font-weight: 700; color: var(--primary); text-decoration: underline; padding: 6px 2px; }
+.acct-label { display: flex; justify-content: space-between; align-items: center; }
+.acct-show { font-size: 13px; font-weight: 700; color: var(--primary); padding: 4px 6px; }
