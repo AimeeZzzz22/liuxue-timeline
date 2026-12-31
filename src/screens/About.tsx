@@ -1,4 +1,5 @@
 // 隐私说明和使用说明。写的是这个 app 现在实际在做的事；功能变了，这一页要跟着改。
+import { screenLine } from '../lib/screen';
 import { Header } from '../components/Parts';
 import { SAFE_TTL_DAYS } from '../lib/safe';
 import { useNav } from '../nav';
@@ -81,6 +82,7 @@ export function About({ parent = false }: { parent?: boolean }) {
 
         {!parent && <button className="outline pressable" onClick={() => nav.push({ name: 'report', place: '意见和建议' })}>给我们提意见</button>}
         <p className="footnote">这一页写的是这个 app 现在实际在做的事。以后有变化，会先改这一页，并更新上面的日期。</p>
+        <p className="footnote" style={{ fontFamily: 'var(--mono)', userSelect: 'text' }}>{screenLine()}</p>
       </div>
     </div>
   );

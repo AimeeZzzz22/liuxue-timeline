@@ -23,7 +23,11 @@
 
 html, body, #root { height: 100%; }
 
-html { background: #DDE3E1; }
+/* 颜色和页面底色一样：有些 iPhone 系统版本会在页面下面多出一条排不进内容的空白，至少让它不显眼 */
+html { background: var(--bg); }
+@media (min-width: 520px) { html { background: #DDE3E1; } }
+/* 能用 dvh 的浏览器，按实际可见高度来 */
+@supports (height: 100dvh) { #root { height: 100dvh; } }
 
 body {
   margin: 0;
@@ -769,3 +773,14 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 .my-tile.is-hot em { color: var(--ink); }
 .my-tile.is-bad { border-color: var(--danger, #C62828); background: #FDECEC; }
 .my-tile.is-bad em { color: var(--ink); }
+
+/* ---------- 手机横过来 ----------
+   iPhone 不让网页锁定方向（安卓装到主屏幕后会按 manifest 锁成竖屏）。横过来时不跟着排版，盖一层提示。 */
+.turn { display: none; }
+/* min-width：安卓上竖着打字时键盘会把页面压得比宽还矮，那不算横屏 */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) and (pointer: coarse) {
+  .turn { position: fixed; inset: 0; z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--primary); color: #FFFFFF; text-align: center; padding: 24px; }
+  .turn b { font-size: 20px; font-weight: 900; }
+  .turn span { font-size: 14px; opacity: 0.85; }
+  .turn svg { width: 44px; height: 44px; }
+}
