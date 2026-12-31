@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 export type Route = { name: 'route' } | { name: 'detail'; id: number } | { name: 'setup' } | { name: 'share' } | { name: 'parent' } | { name: 'card'; station: number; key: string } | { name: 'ask' } | { name: 'rumors' } | { name: 'welcome' } | { name: 'remind' }
   | { name: 'search'; q?: string } | { name: 'glossary'; parent?: boolean; focus?: string } | { name: 'docs' } | { name: 'unemployed' } | { name: 'trip' } | { name: 'report'; place: string } | { name: 'pstation'; id: number }
-  | { name: 'about'; parent?: boolean } | { name: 'apply' } | { name: 'path' } | { name: 'plan' } | { name: 'grad' } | { name: 'status'; parent?: boolean } | { name: 'account' };
+  | { name: 'about'; parent?: boolean } | { name: 'apply' } | { name: 'path' } | { name: 'plan' } | { name: 'grad' } | { name: 'status'; parent?: boolean } | { name: 'account'; start?: 'in' | 'up' };
 
 interface Entry { key: number; route: Route; leaving: boolean }
 interface Nav { push: (r: Route) => void; back: () => void }

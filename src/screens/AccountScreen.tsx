@@ -48,8 +48,8 @@ export function ConflictCard() {
   );
 }
 
-function SignedOut({ expired, lastEmail }: { expired: boolean; lastEmail?: string }) {
-  const [mode, setMode] = useState<'in' | 'up'>(expired ? 'in' : 'up');
+function SignedOut({ expired, lastEmail, start }: { expired: boolean; lastEmail?: string; start?: 'in' | 'up' }) {
+  const [mode, setMode] = useState<'in' | 'up'>(expired ? 'in' : start ?? 'up');
   const [email, setEmail] = useState(lastEmail ?? '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,16 +77,14 @@ function SignedOut({ expired, lastEmail }: { expired: boolean; lastEmail?: strin
       </div>
 
       <form className="acct-form" onSubmit={(e) => { e.preventDefault(); void go(); }}>
-        <div className="seg two" role="tablist">
-          <button type="button" role="tab" aria-selected={mode === 'up'} className={'pressable' + (mode === 'up' ? ' is-on' : '')} onClick={() => { setMode('up'); setErr(''); }}>注册新账号</button>
-          <button type="button" role="tab" aria-selected={mode === 'in'} className={'pressable' + (mode === 'in' ? ' is-on' : '')} onClick={() => { setMode('in'); setErr(''); }}>已有账号，登录</button>
-        </div>
+        <h2 className="acct-title">{mode === 'up' ? '注册新账号' : '登录'}</h2>
         <span className="label">邮箱</span>
         <input type="email" name="email" value={email} maxLength={120} onChange={(e) => { setEmail(e.target.value); setErr(''); }} placeholder="you@example.com" aria-label="邮箱" inputMode="email" autoComplete="username" autoCapitalize="off" spellCheck={false} />
         <span className="label">密码{mode === 'up' && `（至少 ${MIN_PASSWORD} 位）`}</span>
         <input type="password" name="password" value={password} maxLength={72} onChange={(e) => { setPassword(e.target.value); setErr(''); }} aria-label="密码" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} />
         {err && <div className="alert is-bad" role="alert"><span><b>{err}</b></span></div>}
         <button type="submit" className="primary pressable" disabled={!ready || busy}>{busy ? '请稍等…' : mode === 'up' ? '注册' : '登录'}</button>
+        <button type="button" className="outline pressable acct-switch" onClick={() => { setMode(mode === 'up' ? 'in' : 'up'); setErr(''); }}>{mode === 'up' ? '已有账号？去登录' : '还没有账号？去注册'}</button>
       </form>
       <p className="footnote">{mode === 'up' ? '注册不用验证邮箱，所以请确认邮箱没有打错。' : ''}现在还不能自助找回密码。手机问你要不要保存密码时，建议选保存。不要用和银行、学校账号相同的密码。</p>
     </>
@@ -129,7 +127,7 @@ function SignedIn({ a }: { a: Account }) {
   );
 }
 
-export function AccountScreen() {
+export function AccountScreen({ start }: { start?: 'in' | 'up' }) {
   const a = useAccount();
   const signed = !!a.email && !a.expired;
   return (
@@ -138,7 +136,7 @@ export function AccountScreen() {
       <div className="scroll">
         {!accountEnabled
           ? <div className="card pad"><span>这个版本没有连服务器，不能登录。</span></div>
-          : signed ? <SignedIn a={a} /> : <SignedOut expired={!!a.expired} lastEmail={a.email} />}
+          : signed ? <SignedIn a={a} /> : <SignedOut expired={!!a.expired} lastEmail={a.email} start={start} />}
       </div>
     </div>
   );

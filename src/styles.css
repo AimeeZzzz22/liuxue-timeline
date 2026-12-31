@@ -789,7 +789,8 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 input[type='email'], input[type='password'] { font: inherit; color: inherit; -webkit-user-select: text; user-select: text; width: 100%; min-height: 48px; padding: 12px; border-radius: 12px; border: 2px solid #CBD6D2; background: #FFFFFF; font-size: 16px; -webkit-appearance: none; appearance: none; }
 input[type='email']:focus, input[type='password']:focus { border-color: var(--primary); outline: 0; }
 .acct-form { display: flex; flex-direction: column; gap: 10px; }
-.acct-form .seg button { font-size: 14px; padding: 0 6px; }
+.acct-title { font-size: 20px; font-weight: 900; padding-top: 4px; }
+.acct-switch { border-color: #CBD6D2; }
 .acct-form .primary { margin-top: 6px; }
 .acct-mail { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
 .acct-conflict { gap: 10px; border: 2px solid #E0A93B; }

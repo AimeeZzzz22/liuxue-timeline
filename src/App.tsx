@@ -97,7 +97,7 @@ function render(r: Route) {
   if (r.name === 'pstation') return <ParentStation id={r.id} />;
   if (r.name === 'about') return <About parent={r.parent} />;
   if (r.name === 'path') return <PathEdit />;
-  if (r.name === 'account') return <AccountScreen />;
+  if (r.name === 'account') return <AccountScreen start={r.start} />;
   if (r.name === 'apply') return <Apply />;
   if (r.name === 'plan') return <Plan />;
   if (r.name === 'grad') return <Grad />;
