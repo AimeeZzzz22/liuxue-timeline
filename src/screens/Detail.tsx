@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RollNumber } from '../components/Motion';
 import { Header, PolicyTag, Source, Todos } from '../components/Parts';
 import { useSheet } from '../components/Sheet';
-import { useToCalendar } from '../components/ToCalendar';
+import { CalendarNote, useToCalendar } from '../components/ToCalendar';
 import { UNCOVERED_NOTE, schoolById } from '../content/schools';
 import { VERIFIED_ON, stationById } from '../content/stations';
 import { fmtMD, todayLocal } from '../lib/dates';
@@ -57,7 +57,7 @@ export function Detail({ id }: { id: number }) {
   // 换完站就回到来的地方（首页或完整路线），在那里看得到换过去的样子
   const go = (to: number) => { goToStation(to, place); nav.back(); };
 
-  const put = useToCalendar(), addToCalendar = () => put(calendarEvents(p), 'OPT 截止日');
+  const { put, busy } = useToCalendar(), addToCalendar = () => void put(calendarEvents(p), 'OPT 截止日');
 
   return (
     <div className="screen">
@@ -71,7 +71,10 @@ export function Detail({ id }: { id: number }) {
         )}
 
         {cd && !cd.overdue && (
-          <button className="outline pressable" onClick={addToCalendar}>把截止日加到手机日历</button>
+          <>
+            <button className="outline pressable" disabled={busy} onClick={addToCalendar}>{busy ? '正在准备…' : '把截止日加到手机日历'}</button>
+            <CalendarNote n={calendarEvents(p).length} />
+          </>
         )}
 
         <Todos p={p} s={s} today={today} locked={st === 'done'} />

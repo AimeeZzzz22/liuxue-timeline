@@ -58,13 +58,25 @@ export function calendarOf(rows: Row[], today: string): CalEvent[] {
     remindDaysBefore: r.hot ? [7, 1, 0] : [0]
   }));
 }
-/** none：没有可放的；new：还没放过；same：放过，日子没变；changed：放过之后有日子变了 */
-export function calendarState(p: Profile, rows: Row[], today: string): 'none' | 'new' | 'same' | 'changed' {
+
+export interface CalendarState {
+  /** none：没有可放的；new：还没放过；same：放过，日子没变；changed：放过之后有日子变了，或者多了几个 */
+  kind: 'none' | 'new' | 'same' | 'changed';
+  /** 这次要放进去的几行：没放过的是全部，变了的只放变了的 */
+  rows: Row[];
+  /** 改了日子的：日历里旧的那条要自己删 */
+  moved: { title: string; was: string; now: string }[];
+}
+export function calendarState(p: Profile, rows: Row[], today: string): CalendarState {
   const xs = upcoming(rows, today);
-  if (!xs.length) return 'none';
-  if (!p.calendar) return 'new';
-  const had = new Set(p.calendar.split('|'));
-  return xs.every((r) => had.has(stamp(r))) ? 'same' : 'changed';
+  if (!xs.length) return { kind: 'none', rows: [], moved: [] };
+  if (!p.calendar) return { kind: 'new', rows: xs, moved: [] };
+  const had = new Map(p.calendar.split('|').map((x) => x.split(':') as [string, string]));
+  const diff = xs.filter((r) => had.get(`${r.id}.${r.key}`) !== r.date);
+  if (!diff.length) return { kind: 'same', rows: xs, moved: [] };
+  // 旧的日子已经过去的，日历里那条不会再响，不用管
+  const moved = diff.flatMap((r) => { const was = had.get(`${r.id}.${r.key}`); return was && toUTC(was) > toUTC(today) ? [{ title: r.title, was, now: r.date! }] : []; });
+  return { kind: 'changed', rows: diff, moved };
 }
 /** 记下放过哪些日子：之后哪天变了，好提醒再放一次 */
 export function savedToCalendar(rows: Row[]): void { update({ calendar: upcoming(rows, todayLocal()).map(stamp).join('|') }); }

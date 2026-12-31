@@ -3,10 +3,9 @@ import { AskCard } from '../components/AskCard';
 import { Header } from '../components/Parts';
 import { Phrases } from '../components/Phrases';
 import { RowList } from '../components/StepRows';
-import { useToCalendar } from '../components/ToCalendar';
+import { CalendarNote, useToCalendar } from '../components/ToCalendar';
 import { todayLocal, toUTC } from '../lib/dates';
 import { activeEvents, askFrom, dueRows, fmtDay, nextRow, planRows, relationOf } from '../lib/events';
-import { isApple } from '../lib/ics';
 import { calendarOf, calendarState, savedToCalendar } from '../lib/plan';
 import { useProfile } from '../lib/store';
 import { useNav } from '../nav';
@@ -15,7 +14,7 @@ export function MyPlan() {
   const p = useProfile(), nav = useNav(), today = todayLocal();
   const act = activeEvents(p, today), rows = planRows(p, today), due = dueRows(rows, today), nx = nextRow(rows, today), rel = relationOf(p, today), cal = calendarState(p, rows, today);
   const asks = rows.filter((r) => r.ask), left = asks.filter((r) => r.done === undefined).length;
-  const put = useToCalendar(), toCalendar = () => put(calendarOf(rows, today), '留学路线', () => savedToCalendar(rows));
+  const { put, busy } = useToCalendar(), toCalendar = () => void put(calendarOf(cal.rows, today), '留学路线', () => savedToCalendar(rows));
   const now = !!nx && toUTC(nx.date!) <= toUTC(today);
 
   return (
@@ -45,10 +44,20 @@ export function MyPlan() {
           <div className="card pad"><span className="card-title">这里现在是空的</span><span>到“工具”里点一件最近的事，比如“我要毕业了”，答一两句，要做的事和日子就会排到这里。</span></div>
         )}
 
-        {cal === 'changed' && <div className="alert"><span><small><Phrases text="有日子变了，手机日历里还是旧的。再放一次；要是出现两条一样的，删掉旧的那条。" /></small></span></div>}
-        {(cal === 'new' || cal === 'changed') && <button className="outline pressable" onClick={toCalendar}>{cal === 'new' ? '把这些日子放进手机日历' : '再放一次'}</button>}
-        {cal === 'new' && <p className="footnote"><Phrases text="到那天早上 9 点，手机日历会提醒你；最后期限还会提前 7 天和 1 天提醒。" /></p>}
-        {cal === 'same' && <p className="footnote">{isApple() ? '日历文件存过了。记得在“文件”里点开它，点“全部添加”。' : '这些日子已经放进手机日历了。'}<button className="first-link" onClick={toCalendar}>再放一次</button></p>}
+        {cal.kind === 'changed' && (
+          <div className="alert"><span>
+            <b>{cal.moved.length ? '有日子变了，手机日历里还是旧的' : `多了 ${cal.rows.length} 个日子，手机日历里还没有`}</b>
+            {cal.moved.map((m) => <small key={m.title}><Phrases text={`${m.title}，从 ${fmtDay(m.was, today)}改到了 ${fmtDay(m.now, today)}。`} /></small>)}
+            {cal.moved.length > 0 && <small><Phrases text={`放进去以后，日历里旧的那${cal.moved.length > 1 ? '几' : ''}条要自己删掉。`} /></small>}
+          </span></div>
+        )}
+        {(cal.kind === 'new' || cal.kind === 'changed') && (
+          <>
+            <button className="outline pressable" disabled={busy} onClick={toCalendar}>{busy ? '正在准备…' : cal.kind === 'new' ? '把这些日子放进手机日历' : cal.moved.length ? '把变了的放进手机日历' : '把新的日子放进手机日历'}</button>
+            <CalendarNote n={cal.rows.length} more={cal.kind === 'new' ? '到那天早上 9 点，手机日历会提醒你；最后期限还会提前 7 天和 1 天提醒。' : ''} />
+          </>
+        )}
+        {cal.kind === 'same' && <p className="footnote">这些日子已经放进手机日历了。没放成的话，<button className="first-link" disabled={busy} onClick={toCalendar}>{busy ? '正在准备…' : '再放一次'}</button></p>}
         {act.length > 0 && (
           <div className="ev-chips">
             <span className="label">正在办的事</span>

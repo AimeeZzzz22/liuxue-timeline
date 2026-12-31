@@ -130,7 +130,7 @@ export const accountEnabled = syncEnabled;
 /** 页面底下那句“内容存在哪”。登录了就不能再说“只在这台手机上” */
 export function useWhere(): string {
   const a = useAccount();
-  return a.email && !a.expired ? '保存在这台手机上和你的账号里（只有你能看），不会发给爸妈' : '只保存在这台手机上，不会发给爸妈，也不会上传';
+  return a.email && !a.expired ? '保存在这台手机上和你的账号里（只有你能看），不会发给爸妈' : '只保存在这台手机上，不会发给爸妈';
 }
 export const signedIn = (): boolean => !!session;
 

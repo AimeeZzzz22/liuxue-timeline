@@ -1,8 +1,8 @@
-// 本地开发用的假服务器：行为和 supabase/migrations/0001_shares.sql 里的三个函数一致，数据只在内存里。
+// 本地开发用的假服务器：行为和 supabase/migrations/ 里开放的几个函数一致（账号除外），数据只在内存里。
 // 用法：node scripts/mock-supabase.mjs，然后在 .env.local 里写
 //   VITE_SUPABASE_URL=http://localhost:54321
 //   VITE_SUPABASE_KEY=dev
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 
 const rows = new Map();
@@ -38,9 +38,18 @@ const fns = {
     reports.push({ place: p_place, body, link: p_link ?? '' });
     console.log('report', JSON.stringify(reports[reports.length - 1]));
     return 'ok';
+  },
+  // 日历中转：存几分钟，换回 32 位随机字符。真的服务器会逐行检查格式（0006_calendar.sql），这里只看开头结尾
+  calendar_put({ p_body }) {
+    if (typeof p_body !== 'string' || !p_body.startsWith('BEGIN:VCALENDAR\r\n') || !p_body.endsWith('END:VCALENDAR\r\n') || p_body.length > 20000) return 'bad_request';
+    const token = randomBytes(16).toString('hex');
+    calendars.set(token, p_body);
+    setTimeout(() => calendars.delete(token), 5 * 60000).unref();
+    return token;
   }
 };
 const reports = [];
+const calendars = new Map();
 
 const port = Number(process.env.PORT ?? 54321);
 createServer((req, res) => {
@@ -48,6 +57,12 @@ createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Headers', 'content-type, apikey, authorization');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
+  const token = /^\/functions\/v1\/calendar\/([0-9a-f]{32})\.ics$/.exec(req.url ?? '')?.[1];
+  if (req.method === 'GET' && token) {
+    const ics = calendars.get(token);
+    if (ics) res.writeHead(200, { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': 'inline; filename="seasync.ics"' }).end(ics); else res.writeHead(410).end();
+    return;
+  }
   const fn = fns[(req.url ?? '').replace('/rest/v1/rpc/', '')];
   if (req.method !== 'POST' || !fn) { res.writeHead(404).end(); return; }
   let body = '';

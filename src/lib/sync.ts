@@ -1,4 +1,4 @@
-// 和服务器之间的三个动作：存、取、让链接失效。只用最普通的网络请求，不依赖任何库。
+// 和服务器之间的动作：存分享、取分享、让链接失效，还有日历中转。只用最普通的网络请求，不依赖任何库。
 // 服务器上只有"爸妈可以看到的那一份"；孩子没分享的内容不会发出去。
 import { SUPABASE_KEY, SUPABASE_URL } from '../config';
 import { todayLocal } from './dates';
@@ -72,5 +72,19 @@ export async function revokeShare(owner: string, token: string): Promise<'ok' | 
     return r === 'ok' || r === 'forbidden' || r === 'not_found' ? r : 'offline';
   } catch {
     return 'offline';
+  }
+}
+
+/**
+ * 日历中转：把日历文件放到服务器上几分钟，换回一个真的网址。iPhone 从这样的网址打开，才会弹出“全部添加”。
+ * 连不上、今天放得太多、格式不对，都返回 null，由界面换另一种办法。
+ */
+export async function calendarLink(ics: string): Promise<string | null> {
+  if (!syncEnabled) return null;
+  try {
+    const r = await rpc('calendar_put', { p_body: ics }, 7000);
+    return typeof r === 'string' && /^[0-9a-f]{32}$/.test(r) ? `${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/calendar/${r}.ics` : null;
+  } catch {
+    return null;
   }
 }

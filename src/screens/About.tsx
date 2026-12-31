@@ -4,7 +4,7 @@ import { Header } from '../components/Parts';
 import { SAFE_TTL_DAYS } from '../lib/safe';
 import { useNav } from '../nav';
 
-export const ABOUT_UPDATED = '2026 年 12 月 30 日';
+export const ABOUT_UPDATED = '2026 年 12 月 31 日';
 
 export function About({ parent = false }: { parent?: boolean }) {
   const nav = useNav();
@@ -14,7 +14,7 @@ export function About({ parent = false }: { parent?: boolean }) {
       <div className="scroll about">
         <div className="card pad">
           <span className="card-title">留学路线 SeaSync · 先说最要紧的</span>
-          <span>不注册也能用。我们不要你的真实姓名、手机号和证件号码，也不记录你的位置。不登录时，大部分内容只存在你自己的手机上；只有你主动把链接发给爸妈时，你选的那几项才会存到服务器。你可以选择登录账号，登录后你填的内容会存一份到账号里，只有你能看。</span>
+          <span>不注册也能用。我们不要你的真实姓名、手机号和证件号码，也不记录你的位置。不登录时，大部分内容只存在你自己的手机上；只有你主动把链接发给爸妈时，你选的那几项才会存到服务器；在 iPhone 上点“放进手机日历”时，那几个日子会在服务器上停几分钟，然后删掉。你可以选择登录账号，登录后你填的内容会存一份到账号里，只有你能看。</span>
         </div>
 
         <section>
@@ -24,7 +24,7 @@ export function About({ parent = false }: { parent?: boolean }) {
               <li>学校、毕业日期、走到哪一站、跳过了哪几站、勾过的待办、盖过的章</li>
               <li>“工具”里填的东西：你点过哪几件事、怎么回答的、每一步哪天办的，证件的日期，工作的起止日期，读研读博的项目</li>
             </ul>
-            <span className="small muted">不登录时，这些不会上传。不管登不登录，“工具”里填的东西都不会发给爸妈。</span>
+            <span className="small muted">不登录时，这些不会上传，只有一个例外：在 iPhone 上点“放进手机日历”，见下面。不管登不登录，“工具”里填的东西都不会发给爸妈。</span>
           </div>
         </section>
 
@@ -33,8 +33,9 @@ export function About({ parent = false }: { parent?: boolean }) {
           <div className="card pad">
             <span><b>把链接发给爸妈时：</b>学校、现在走到哪一站，以及路线是不是“毕业后继续读书”（读的是本科还是研究生不会发）。你跳过的站，在爸妈那边不显示。另外这几项要你自己打开才有：截止日期和待办进度、你选择告诉爸妈的好消息、报平安的时间、照片和那句话。</span>
             <span><b>登录账号时（可选）：</b>你的邮箱、你自己起的用户名（不用真名），以及上面那一栏里的全部内容，包括“工具”里填的日期和进度。用来在换手机、重装之后恢复。密码由 Supabase 的登录服务保存，存的是加密后的结果，我们看不到你的密码。注册不验证邮箱，我们也不会给你发邮件。</span>
+            <span><b>在 iPhone 或 iPad 上点“放进手机日历”时：</b>要提醒的那几个日子，和每个日子是什么事（比如“递交 I-765”“护照到期”）。iPhone 只肯从网址上打开日历文件，所以要先传到服务器，换成一个别人猜不到的网址。最多 10 分钟就自动删掉，里面没有你的名字和账号。安卓和电脑上直接下载，不经过服务器。</span>
             <span><b>报告内容过时或提意见时：</b>你写的那段话，和你附上的网址。不带任何能认出你的信息，所以请不要在里面写个人信息。</span>
-            <span><b>防止被人刷：</b>保存分享、传照片、发报告都有每天的次数上限。为了数次数，服务器会记一串当天有效的指纹（由网络地址算出来，还原不回去），第三天自动清掉。我们不保存你的网络地址。</span>
+            <span><b>防止被人刷：</b>保存分享、传照片、发报告、放进日历都有每天的次数上限。为了数次数，服务器会记一串当天有效的指纹（由网络地址算出来，还原不回去），第三天自动清掉。我们不保存你的网络地址。</span>
             <span className="small muted">服务器用的是 Supabase，机房在日本东京。我们存的不是链接本身，而是它算出来的一串指纹，所以只有拿到链接的人才打得开。</span>
           </div>
         </section>
@@ -50,6 +51,7 @@ export function About({ parent = false }: { parent?: boolean }) {
             <ul className="plain-list">
               <li>“家人”里点“让这个链接失效”：服务器上那一份立刻清空，链接再也打不开。</li>
               <li>报平安的时间、照片和那句话：超过 {SAFE_TTL_DAYS} 天后，爸妈那边不再显示；下一次有人打开链接时，服务器上的也一并删掉。</li>
+              <li>放进手机日历时经过服务器的那几个日子：最多 10 分钟就自动删掉，不用你管。手机日历里的那几条，要在日历里自己删。</li>
               <li>“我的”里点“删除我的数据”：先让链接失效，再清空这台手机上的全部内容。</li>
               <li>“我的”→“账号”里点“删除账号”：账号和账号里存的那一份一起删掉。</li>
             </ul>

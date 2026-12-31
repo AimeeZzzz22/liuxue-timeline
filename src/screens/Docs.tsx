@@ -2,7 +2,7 @@
 import { useWhere } from '../lib/account';
 import { DateRow, StatusChip } from '../components/Fields';
 import { Header, Source } from '../components/Parts';
-import { useToCalendar } from '../components/ToCalendar';
+import { CalendarNote, useToCalendar } from '../components/ToCalendar';
 import { GUIDES_VERIFIED_ON } from '../content/guides';
 import { schoolById } from '../content/schools';
 import { fmtCN, fmtSpan, todayLocal } from '../lib/dates';
@@ -20,8 +20,8 @@ export function Docs() {
   const school = schoolById(p.school);
   // 还没过期、填了日期的，可以加到手机日历：到期前 90 天和 30 天各提醒一次
   const dated = infos.filter((x) => x.key !== 'i20' && x.until && (x.daysLeft ?? -1) >= 0);
-  const put = useToCalendar();
-  const toCalendar = () => put(dated.map((x) => ({ uid: 'doc-' + x.key, date: x.until!, title: `${x.name}到期`, note: x.note, remindDaysBefore: [90, 30] })), '证件到期日');
+  const { put, busy } = useToCalendar();
+  const toCalendar = () => void put(dated.map((x) => ({ uid: 'doc-' + x.key, date: x.until!, title: `${x.name}到期`, note: x.note, remindDaysBefore: [90, 30] })), '证件到期日');
 
   const input = (key: DocKey) => {
     if (key === 'passport') return <DateRow label="有效期至" value={d.passport} onChange={(v) => setDocs({ passport: v })} />;
@@ -49,7 +49,8 @@ export function Docs() {
           </div>
         ))}
 
-        {dated.length > 0 && <button className="outline pressable" onClick={toCalendar}>把到期日加到手机日历</button>}
+        {dated.length > 0 && <button className="outline pressable" disabled={busy} onClick={toCalendar}>{busy ? '正在准备…' : '把到期日加到手机日历'}</button>}
+        {dated.length > 0 && <CalendarNote n={dated.length} />}
 
         <div className="soft-card">
           <span className="soft-title">这些规则从哪里来</span>
