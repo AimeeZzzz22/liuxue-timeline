@@ -340,6 +340,11 @@ describe('到日子来问', () => {
     const rep = planRows(q, '2027-06-10').find((x) => x.key === 'report')!;
     expect(askLater(q, rep, '2027-06-10').on).toBe('2027-06-11');
   });
+  it('没有最后期限、只是“现在就能办”的：按说好的隔几天问，不会天天问', () => {
+    const p = add(kid, 'trip', { ...SPR, pass: 'bad', visa: 'ok', sig: 'ok' }, T), r = planRows(p, '2027-01-02').find((x) => x.key === 'renew')!;
+    expect(r).toMatchObject({ date: '2027-01-02', hot: true, now: true });
+    expect(askLater(p, r, '2027-01-02').on).toBe('2027-01-09');
+  });
   it('没赶上原来的日子：往后顺，不会停在过去', () => {
     const p = add(kid, 'grad', { want: 'none' }, T);
     const d = dates(p, '2027-03-25');
