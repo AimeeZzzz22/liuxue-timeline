@@ -1,5 +1,8 @@
 // 孩子这边的搜索：在知识库里找，不联网，不用 AI。
 // 能搜到的东西：8 站的规则、每一步怎么办、材料、费用、常见的坑、学校的要求、名词、家长常问、流传的说法、三个工具。
+import { FIELDS, PROGRAMS } from '../content/programs';
+import { fmtShortCN, todayLocal } from './dates';
+import { tagsOf } from './grad';
 import { GUIDES } from '../content/guides';
 import { TERMS } from '../content/glossary';
 import { QUESTIONS } from '../content/questions';
@@ -7,10 +10,10 @@ import { RUMORS } from '../content/rumors';
 import { schoolById } from '../content/schools';
 import { STATIONS } from '../content/stations';
 import { F1_BASICS, PATHS } from '../content/status';
-import { EVENTS, type EventId } from './events';
+import { EVENTS, routeOf, type EventId } from './events';
 import type { Route } from '../nav';
 
-export type Kind = '身份说明' | '站点' | '怎么办' | '材料' | '费用' | '常见的坑' | '学校要求' | '名词' | '家长常问' | '流传的说法' | '工具';
+export type Kind = '身份说明' | '站点' | '怎么办' | '材料' | '费用' | '常见的坑' | '学校要求' | '名词' | '家长常问' | '流传的说法' | '工具' | '学校项目';
 
 export interface Entry {
   id: string;
@@ -32,6 +35,7 @@ const EVENT_KEYS: Record<EventId, string> = {
   trip: '回国 出入境前检查 出境 入境 旅行 机票 订票 travel 海关',
   intern: '实习 CPT offer internship',
   study: '读研 读博 研究生 博士 硕士 转学 transfer 升学',
+  apply: '研究生 博士 硕士 master phd 申请学校 升学 截止日 deadline 推荐信 GRE 托福',
   move: '搬家 改地址 换地址 address',
   change: '换工作 跳槽 新公司 报告雇主',
   lost: '没工作 失业 裁员 layoff 找工作 90 天',
@@ -69,9 +73,10 @@ export function buildIndex(schoolId: string): Entry[] {
   out.push({ id: 'tool-docs', kind: '工具', title: '证件有效期', text: '护照、签证、旅行签字、EAD 哪天到期，快到期时提醒你。', keys: '护照 签证 过期 到期 旅行签字 EAD 工卡', go: { name: 'docs' }, boost: 2 });
   out.push({ id: 'tool-un', kind: '工具', title: 'OPT 失业天数', text: '按你的工作起止日期，算已经用了几天、还剩几天。', keys: '失业 90 天 150 天 unemployment 找工作 没工作', go: { name: 'unemployed' }, boost: 2 });
   // “最近有什么事”：每件事都能搜到，旧工具的名字也还能搜到
-  for (const [id, keys] of Object.entries(EVENT_KEYS) as [EventId, string][]) out.push({ id: 'ev-' + id, kind: '工具', title: EVENTS[id].title, text: EVENTS[id].hint, keys, go: { name: 'event', id }, boost: 3 });
+  for (const [id, keys] of Object.entries(EVENT_KEYS) as [EventId, string][]) out.push({ id: 'ev-' + id, kind: '工具', title: EVENTS[id].title, text: EVENTS[id].hint, keys, go: routeOf(id), boost: 3 });
   out.push({ id: 'tool-plan', kind: '工具', title: '我的计划', text: '几件事合在一起，按日子排好，能放进手机日历。', keys: '计划 时间表 提醒 日历 calendar', go: { name: 'myplan' }, boost: 2 });
-  out.push({ id: 'tool-grad', kind: '工具', title: '读研读博的申请', text: '每个项目的截止日期和结果。', keys: '研究生 博士 硕士 master phd 申请学校 升学', go: { name: 'grad' }, boost: 2 });
+  // 已经截止的不出现
+  for (const x of PROGRAMS.filter((y) => y.due >= todayLocal())) out.push({ id: 'pg-' + x.id, kind: '学校项目', title: `${x.school} · ${x.name}`, text: `${fmtShortCN(x.due)}截止。${tagsOf(x)}。`, keys: `${x.full} ${x.fields.map((f) => FIELDS.find(([k]) => k === f)![1]).join(' ')} 硕士 研究生 master 申请 截止`, names: [x.school], go: { name: 'gradpick', focus: x.id }, boost: 1 });
   for (const x of [...F1_BASICS, ...PATHS]) out.push({ id: 'st' + x.id, kind: '身份说明', title: x.title, text: x.kid, go: { name: 'status' }, boost: 1 });
   for (const [id, list] of Object.entries(QUESTIONS)) {
     list.forEach((x, i) => { if (!x.askKid) out.push({ id: `q${id}-${i}`, kind: '家长常问', title: x.q, text: x.a, boost: 0 }); });

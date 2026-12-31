@@ -4,11 +4,13 @@
 import { schoolById } from '../content/schools';
 import { APP_STEPS, makePlan, type AppKind, type StepKey, type Steps } from './apply';
 import { addDays, addMonths, daysBetween, fmtCN, fmtShortCN, toUTC } from './dates';
+import { applySteps, headOf, needsOf, parseKey, setStatus, whereOf } from './grad';
 import { FILED_TODO, moveTo } from './progress';
+import type { Route } from '../nav';
 import type { Profile } from './store';
 import { onOpt, unemployment, unemploymentLimit, type Job } from './tools';
 
-export type EventId = 'grad' | 'trip' | 'intern' | 'study' | 'move' | 'change' | 'lost' | 'stem';
+export type EventId = 'grad' | 'trip' | 'intern' | 'study' | 'move' | 'change' | 'lost' | 'stem' | 'apply';
 export type Answers = Record<string, string>;
 
 export interface SavedEvent {
@@ -41,8 +43,7 @@ export interface Question {
   fixEnd?: boolean;
 }
 
-export type CheckKey = 'pass' | 'visa' | 'sig' | 'ead';
-export interface Check { key: CheckKey; name: string; state: 'ok' | 'bad' | 'unk' | 'later'; text: string }
+export interface Check { key: string; name: string; state: 'ok' | 'bad' | 'unk' | 'later'; text: string }
 
 export interface Step {
   key: string;
@@ -62,10 +63,13 @@ export interface Step {
   from?: string;
   /** 说“还没”之后，隔几天再问 */
   again?: number;
+  /** 现在就能办，日子只是写“今天”，不是最后期限：按 again 隔几天问，不会天天问 */
+  now?: boolean;
   /** 点“是”以后还要知道是哪天：这句是那时问的 */
   when?: string;
-  /** 点“是”以后要多填一样东西：卡上的日子、新工作的日子；fill 是回去补上没看的证件 */
-  kind?: 'card' | 'job' | 'start' | 'fill';
+  /** 点“是”以后要多填一样东西：卡上的日子、新工作的日子、录没录；fill 是回去补上没看的证件。
+   *  late 是截止日过了还没记的：点“没交”就不再问；go 是决定去这所学校：接着排换 I-20 的几步 */
+  kind?: 'card' | 'job' | 'start' | 'fill' | 'result' | 'late' | 'go';
   /** 办完了：哪天。空字符串是办完了但不知道哪天 */
   done?: string;
 }
@@ -365,8 +369,8 @@ const trip: Def = {
     const re = u ? '在 iSTART 申请重签 I-20' : '请学校重新签 I-20', reNote = u ? '选 travel，最多 10 个工作日' : '留够学校处理的时间';
     const steps: Step[] = [];
     if (unk.length) steps.push({ key: 'see', date: today, title: `翻一下${unk.map((x) => x.name).join('、')}`, note: '对一对上面写的日子', ask: `${unk.map((x) => x.name).join('、')}看过了吗？`, yes: '看了，填一下', kind: 'fill' });
-    if (pass === 'bad') steps.push({ key: 'renew', date: today, title: '先换护照', note: '在美国由领事馆办，换好再订票', hot: true, ask: '护照换好了吗？', yes: '换好了', again: 7, done: did('renew') });
-    if (visa === 'bad') steps.push({ key: 'visa', date: today, title: '约国内的签证面谈', note: stay < 14 ? `在国内只有 ${stay} 天，可能来不及` : '要等多久没有保证，行程多留几天', hot: true, ask: '签证面谈约上了吗？', yes: '约上了', done: did('visa') });
+    if (pass === 'bad') steps.push({ key: 'renew', date: today, title: '先换护照', note: '在美国由领事馆办，换好再订票', hot: true, now: true, ask: '护照换好了吗？', yes: '换好了', again: 7, done: did('renew') });
+    if (visa === 'bad') steps.push({ key: 'visa', date: today, title: '约国内的签证面谈', note: stay < 14 ? `在国内只有 ${stay} 天，可能来不及` : '要等多久没有保证，行程多留几天', hot: true, now: true, ask: '签证面谈约上了吗？', yes: '约上了', done: did('visa') });
     if (sig === 'bad' || sig === 'later') {
       const on = sigLater ? later(sigFrom, later(today, addDays(go, -30))) : later(today, lead);
       steps.push({ key: 'sig', date: on, title: re, note: !sigLater && tight ? '最多 10 个工作日，出发前可能赶不上' : reNote, hot: !sigLater, ask: '重签的申请交了吗？', yes: '交了', done: did('sig') });
@@ -385,7 +389,7 @@ const trip: Def = {
     if (did('back') !== undefined) return { ...base, head: '回来了', sub: '这趟办完了。' };
     if (mode === 'opt' && idleOn(p, go, today)) return { ...base, warn: true, head: '先别订票', sub: '没有工作时出境，回来可能会遇到困难。等新工作定了再看。' };
     if (mode === 'pending') return { ...base, warn: true, head: 'OPT 在审批，\n先问学校', sub: '这时出境有风险：补材料的通知和 EAD 卡，只会寄到美国的地址。' };
-    const name = bad.length === 1 ? { pass: '先换护照，再订票', visa: '签证要重办，\n先约面谈', sig: '先重签 I-20，再走', ead: 'EAD 不够用，\n先问学校' }[bad[0].key] : '';
+    const name = bad.length === 1 ? { pass: '先换护照，再订票', visa: '签证要重办，\n先约面谈', sig: '先重签 I-20，再走', ead: 'EAD 不够用，\n先问学校' }[bad[0].key] ?? '' : '';
     const rest = unk.length ? `还有 ${unk.length} 样没看。` : bad.length >= 3 ? (tight ? '这次可能来不及，想想晚一点再走。' : '都办好再订票。') : '其他的都够用。';
     if (bad.length) return { ...base, warn: true, head: bad.length > 1 ? `先办 ${bad.length} 件事，\n再订票` : name, sub: rest };
     if (unk.length) return { ...base, warn: true, head: `还差 ${unk.length} 样没看`, sub: '看完再订票。' };
@@ -434,12 +438,12 @@ const study: Def = {
   questions({ p }, a) {
     const out: Question[] = [];
     if (onOpt(p) && needEad(p, a)) out.push(eadQuestion(p, 'OPT 结束以后，要在 60 天内接上。'));
-    out.push({ key: 'where', q: '去哪读？', hint: '留在本校和换学校，办的东西不一样。', opts: [day(isU(p) ? '留在 UIUC' : '留在本校', 'stay'), day('换学校', 'move'), day('还没想好', 'none')] });
+    out.push({ key: 'where', q: '去哪读？', hint: '留在本校和换学校，办的东西不一样。', opts: [day(isU(p) ? '留在 UIUC' : '留在本校', 'stay'), day('换学校', 'move'), day('还没录取，先选学校', 'none')] });
     return out;
   },
   outcome({ p, today }, a, s) {
     const u = isU(p), opt = onOpt(p), end = opt ? p.docs?.eadEnd ?? p.programEnd : p.programEnd, L = addDays(end, 60), did = (k: string) => s?.done?.[k];
-    if (a.where === 'none' || !a.where) return { info: true, head: '先把想去的\n学校记下来', sub: '每个项目的截止日和结果记在一起。挑好了，再回来排身份的事。', steps: [{ key: 'L', date: L, title: '最晚办好新 I-20', note: `${opt ? 'OPT 结束' : '毕业'}后 60 天以内` }], go: { label: '去记学校和截止日', grad: true } };
+    if (a.where === 'none' || !a.where) return { info: true, head: '先选学校，\n录取了再办身份', sub: '选好想申请的，截止日和要准备的材料就排好了。', steps: [{ key: 'L', date: L, title: '最晚办好新 I-20', note: `${opt ? 'OPT 结束' : '毕业'}后 60 天以内` }], go: { label: '去选学校', grad: true } };
     const stop: Step[] = opt ? [{ key: 'stop', tag: '换过去前', title: '先停止工作', note: '等开学的时候，失业天数也在数', hot: true }] : [];
     const open: Step = { key: 'open', date: addMonths(end, 5), title: '新项目最晚这之前开学', note: '中间不能超过 5 个月' };
     const from = later(today, addDays(end, -45));
@@ -607,7 +611,17 @@ const stem: Def = {
   }
 };
 
-export const EVENTS: Record<EventId, Def> = { grad, trip, intern, study, move, change, lost, stem };
+// ---------- 读研读博的申请：选学校在自己的那一页（screens/Grad.tsx），这里只管把日子排进计划 ----------
+
+const apply: Def = {
+  title: '读研读博的申请', hint: '选学校，截止日和材料就排好', tag: '申请', station: 9, most: 0,
+  questions: () => [],
+  outcome: ({ p, today }, _a, s) => ({ ...headOf(p, today), checks: needsOf(p, today), steps: applySteps(p, today, s) })
+};
+
+export const EVENTS: Record<EventId, Def> = { grad, trip, intern, study, move, change, lost, stem, apply };
+/** 点这件事去哪一页 */
+export const routeOf = (id: EventId): Route => (id === 'apply' ? { name: 'grad' } : { name: 'event', id });
 
 // ---------- 列表里先放哪几件 ----------
 
@@ -632,7 +646,7 @@ function overOn(out: Outcome): string | undefined {
   return asks.length > 0 && asks.every((x) => x.done !== undefined) ? asks.map((x) => x.done!).sort().pop() || undefined : undefined;
 }
 
-const ORDER: EventId[] = ['grad', 'stem', 'change', 'lost', 'trip', 'intern', 'study', 'move'];
+const ORDER: EventId[] = ['grad', 'stem', 'change', 'lost', 'trip', 'intern', 'apply', 'study', 'move'];
 /** 办完的那天还留着，看得见打的勾；第二天起不再出现 */
 export function activeEvents(p: Profile, today: string): Active[] {
   const out: Active[] = [];
@@ -640,6 +654,8 @@ export function activeEvents(p: Profile, today: string): Active[] {
     const saved = p.events?.[id];
     if (!saved) continue;
     const r = runEvent(id, { p, today }, saved), over = overOn(r);
+    // 选的学校都有结果了、或者一个日子都没填：没有什么要办的
+    if (id === 'apply' && !r.steps.length) continue;
     if (over && toUTC(over) < toUTC(today)) continue;
     out.push({ id, saved, out: r, over });
   }
@@ -659,7 +675,8 @@ export function planRows(p: Profile, today: string): Row[] {
 /** 哪天开始来问：到了日子；刚放进计划的当天不问；说过“还没”的，等到约好的那天 */
 export function askFrom(r: Row): string {
   const base = r.from && toUTC(r.from) < toUTC(r.date!) ? r.from : r.date!;
-  const first = later(base, addDays(r.saved.on, 1));
+  // 刚记下录取的，当场就问去不去
+  const first = r.kind === 'go' ? base : later(base, addDays(r.saved.on, 1));
   const wait = r.saved.later?.[r.key];
   return wait ? later(first, wait) : first;
 }
@@ -696,6 +713,7 @@ export function relationOf(p: Profile, today: string): Relation | null {
   if (get('lost') && get('stem')) return { key: 'lost-stem', hot: true, short: '延期要先有工作', title: '延期要先有工作', text: '要和公司一起填 I-983，公司还要加入 E-Verify。' };
   if (get('change') && get('stem')) return { key: 'change-stem', short: '换公司，延期的表要重填', title: '换公司，延期的表要重填', text: '新公司也要加入 E-Verify，I-983 跟着新公司重新填。延期已经在审批的，换之前先问学校。' };
   if (g && get('study')) return { key: 'grad-study', short: '两条路，最后只能走一条', title: '两条路，最后只能走一条', text: '开始读新项目，没用完的 OPT 就会终止。先都排着，拿到录取再定。' };
+  if (g && get('apply')) return { key: 'grad-apply', short: '申请学校和 OPT，不冲突', title: '申请学校和 OPT，不冲突', text: '两边都可以先办。真的开始读新项目时，没用完的 OPT 才会终止。' };
   if (g && get('move') && !filed) return { key: 'grad-move', short: 'I-765 记得填新地址', title: 'I-765 记得填新地址', text: 'EAD 卡会寄到申请里写的地址。' };
   if (get('change') && t) return { key: 'change-trip', short: '出门带新公司的证明', title: '出门带新公司的证明', text: '回来时，用新公司的 offer 信或在职证明。' };
   if (g && get('intern')) return { key: 'grad-intern', short: '这两件不冲突', title: '这两件不冲突', text: '兼职 CPT 不影响毕业后的 OPT；全职的，累计别满 12 个月。' };
@@ -738,6 +756,13 @@ export function markStep(p: Profile, id: EventId, key: string, on: string, today
   const s = p.events?.[id];
   if (!s) return {};
   const put = (id2: EventId, v: SavedEvent) => ({ events: { ...p.events, [id2]: v } });
+  if (id === 'apply') {
+    const k = parseKey(key);
+    if (k?.t === 'p') return setStatus(p, k.n, 'sent', on);
+    if (k?.t === 'g') { const x = p.grad?.find((y) => y.id === k.n), where = x && whereOf(p, x); return where ? addEvent(p, 'study', { where }, today) : {}; }
+    // 面试、候补还没完：过两周再来问
+    if (k?.t === 'r') return { ...setStatus(p, k.n, extra.res ?? 'admit', on), ...(['wait', 'interview'].includes(extra.res) ? put(id, { ...s, later: { ...s.later, [key]: addDays(today, 14) } }) : {}) };
+  }
   if (isApp(id, key)) {
     const kind: AppKind = id === 'grad' ? 'opt' : 'stem', steps: Steps = { ...appSteps(p, kind), [key]: on };
     const patch: Partial<Profile> = { app: { kind, steps } };
@@ -768,6 +793,9 @@ export function markStep(p: Profile, id: EventId, key: string, on: string, today
 export function unmarkStep(p: Profile, id: EventId, key: string): Partial<Profile> {
   const s = p.events?.[id];
   if (!s) return {};
+  const k = id === 'apply' ? parseKey(key) : null;
+  if (k?.t === 'p') return setStatus(p, k.n, 'todo', '');
+  if (k?.t === 'r') return setStatus(p, k.n, 'sent', p.grad?.find((x) => x.id === k.n)?.sent ?? '');
   if (isApp(id, key)) {
     const kind: AppKind = id === 'grad' ? 'opt' : 'stem', steps = appSteps(p, kind);
     for (const k of APP_KEYS.slice(APP_KEYS.indexOf(key))) delete steps[k];
@@ -780,7 +808,7 @@ export function unmarkStep(p: Profile, id: EventId, key: string): Partial<Profil
 
 /** 说“还没”：过几天再问。离最后期限近的，隔得短一点 */
 export function askLater(p: Profile, r: Row, today: string): { patch: Partial<Profile>; on: string } {
-  const gap = r.hot && daysBetween(today, r.date!) <= 7 ? 1 : r.again ?? 3, on = addDays(today, gap);
+  const gap = r.hot && !r.now && daysBetween(today, r.date!) <= 7 ? 1 : r.again ?? 3, on = addDays(today, gap);
   return { on, patch: { events: { ...p.events, [r.id]: { ...r.saved, later: { ...r.saved.later, [r.key]: on } } } } };
 }
 

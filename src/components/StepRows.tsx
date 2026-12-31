@@ -6,7 +6,7 @@ import type { Place } from '../lib/move';
 import { REDUCED, mix, spring } from '../lib/motion';
 import { markRow, unmarkRow } from '../lib/plan';
 import { useNav } from '../nav';
-import { AskSheet, needsMore } from './AskCard';
+import { AskSheet, asksMore, needsMore } from './AskCard';
 import { usePress } from './Motion';
 import { Phrases } from './Phrases';
 import { useSheet } from './Sheet';
@@ -52,6 +52,7 @@ export function RowList({ rows, tags, place }: { rows: (Row | (Step & { id?: und
   const tick = (r: Row) => {
     if (r.done !== undefined) unmarkRow(r, place);
     else if (r.kind === 'fill') nav.push({ name: 'event', id: r.id, fill: true });
+    else if (asksMore(r)) nav.push({ name: 'event', id: 'study' });
     else if (needsMore(r)) sheet.open(<AskSheet row={r} place={place} />, undefined, { short: true });
     else markRow(r, today, undefined, place);
   };

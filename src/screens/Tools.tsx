@@ -5,8 +5,9 @@ import { AskCard } from '../components/AskCard';
 import { Chevron, Search } from '../components/Icons';
 import { Phrases } from '../components/Phrases';
 import { useWhere } from '../lib/account';
-import { daysBetween, todayLocal } from '../lib/dates';
-import { EVENTS, activeEvents, dueRows, eventList, fmtDay, groupOf, lineOf, nextRow, planRows, relationOf, type EventId } from '../lib/events';
+import { todayLocal } from '../lib/dates';
+import { EVENTS, activeEvents, dueRows, eventList, groupOf, lineOf, nextRow, planRows, relationOf, routeOf, type EventId } from '../lib/events';
+import { mineOf } from '../lib/grad';
 import { useProfile } from '../lib/store';
 import { docAlerts, docInfos } from '../lib/tools';
 import { useNav, type Route } from '../nav';
@@ -26,6 +27,8 @@ export function Tools() {
     const x = act.find((e) => e.id === id);
     if (!x) return { text: EVENTS[id].hint, on: false };
     if (x.over) return { text: '办完了', on: false };
+    const moved = id === 'apply' && mineOf(p, today).find((m) => m.was);
+    if (moved) return { text: `${moved.short} 的截止日改了，去看一眼`, on: true };
     const mineRows = rows.filter((r) => r.id === id);
     if (mineRows.length && mineRows.every((r) => r.hold)) return { text: '先放着，等有工作再说', on: true };
     const n = nextRow(mineRows, today);
@@ -37,10 +40,11 @@ export function Tools() {
   const docLine = bad.length ? { cls: 'is-bad', text: `${bad.map((x) => x.name).join('、')}已过期` }
     : soon.length ? { cls: 'is-warn', text: `${soon.map((x) => x.name).join('、')}快到期了` }
     : { cls: '', text: filled.length ? `填了 ${filled.length} 项，没有要马上处理的` : '填上日子，快到期会提醒你' };
-  const grad = p.grad ?? [], dueGrad = grad.filter((x) => x.status === 'todo' && x.due && daysBetween(today, x.due) >= 0).map((x) => x.due!).sort()[0];
+  const grad = p.grad ?? [];
   const look: { route: Route; title: string; cls: string; text: string }[] = [
     { route: { name: 'docs' }, title: '证件有效期', ...docLine },
-    { route: { name: 'grad' }, title: '读研读博的申请', cls: '', text: dueGrad ? `最近的截止日是 ${fmtDay(dueGrad, today)}` : grad.length ? `记了 ${grad.length} 个项目` : '每个项目的截止日期和结果' },
+    // 正在办的时候，它已经排在最上面的列表里了
+    ...(live.some((x) => x.id === 'apply') ? [] : [{ route: { name: 'grad' } as const, title: '读研读博的申请', cls: '', text: grad.length ? `选了 ${grad.length} 个项目` : '选学校，截止日和材料就排好' }]),
     { route: { name: 'status' }, title: '身份说明', cls: '', text: 'F-1 身份本身，和毕业后的几条路' },
     { route: { name: 'glossary' }, title: '名词表', cls: '', text: 'I-20、SEVIS、EAD 这些词是什么意思' }
   ];
@@ -56,7 +60,7 @@ export function Tools() {
           {ids.map((id) => {
             const h = hint(id);
             return (
-              <button key={id} className={'pressable' + (h.on ? ' is-on' : '')} onClick={() => nav.push({ name: 'event', id })}>
+              <button key={id} className={'pressable' + (h.on ? ' is-on' : '')} onClick={() => nav.push(routeOf(id))}>
                 <span><b>{EVENTS[id].title}</b><small><Phrases text={h.text} /></small></span>
                 <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><circle cx="17" cy="17" r="15.500" strokeWidth="2.400" /><path className="plus" d="M17 10.500v13M10.500 17h13" strokeWidth="2.800" strokeLinecap="round" /><path className="tick" d="M10.500 17.500l4.600 4.600 8.800-9.600" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>

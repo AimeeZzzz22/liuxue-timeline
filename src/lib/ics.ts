@@ -30,7 +30,8 @@ export function buildICS(events: CalEvent[], stamp: string): string {
       'TRANSP:TRANSPARENT'
     );
     for (const n of e.remindDaysBefore) {
-      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.title)}`, `TRIGGER:${trigger(n)}`, 'END:VALARM');
+      // 这一行规定要有，手机上显示的是上面的标题。写短一点：学校选得多的时候，整个文件不会超过服务器收的大小
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:留学路线', `TRIGGER:${trigger(n)}`, 'END:VALARM');
     }
     lines.push('END:VEVENT');
   }

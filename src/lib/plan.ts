@@ -2,6 +2,7 @@
 import { stationById } from '../content/stations';
 import { daysBetween, todayLocal, toUTC } from './dates';
 import { EVENTS, addEvent, askFrom, askLater, didOf, fmtDay, lineOf, markStep, nextRow, planRows, removeEvent, unmarkStep, type Answers, type EventId, type Row } from './events';
+import { STATUS_LABEL, addBlank, addProgram, dropItems, isBlank, mineOf, parseKey, patchItem, seenDates, setStatus, type GradItem } from './grad';
 import type { CalEvent } from './ics';
 import type { Place } from './move';
 import { SFX, haptic } from './sound';
@@ -31,10 +32,21 @@ export function takeOut(id: EventId, place: Place = 'bottom'): void {
 export function markRow(r: Row, on: string, extra: Answers | undefined, place: Place): void {
   const p = getProfile(), today = todayLocal(), patch = markStep(p, r.id, r.key, on, today, extra), q = { ...p, ...patch };
   const arrived = patch.current !== undefined && patch.current !== p.current ? stationById(patch.current).name : '';
-  const nx = nextRow(planRows(q, today).filter((x) => x.id === r.id || (r.id === 'lost' && x.id === 'change')), today);
+  // 决定去哪所学校以后，接下来的是换 I-20 的几步
+  const nx = nextRow(planRows(q, today).filter((x) => (r.kind === 'go' ? x.id === 'study' : x.id === r.id) || (r.id === 'lost' && x.id === 'change')), today);
   // 下一步已经到日子的，卡片上马上就会问，这里不重复
   const after = !nx ? '这件事办完了。' : toUTC(askFrom(nx)) <= toUTC(today) ? '' : `接下来：${lineOf(nx, today).replace('：', '，')}。`;
-  commit(patch, `记好了：${didOf(r)}`, [arrived && `路线也走到了“${arrived}”。`, (!arrived || nx) && after].filter(Boolean).join('\n') || undefined, place, nx ? SFX.tick : SFX.chime);
+  const res = r.kind === 'result' ? extra?.res : undefined, title = res === 'admit' ? `${shortOf(p, r)} 录取你了！` : `记好了：${res ? `${shortOf(p, r)}，${STATUS_LABEL[res]}` : didOf(r)}`;
+  commit(patch, title, [arrived && `路线也走到了“${arrived}”。`, (!arrived || nx) && after].filter(Boolean).join('\n') || undefined, place, nx && res !== 'admit' ? SFX.tick : SFX.chime);
+}
+
+/** “UC Irvine”：这一行说的是哪所学校 */
+function shortOf(p: Profile, r: Row): string { return mineOf(p, todayLocal()).find((m) => m.x.id === parseKey(r.key)?.n)?.short ?? ''; }
+
+/** 截止日过了，没交：以后不再问 */
+export function markMissed(r: Row, place: Place): void {
+  const p = getProfile(), k = parseKey(r.key);
+  if (k) commit(setStatus(p, k.n, 'miss', todayLocal()), `记好了：${shortOf(p, r)} 没交`, '以后不再问这一个。', place, SFX.untick);
 }
 
 export function unmarkRow(r: Row, place: Place): void {
@@ -46,16 +58,42 @@ export function askAgain(r: Row, place: Place): void {
   commit(patch, `好，${daysBetween(today, on) === 1 ? '明天' : fmtDay(on, today)}再来问你`, r.hot && r.date && daysBetween(today, r.date) >= 0 ? `最晚是 ${fmtDay(r.date, today)}。` : undefined, place, SFX.untick);
 }
 
+// ---------- 读研读博：加、删、改一个项目 ----------
+
+/** 点一下加进来，再点一下拿掉。已经交过、有结果的，拿掉时给一次撤销的机会 */
+export function toggleProgram(pid: string, place: Place): void {
+  const p = getProfile(), had = p.grad?.find((x) => x.pid === pid);
+  if (had && had.status !== 'todo') { dropProgram(had, place); return; }
+  update(had ? dropItems(p, (x) => x.id === had.id) : addProgram(p, pid, Date.now(), todayLocal()));
+  if (had) SFX.untick(); else SFX.tick();
+  haptic();
+}
+export function dropProgram(x: GradItem, place: Place): void {
+  const p = getProfile(), m = mineOf(p, todayLocal()).find((y) => y.x.id === x.id);
+  if (isBlank(x)) { update(dropItems(p, (y) => y.id === x.id)); return; }
+  commit(dropItems(p, (y) => y.id === x.id), `拿掉了：${m?.short ?? x.school}`, undefined, place, SFX.untick);
+}
+export function newBlank(): void { update(addBlank(getProfile(), Date.now(), todayLocal())); SFX.tick(); haptic(); }
+/** 点了“自己加一个”又什么都没写的，离开时收掉 */
+export function sweepBlank(): void { const p = getProfile(); if (p.grad?.some(isBlank)) update(dropItems(p, isBlank)); }
+export const changeItem = (id: number, v: Partial<GradItem>): void => update(patchItem(getProfile(), id, v));
+export function changeStatus(id: number, status: string): void { update(setStatus(getProfile(), id, status, todayLocal())); if (status === 'admit') SFX.chime(); else SFX.tick(); haptic(); }
+export const sawDates = (): void => update(seenDates(getProfile()));
+
 // ---------- 放进手机日历 ----------
 
 const upcoming = (rows: Row[], today: string): Row[] => rows.filter((r) => r.done === undefined && !r.hold && !r.over && toUTC(r.date!) > toUTC(today));
 const stamp = (r: Row): string => `${r.id}.${r.key}:${r.date}`;
 
+/** 自己写的学校名可能是粘进来的网址：日历文件里不收网址，去掉 */
+const plain = (s: string): string => s.replace(/https?:\/\/|:\/\/|www\./gi, '');
+
 export function calendarOf(rows: Row[], today: string): CalEvent[] {
   return upcoming(rows, today).map((r) => ({
-    uid: `ev-${r.id}-${r.key}`, date: r.date!, title: `留学路线：${r.title}`,
-    note: [r.note, r.ask ? '办完了，从主屏幕打开“留学路线”，点一下就记好。' : ''].filter(Boolean).join('。'),
-    remindDaysBefore: r.hot ? [7, 1, 0] : [0]
+    uid: `ev-${r.id}-${r.key}`, date: r.date!, title: plain(`留学路线：${r.title}`),
+    note: plain([r.note, r.ask ? '办完了，从主屏幕打开“留学路线”，点一下就记好。' : ''].filter(Boolean).join('。')),
+    // 学校的优先日也要提前提醒，当天才知道就晚了
+    remindDaysBefore: r.hot || (r.id === 'apply' && parseKey(r.key)?.t === 'e') ? [7, 1, 0] : [0]
   }));
 }
 

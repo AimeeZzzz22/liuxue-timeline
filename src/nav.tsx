@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 export type Route = { name: 'route' } | { name: 'detail'; id: number } | { name: 'setup' } | { name: 'share' } | { name: 'parent' } | { name: 'card'; station: number; key: string } | { name: 'ask' } | { name: 'rumors' } | { name: 'welcome' }
   | { name: 'search'; q?: string } | { name: 'glossary'; parent?: boolean; focus?: string } | { name: 'docs' } | { name: 'unemployed' } | { name: 'report'; place: string } | { name: 'pstation'; id: number }
-  | { name: 'about'; parent?: boolean } | { name: 'apply'; kind: 'opt' | 'stem' } | { name: 'path' } | { name: 'grad' } | { name: 'myplan' } | { name: 'event'; id: EventId; /** 回来补没看的证件 */ fill?: boolean } | { name: 'status'; parent?: boolean } | { name: 'account'; start?: 'in' | 'up' };
+  | { name: 'about'; parent?: boolean } | { name: 'apply'; kind: 'opt' | 'stem' } | { name: 'path' } | { name: 'grad' } | { name: 'gradpick'; /** 搜索里点进来的：滚到这一个 */ focus?: string } | { name: 'myplan' } | { name: 'event'; id: EventId; /** 回来补没看的证件 */ fill?: boolean } | { name: 'status'; parent?: boolean } | { name: 'account'; start?: 'in' | 'up' };
 
 interface Entry { key: number; route: Route; leaving: boolean }
 interface Nav { push: (r: Route) => void; back: () => void }

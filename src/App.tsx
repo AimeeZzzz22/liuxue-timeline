@@ -20,6 +20,7 @@ import { useNav } from './nav';
 import { Apply } from './screens/Apply';
 import { Detail } from './screens/Detail';
 import { Grad } from './screens/Grad';
+import { GradPick } from './screens/GradPick';
 import { EventScreen } from './screens/EventScreen';
 import { MyPlan } from './screens/MyPlan';
 import { Status } from './screens/Status';
@@ -101,6 +102,7 @@ function render(r: Route) {
   if (r.name === 'event') return <EventScreen id={r.id} fill={r.fill} />;
   if (r.name === 'myplan') return <MyPlan />;
   if (r.name === 'grad') return <Grad />;
+  if (r.name === 'gradpick') return <GradPick focus={r.focus} />;
   if (r.name === 'status') return <Status parent={r.parent} />;
   return <Detail id={r.id} />;
 }

@@ -175,7 +175,7 @@ export function Home() {
 
         {p.path?.after === 'study' && !p.demo && (
           <button className="card pad ask-card rise pressable" onClick={() => nav.push({ name: 'grad' })}>
-            <span><b>毕业后接着读{p.path.next === 'phd' ? '博士' : '硕士'}</b><small>路线上没有工作那几站。申请学校的截止日期和进度，可以记在这里。</small></span>
+            <span><b>毕业后接着读{p.path.next === 'phd' ? '博士' : '硕士'}</b><small>{p.grad?.length ? `选了 ${p.grad.length} 个项目，日子都在计划里。` : '选好想申请的学校，截止日和要准备的材料就排好了。'}</small></span>
           </button>
         )}
         {p.path?.after === 'unsure' && !p.demo && (

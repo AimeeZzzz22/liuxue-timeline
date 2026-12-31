@@ -2,9 +2,10 @@
 import { useState } from 'react';
 import { AskCard } from '../components/AskCard';
 import { OtherDay, TwoDays } from '../components/DatePick';
-import { Check, Chevron } from '../components/Icons';
+import { Chevron } from '../components/Icons';
 import { Header, Source } from '../components/Parts';
 import { Phrases } from '../components/Phrases';
+import { Result } from '../components/Result';
 import { RowList, StepList } from '../components/StepRows';
 import { GUIDES, GUIDES_VERIFIED_ON } from '../content/guides';
 import { schoolById } from '../content/schools';
@@ -125,22 +126,6 @@ function Ask({ q, ans, onAnswer, onDates, onFact }: { q: Question; ans: Answers;
         {q.fact && !fact && <button className="text-btn pressable" onClick={() => setFact(true)}>{q.fact.label}</button>}
         {q.fact && fact && <><OtherDay label="" startOpen field={{ key: 'd', label: q.fact.past ? '签字日期' : '到期日', max: q.fact.past ? todayLocal() : undefined }} onPick={onFact} /><button className="text-btn pressable" onClick={() => setFact(false)}>还是答是不是</button></>}
       </div>
-    </>
-  );
-}
-
-function Result({ out }: { out: Outcome }) {
-  return (
-    <>
-      <div className="ev-head">
-        <span className={'ev-ico' + (out.warn ? ' is-warn' : '')} aria-hidden="true">{out.warn ? '!' : <Check size={24} />}</span>
-        <span><h2>{out.head}</h2><small><Phrases text={out.sub} /></small></span>
-      </div>
-      {out.checks && (
-        <div className="card ev-checks">
-          {out.checks.map((c) => <div key={c.key}><span className={'mark mark-' + { ok: 'ok', bad: 'fix', unk: 'unknown', later: 'unknown' }[c.state]} aria-hidden="true">{{ ok: '✓', bad: '!', unk: '?', later: '…' }[c.state]}</span><span><b>{c.name}</b><small>{c.text}</small></span></div>)}
-        </div>
-      )}
     </>
   );
 }

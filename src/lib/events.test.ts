@@ -406,7 +406,8 @@ describe('旧工具里填过的不用重填', () => {
 });
 
 describe('每一件事都走一遍，不会算出空的东西', () => {
-  const all = Object.keys(EVENTS) as EventId[];
+  // 读研读博的申请不是问答，在 grad.test.ts 里单独走
+  const all = (Object.keys(EVENTS) as EventId[]).filter((x) => x !== 'apply');
   const people: [string, Profile, string][] = [['大四', kid, T], ['大一', { ...kid, programEnd: '2030-05-15' }, T], ['其他学校', { ...kid, school: 'other' }, T], ['继续读书', { ...kid, path: { level: 'ms', after: 'study', next: 'phd' } }, T], ['上班以后', work, W], ['OPT 刚开始、什么都没填', { ...kid, current: 6 }, W], ['上班以后、专业没确认过', { ...work, docs: {}, stem: false, askStem: true }, W], ['快毕业', kid, '2027-04-20'], ['毕业后', kid, '2027-06-20'], ['示例', { ...DEMO }, T]];
   it('把每个问题的每个选项都点一遍；最多答几句，和界面上写的一样，都不超过 4 句', () => {
     let n = 0;

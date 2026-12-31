@@ -3,16 +3,19 @@ import { useState } from 'react';
 import { addDays, addMonths, fmtShortCN, todayLocal } from '../lib/dates';
 import { recentDays, type Answers, type DateField, type Row } from '../lib/events';
 import type { Place } from '../lib/move';
-import { askAgain, markRow } from '../lib/plan';
+import { askAgain, markMissed, markRow } from '../lib/plan';
+import { onOpt } from '../lib/tools';
+import { parseKey, whereOf } from '../lib/grad';
+import { getProfile } from '../lib/store';
 import { useNav } from '../nav';
 import { OtherDay, TwoDays } from './DatePick';
 import { Grow } from './Motion';
 import { Phrases } from './Phrases';
 import { useSheet } from './Sheet';
 
-type Stage = 'ask' | 'day' | 'card' | 'job' | 'start';
+type Stage = 'ask' | 'day' | 'card' | 'job' | 'start' | 'result';
 /** 点了“是”以后，还要不要多问一句 */
-const second = (r: Row): Stage | null => (r.kind === 'card' || r.kind === 'job' ? r.kind : r.when ? 'day' : null);
+const second = (r: Row): Stage | null => (r.kind === 'card' || r.kind === 'job' || r.kind === 'result' ? r.kind : r.when ? 'day' : null);
 
 function AskBody({ row, place, from = 'ask', onDone }: { row: Row; place: Place; from?: Stage; onDone?: () => void }) {
   const [stage, setStage] = useState<Stage>(from);
@@ -25,10 +28,11 @@ function AskStage({ row, place, stage, setStage, onDone }: { row: Row; place: Pl
   const done = (on: string, extra?: Answers) => { onDone?.(); markRow(row, on, extra, place); };
   const yes = () => {
     if (row.kind === 'fill') { onDone?.(); nav.push({ name: 'event', id: row.id, fill: true }); return; }
+    if (asksMore(row)) { onDone?.(); nav.push({ name: 'event', id: 'study' }); return; }
     const next = second(row);
     if (next) setStage(next); else done(today);
   };
-  const no = () => { if (row.kind === 'start') setStage('start'); else { onDone?.(); askAgain(row, place); } };
+  const no = () => { if (row.kind === 'start') setStage('start'); else { onDone?.(); if (row.kind === 'late') markMissed(row, place); else askAgain(row, place); } };
 
   if (stage === 'ask') return (
     <>
@@ -41,6 +45,13 @@ function AskStage({ row, place, stage, setStage, onDone }: { row: Row; place: Pl
       <b className="ask-q">{row.when}</b>
       <div className="two-btn">{recentDays(today).map((o) => <button key={o.value} className="outline pressable" onClick={() => done(o.value)}>{o.label}</button>)}</div>
       <OtherDay label="别的日子" field={{ key: 'on', label: '哪一天', max: today }} onPick={(v) => done(v)} />
+    </>
+  );
+  if (stage === 'result') return (
+    <>
+      <b className="ask-q">是什么结果？</b>
+      <div className="two-btn"><button className="primary pressable" onClick={() => done(today, { res: 'admit' })}>录取了</button><button className="outline pressable" onClick={() => done(today, { res: 'reject' })}>没录取</button></div>
+      <div className="two-btn"><button className="outline pressable" onClick={() => done(today, { res: 'interview' })}>要面试</button><button className="outline pressable" onClick={() => done(today, { res: 'wait' })}>在候补</button></div>
     </>
   );
   if (stage === 'card') {
@@ -83,3 +94,9 @@ export function AskSheet({ row, place }: { row: Row; place: Place }) {
   return <div className="ask-sheet"><span className="cap">{row.title}</span><AskBody row={row} place={place} from={second(row) ?? 'ask'} onDone={() => sheet.close()} /></div>;
 }
 export const needsMore = (r: Row): boolean => second(r) !== null || r.kind === 'fill';
+/** 决定去这所学校：看不出是留在本校还是换学校的、工卡日子还没填的，去“我想接着读书”里答一两句 */
+export function asksMore(r: Row): boolean {
+  if (r.kind !== 'go') return false;
+  const p = getProfile(), x = p.grad?.find((y) => y.id === parseKey(r.key)?.n);
+  return !x || !whereOf(p, x) || (onOpt(p) && !p.docs?.eadEnd);
+}
