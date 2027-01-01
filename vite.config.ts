@@ -5,6 +5,10 @@ import { VitePWA } from 'vite-plugin-pwa';
 // base 用相对路径，这样放在 GitHub Pages 的子目录或任何域名下都能直接打开。
 export default defineConfig({
   base: './',
+  // 出错时、“隐私和使用说明”最下面都写着是哪一版，问起来对得上
+  define: { __BUILD__: JSON.stringify((process.env.GITHUB_SHA ?? 'dev').slice(0, 7)) },
+  // 爸妈的手机可能比较旧：代码往旧里转一点，iOS 14 也认得，不然整页是空白。样式不转，和原来一样
+  build: { target: ['es2020', 'safari14', 'chrome87'], cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16.4'] },
   plugins: [
     react(),
     VitePWA({

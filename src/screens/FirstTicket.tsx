@@ -4,10 +4,13 @@ import { useNav } from '../nav';
 import { useEffect, useRef, useState } from 'react';
 import { DateInput } from '../components/Calendar';
 import { Arrow } from '../components/Icons';
+import { MoveIn, useMoveIn } from '../components/Install';
 import { PathPicker } from '../components/PathPicker';
 import { SCHOOLS } from '../content/schools';
 import { STATIONS } from '../content/stations';
+import { MOVED, cameByIcon } from '../lib/carry';
 import { todayLocal } from '../lib/dates';
+import { envNow, issued, useInstall } from '../lib/install';
 import { rise } from '../lib/motion';
 import { pathChain, pathDone, pathFromTo, type PathAnswers } from '../lib/path';
 import { STUDY_STATION, inferCurrent, moveTo, visibleStations } from '../lib/progress';
@@ -18,10 +21,13 @@ export function FirstTicket() {
   const acct = useAccount();
   const nav = useNav();
   const signed = !!acct.email && !acct.expired;
+  // 很可能是带着票过来的：iPhone 上第一次从图标打开，或者刚从微信换到浏览器
+  const { where } = useInstall(), apple = /iPhone|iPad|iPod|Macintosh/.test(envNow().ua), [fromWx] = useState(() => location.hash === MOVED && where !== 'wechat');
+  const came = (where === 'app' && apple && !cameByIcon()) || fromWx, { move, why } = useMoveIn();
   // 换了手机的人要能从第一屏直接登录，把以前的内容取回来
   const note = signed
     ? <span className="first-note">已登录 {acct.email}。出票后会自动存到你的账号里。</span>
-    : <span className="first-note">不注册也能用，你填的内容只存在这台手机上。{accountEnabled && <><br />想换手机也能找回： <button className="first-link" onClick={() => nav.push({ name: 'account', start: 'up' })}>注册账号</button> · <button className="first-link" onClick={() => nav.push({ name: 'account', start: 'in' })}>已有账号，登录</button></>}</span>;
+    : <span className="first-note">{where === 'wechat' ? '想以后点图标就能打开：点右上角 ···，用浏览器打开再出票。' : '不注册也能用，你填的内容只存在这台手机上。'}{(where === 'ios' || where === 'android') && !came && <><br />在微信里出过票： <button className="first-link" onClick={() => void move()}>搬过来</button>{why && <><br /><span role="alert">{why}</span></>}</>}{accountEnabled && <><br />想换手机也能找回： <button className="first-link" onClick={() => nav.push({ name: 'account', start: 'up' })}>注册账号</button> · <button className="first-link" onClick={() => nav.push({ name: 'account', start: 'in' })}>已有账号，登录</button></>}</span>;
   const [step, setStep] = useState<'path' | 'ticket'>('path');
   const [path, setPath] = useState<PathAnswers>({});
   const [school, setSchool] = useState('uiuc');
@@ -41,7 +47,7 @@ export function FirstTicket() {
   // 每选一个路口，新长出来的部分滚进视野（只滚这一页自己的滚动区）
   useEffect(() => {
     const el = root.current;
-    if (step !== 'path' || !el) return;
+    if (step !== 'path' || !el || !path.level) return;
     const t = setTimeout(() => el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }), 260);
     return () => clearTimeout(t);
   }, [path, step]);
@@ -75,6 +81,8 @@ export function FirstTicket() {
     if (!end || !done || !mine) return;
     SFX.chime();
     haptic();
+    // 在浏览器或微信里出的票：先停一屏，教他放到主屏幕
+    issued();
     const blank = { ...DEMO, path: mine, stem, current: stops[0].id, took: undefined, checked: {}, small: undefined, stamps: [], doneWhen: {} };
     update({
       school, programEnd: end, stem, askStem: path.stem === 'unsure', path: mine,
@@ -94,6 +102,7 @@ export function FirstTicket() {
           <h1>先选出你的路线</h1>
           <span>每个路口选一个。没选的会退到雾里，想换就点它。</span>
         </div>
+        {came && !path.level && <MoveIn />}
         <div className="rise"><PathPicker value={path} onChange={setPath} /></div>
         {done && (
           <div className="card pad pp-result">

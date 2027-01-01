@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Flag, Grid, People, Person } from './components/Icons';
 import { AdmitHost } from './components/Admit';
+import { Keep, welcome } from './components/Install';
 import { ToastBar } from './components/ToastBar';
 import { SheetHost } from './components/Sheet';
 import { TellHost } from './components/Tell';
@@ -10,8 +11,10 @@ import { pushIfChanged } from './lib/sharing';
 import { readLink, snapshotToProfile, type LinkKind, type Snapshot } from './lib/snapshot';
 import { getShare, syncEnabled, type GetResult } from './lib/sync';
 import { setSoundOn } from './lib/sound';
-import { hideToast } from './lib/toast';
-import { ViewProfile, useProfile } from './lib/store';
+import { arrivedTicket } from './lib/carry';
+import { useInstall } from './lib/install';
+import { hideToast, showToast } from './lib/toast';
+import { ViewProfile, takeLost, useProfile } from './lib/store';
 import { Navigator, type Route } from './nav';
 import { Ask } from './screens/Ask';
 import { PathEdit } from './screens/PathEdit';
@@ -59,8 +62,11 @@ function Root() {
   const [tab, setTab] = useState<Tab>('route');
   const acct = useAccount();
   const nav = useNav();
+  const just = useInstall().just;
   // 第一次打开：还没出票，也没选"先看看示例"，就只有出票这一屏，没有底部导航
   if (p.demo && !p.peek) return <FirstTicket />;
+  // 在浏览器或微信里刚出好票：先教他放到主屏幕，不然关掉就找不回来了
+  if (just && !p.demo) return <Keep />;
   return (
     <>
       {acct.conflict && <button className="acct-banner pressable" onClick={() => nav.push({ name: 'account' })}><b>账号里的内容和这台手机上的不一样</b><span>去选留哪一份</span></button>}
@@ -124,6 +130,15 @@ function KidApp() {
   const p = useProfile();
   useTheme(p.school);
   useEffect(() => setSoundOn(p.sound), [p.sound]);
+  // 打开时有话要说的：票跟着图标过来了；或者上次有一处存坏了，已经去掉
+  useEffect(() => {
+    const got = arrivedTicket(), lost = takeLost();
+    const t = setTimeout(() => {
+      if (lost) showToast(lost.length ? { title: '有一处存坏了，已经去掉', note: `${lost.join('、')}，要重新填一下。别的都在。`, place: 'top' } : { title: '之前填的读不出来了', note: '要重新出一次票。对不起。', place: 'top' });
+      else if (got) welcome(got.signed);
+    }, 700);
+    return () => clearTimeout(t);
+  }, []);
   // 登录了账号的话，开始和账号对齐；没登录时这一句什么都不做
   useEffect(() => startAccount(), []);
   // 放在后台过了一夜再打开：画面还是昨天的，日子、倒数、该来问的那一句，都要按新的一天重算

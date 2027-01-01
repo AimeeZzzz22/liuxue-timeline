@@ -9,7 +9,9 @@ import { stopShare } from '../lib/sharing';
 import { update, useProfile, wipeAll } from '../lib/store';
 import { Chevron } from '../components/Icons';
 import { useNav } from '../nav';
+import { useInstallSheet } from '../components/Install';
 import { accountEnabled, forget, useAccount } from '../lib/account';
+import { canTeach, useInstall } from '../lib/install';
 import { statusText } from './AccountScreen';
 
 export function Me() {
@@ -17,6 +19,7 @@ export function Me() {
   const nav = useNav();
   const acct = useAccount();
   const signed = !!acct.email && !acct.expired;
+  const ins = useInstall(), teach = useInstallSheet();
   // 删除数据要点两次；删之前先让发给爸妈的链接失效，免得服务器上留着一份没人能管的内容
   const [del, setDel] = useState<'idle' | 'ask' | 'busy' | 'offline'>('idle');
   const wipe = async () => {
@@ -52,6 +55,14 @@ export function Me() {
           <div className="card list">
             <button className="nav-row pressable" onClick={() => nav.push({ name: 'account' })}>
               <span><b>账号</b><small>{signed ? `${acct.name ?? acct.email} · ${statusText(acct, p.demo)}` : acct.expired ? '登录过期了，点这里重新登录' : '没登录 · 登录后换手机也能找回'}</small></span><Chevron />
+            </button>
+          </div>
+        )}
+
+        {!p.demo && canTeach(ins) && (
+          <div className="card list">
+            <button className="nav-row pressable" onClick={teach}>
+              <span><b>放到主屏幕</b><small>下次点图标就能打开，不用再找链接</small></span><Chevron />
             </button>
           </div>
         )}

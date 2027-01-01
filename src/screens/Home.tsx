@@ -2,20 +2,22 @@ import { useAccount } from '../lib/account';
 import { myTiles } from '../lib/mine';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Arrow, Chevron, Search } from '../components/Icons';
+import { Chevron, Search } from '../components/Icons';
+import { InstallBar } from '../components/Install';
 import { JumpSheet, jumped } from '../components/JumpSheet';
-import { RollNumber, useTilt } from '../components/Motion';
+import { useTilt } from '../components/Motion';
 import { Section } from '../components/Parts';
 import { Seal } from '../components/Seal';
 import { useSheet } from '../components/Sheet';
 import { SmallAskCard, SmallRoute } from '../components/SmallRoute';
+import { TicketBody } from '../components/TicketBody';
 import { FINISH } from '../content/small';
 import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
-import { fmtShortCN, todayLocal, addMonths, daysBetween } from '../lib/dates';
+import { todayLocal, addMonths, daysBetween } from '../lib/dates';
 import { REDUCED, landSeal, mix, rise, spring, sweep, tween } from '../lib/motion';
 import { setPlayer, takeArrival, type Arrival } from '../lib/arrive';
-import { STUDY_STATION, countdownFor, stateOf, visibleStations, hasFiled } from '../lib/progress';
+import { STUDY_STATION } from '../lib/progress';
 import { getProfile, update, useProfile, type Profile } from '../lib/store';
 import { docAlerts, unemployment, unemploymentLimit } from '../lib/tools';
 import { sameStep, smallAsk, smallRoute } from '../lib/small';
@@ -23,7 +25,7 @@ import { SFX, haptic } from '../lib/sound';
 import { showToast } from '../lib/toast';
 import { AskCard } from '../components/AskCard';
 import { Phrases } from '../components/Phrases';
-import { activeEvents, appSteps, dueRows, fmtDay, nextRow, planRows } from '../lib/events';
+import { activeEvents, dueRows, fmtDay, nextRow, planRows } from '../lib/events';
 import { headOf } from '../lib/grad';
 import { tapSmall } from '../lib/plan';
 import { useCovered, useNav } from '../nav';
@@ -54,10 +56,7 @@ export function Home() {
   const p: Profile = going ? { ...live, ...shown.current } : live;
 
   const school = schoolById(p.school);
-  const list = visibleStations(p);
   const s = stationById(p.current);
-  const pos = list.findIndex((x) => x.id === s.id);
-  const cd = countdownFor(p, s.id, today);
   // 工具里填过日期之后，快到期的东西在这里提醒
   const allAlerts = docAlerts(p, today);
   const un = p.docs?.eadStart && p.current >= 6 ? unemployment(p.docs.eadStart, p.docs.eadEnd, p.jobs ?? [], today, unemploymentLimit(p)) : null;
@@ -74,9 +73,6 @@ export function Home() {
   // 正在申请的：这两周有没有事，打开就看得到
   const applying = p.grad?.length && !activeEvents(p, today).find((x) => x.id === 'apply')?.over ? headOf(p, today) : null;
   const unWarn = !inTiles.has('un') && un && un.phase === 'running' && !un.employedToday && un.left <= 30 ? un : null;
-  // 交了 I-765 以后，票上写的是等到哪了。5 是申请 OPT，7 是延期
-  const filed = s.id === 5 ? hasFiled(p) : s.id === 7 && p.app?.kind === 'stem' && !!p.app.steps.filed, app = filed ? appSteps(p, s.id === 5 ? 'opt' : 'stem') : {};
-  const passed = filed && sr.steps.some((x) => x.key === 'approved' && x.done !== undefined);
 
   const root = useRef<HTMLDivElement>(null), ticket = useRef<HTMLButtonElement>(null), lift = useRef<HTMLDivElement>(null), seal = useRef<SVGSVGElement>(null);
   const [mark, setMark] = useState('');
@@ -189,38 +185,13 @@ export function Home() {
         {p.demo && (
           <button className="peek pressable rise" onClick={() => update({ peek: false })}><span>现在看的是示例</span><b>出我自己的票 ›</b></button>
         )}
+        {!p.demo && <InstallBar />}
 
         <button className="search-btn pressable rise" onClick={() => nav.push({ name: 'search' })}><Search /><span>搜一搜：I-765、旅行签字、加急…</span></button>
 
         <div className="lift rise" ref={lift}>
           <button className="ticket" ref={ticket} onClick={() => nav.push({ name: 'detail', id: s.id })} aria-label={`当前这一站：${s.name}，查看详情`}>
-            <span className="ticket-top">
-              <span className="ticket-row">
-                <span className="ticket-kicker">当前办理 · 第 {pos + 1} 站，共 {list.length} 站</span>
-                <span className="chip chip-primary">{over ? '走完了' : '办理中'}</span>
-              </span>
-              <span className="ticket-route">
-                <span><small>从</small><b>{s.from}</b></span>
-                <Arrow />
-                <span className="right"><small>到</small><b>{s.to}</b></span>
-              </span>
-              <span className="ticket-goal">{s.goal}</span>
-              <span className="ticket-dashes" aria-hidden="true">{list.map((x) => <i key={x.id} className={'is-' + stateOf(p, x.id)} />)}</span>
-            </span>
-            <span className="ticket-stub">
-              {cd ? (
-                <span className="count-row">
-                  <b className={'big' + (cd.overdue ? ' danger' : '')}><RollNumber value={Math.abs(cd.daysLeft)} intro={intro} stagger={90} /></b>
-                  <span><b>{cd.overdue ? '天前已截止' : '天后截止'}</b><small>最晚 {fmtShortCN(cd.date)}递交</small></span>
-                </span>
-              ) : over ? (
-                <span className="wide"><small>一路走完了</small><b className="stub-text">{sr.steps[sr.steps.length - 1].did}</b></span>
-              ) : filed ? (
-                <span className="wide"><small>{passed ? '已批准' : '已递交'}</small><b className="stub-text">{passed ? `${app.approved ? `${fmtShortCN(app.approved)}批准` : '批准了'}，等 EAD 卡寄到` : app.filed ? `${fmtShortCN(app.filed)}递交，在等审批` : '在等审批'}</b></span>
-              ) : (
-                <span className="wide"><small>要注意的时间</small><b className="stub-text">{s.deadline}</b></span>
-              )}
-            </span>
+            <TicketBody p={p} today={today} intro={intro} />
             <Seal ref={seal} text={over ? FINISH[s.id].seal : mark} date={today} size={116} className={'on-ticket home-seal' + (ended && over && !mark ? ' is-set' : '')} />
           </button>
         </div>

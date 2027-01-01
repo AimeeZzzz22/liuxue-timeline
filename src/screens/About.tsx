@@ -24,6 +24,7 @@ export function About({ parent = false }: { parent?: boolean }) {
               <li>学校、毕业日期、走到哪一站、每一小步是哪天办的、跳过了哪几站、盖过的章</li>
               <li>“工具”里填的东西：你点过哪几件事、怎么回答的、每一步哪天办的，证件的日期，工作的起止日期，读研申请的项目</li>
             </ul>
+            <span>在浏览器里出票、再放到主屏幕时，票是直接从浏览器带到图标里的，或者由你自己复制过去，都不经过服务器。</span>
             <span className="small muted">不登录时，这些不会上传，只有一个例外：在 iPhone 上点“放进手机日历”，见下面。不管登不登录，“工具”里填的东西都不会发给爸妈。</span>
           </div>
         </section>
@@ -35,6 +36,7 @@ export function About({ parent = false }: { parent?: boolean }) {
             <span><b>登录账号时（可选）：</b>你的邮箱、你自己起的用户名（不用真名），以及上面那一栏里的全部内容，包括“工具”里填的日期和进度。用来在换手机、重装之后恢复。密码由 Supabase 的登录服务保存，存的是加密后的结果，我们看不到你的密码。注册不验证邮箱，我们也不会给你发邮件。</span>
             <span><b>在 iPhone 或 iPad 上点“放进手机日历”时：</b>要提醒的那几个日子，和每个日子是什么事（比如“递交 I-765”“护照到期”“某某学校申请截止”）。iPhone 只肯从网址上打开日历文件，所以要先传到服务器，换成一个别人猜不到的网址。最多 10 分钟就自动删掉，里面没有你的名字和账号。安卓和电脑上直接下载，不经过服务器。</span>
             <span><b>报告内容过时或提意见时：</b>你写的那段话，和你附上的网址。不带任何能认出你的信息，所以请不要在里面写个人信息。</span>
+            <span><b>页面出错、你点了“告诉我们”时：</b>错在哪里、是哪一版、手机是不是 iPhone、屏幕多大。不带你填的内容；你不点就不会发。</span>
             <span><b>防止被人刷：</b>保存分享、传照片、发报告、放进日历都有每天的次数上限。为了数次数，服务器会记一串当天有效的指纹（由网络地址算出来，还原不回去），第三天自动清掉。我们不保存你的网络地址。</span>
             <span className="small muted">服务器用的是 Supabase，机房在日本东京。我们存的不是链接本身，而是它算出来的一串指纹，所以只有拿到链接的人才打得开。</span>
           </div>
@@ -52,7 +54,7 @@ export function About({ parent = false }: { parent?: boolean }) {
               <li>“家人”里点“让这个链接失效”：服务器上那一份立刻清空，链接再也打不开。</li>
               <li>报平安的时间、照片和那句话：超过 {SAFE_TTL_DAYS} 天后，爸妈那边不再显示；下一次有人打开链接时，服务器上的也一并删掉。</li>
               <li>放进手机日历时经过服务器的那几个日子：最多 10 分钟就自动删掉，不用你管。手机日历里的那几条，要在日历里自己删。</li>
-              <li>“我的”里点“删除我的数据”：先让链接失效，再清空这台手机上的全部内容。</li>
+              <li>“我的”里点“删除我的数据”：先让链接失效，再清空这台手机上的全部内容。从浏览器放到主屏幕的图标，自己还带着放上去那天的票（不会再显示出来），把图标也删掉，它就没了。</li>
               <li>“我的”→“账号”里点“删除账号”：账号和账号里存的那一份一起删掉。</li>
             </ul>
           </div>
@@ -86,7 +88,7 @@ export function About({ parent = false }: { parent?: boolean }) {
 
         {!parent && <button className="outline pressable" onClick={() => nav.push({ name: 'report', place: '意见和建议' })}>给我们提意见</button>}
         <p className="footnote">这一页写的是这个 app 现在实际在做的事。以后有变化，会先改这一页，并更新上面的日期。</p>
-        <p className="footnote" style={{ fontFamily: 'var(--mono)', userSelect: 'text' }}>{screenLine()}</p>
+        <p className="footnote" style={{ fontFamily: 'var(--mono)', userSelect: 'text' }}>{screenLine()} · {__BUILD__}</p>
       </div>
     </div>
   );

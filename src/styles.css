@@ -745,9 +745,9 @@ textarea:focus, input[type='url']:focus, input[type='text']:focus { border-color
 
 /* ---------- 首页“我的情况”：票下面的三个小方块 ---------- */
 .my-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.my-tile { min-height: 104px; padding: 12px 10px; border-radius: 18px; border: 2px solid #FFFFFF; background: #FFFFFF; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; text-align: left; }
+.my-tile { min-height: 104px; padding: 12px 10px; border-radius: 18px; border: 2px solid #FFFFFF; background: #FFFFFF; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; }
 .my-tile small { font-size: 12px; font-weight: 700; color: var(--muted); }
-.my-tile span { display: flex; align-items: baseline; gap: 3px; flex-wrap: wrap; }
+.my-tile span { min-height: 32px; display: flex; align-items: baseline; align-content: center; gap: 3px; flex-wrap: wrap; }
 .my-tile b { font-size: 30px; font-weight: 900; line-height: 1.05; }
 .my-tile i { font-style: normal; font-size: 12px; font-weight: 800; white-space: nowrap; }
 .my-tile em { text-wrap: balance; font-style: normal; font-size: 11px; font-weight: 600; line-height: 1.35; color: var(--muted); }
@@ -1161,3 +1161,42 @@ button.sr-dot::before { content: ''; position: absolute; inset: 0 -10px; }
 .jump-list .is-on circle { fill: var(--primary); stroke: var(--primary); }
 .jump-list .is-on path { stroke-dashoffset: 0; }
 @media (prefers-reduced-motion: reduce) { .jump-list circle, .jump-list path { transition: none; } }
+
+/* ---------- 放到主屏幕 ---------- */
+.howto { display: flex; flex-direction: column; }
+.howto li { position: relative; display: flex; align-items: center; gap: 14px; min-height: 58px; }
+/* 一步接一步，和路线上的线是同一个意思 */
+.howto li:not(:last-child)::after { content: ''; position: absolute; left: 21px; top: calc(50% + 23px); bottom: calc(-50% + 23px); width: 2px; background: var(--line); }
+.howto .key { flex: none; width: 44px; height: 44px; border-radius: 13px; background: var(--soft); color: var(--primary); display: grid; place-items: center; }
+.howto .say-it { flex: 1; min-width: 0; }
+.howto b { display: block; font-size: 16px; font-weight: 800; line-height: 1.4; }
+.howto small { display: block; margin-top: 1px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.keep .ticket-route b { font-size: 34px; }
+.keep .footer .outline, .keep-sheet .first-note { text-align: center; }
+.keep .first-note:empty { display: none; }
+.keep .card.pad, .keep-sheet .card.pad { padding: 8px 14px; }
+.keep .scroll { gap: 14px; }
+/* 矮的屏幕放不下两样：要照着点的那几步在上面，票往下挪，不然只看得到票和按钮 */
+@media (max-height: 645px) { .keep .lift { order: 1; } }
+/* 首页顶上那一条：左边点开，右边是不用了 */
+.peek.keep-bar { padding: 0; }
+.keep-bar button:first-child { flex: 1; min-height: 44px; padding: 0 2px 0 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.keep-bar b { color: var(--primary); }
+.keep-bar .x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); }
+/* 把票搬过来 */
+.move-in { gap: 10px; }
+.move-in b { display: block; font-size: 16px; font-weight: 800; color: var(--ink); }
+.move-in small { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.move-in .primary { margin-top: 0; }
+
+/* ---------- 出错了 ---------- */
+.oops small { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.oops .outline { margin-top: -2px; }
+.oops-last { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; }
+
+/* 旧手机（iOS 16.2 以前）不认得 color-mix，整条背景会作废：退回一种颜色，票不能变成没有颜色 */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .ticket-top, .deadline, .now-card, .now-strip, .ad-wash { background: var(--accent); }
+  .is-won .fw-pill { background: var(--c); }
+  .hit mark { background: var(--soft); }
+}

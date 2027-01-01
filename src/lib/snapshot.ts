@@ -72,7 +72,7 @@ export function buildSnapshot(p: Profile, today: string, focus?: { station: numb
   return snap;
 }
 
-const b64 = {
+export const b64 = {
   to(text: string): string {
     const bytes = new TextEncoder().encode(text);
     let bin = '';
