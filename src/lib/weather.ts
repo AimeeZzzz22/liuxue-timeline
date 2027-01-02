@@ -1,5 +1,8 @@
 // 学校那边的天气，直接从美国国家气象局取（免费、公开，不用钥匙）。发过去的只有“哪一格”，没有孩子和爸妈的任何信息。
 // 取不到就当没有这一块，别的照常。
+import { addDays } from './dates';
+import { weekOf } from './there';
+
 export type Wx = 'sun' | 'part' | 'cloud' | 'rain' | 'storm' | 'snow' | 'fog';
 export interface WxDay { date: string; hi?: number; lo?: number; wx: Wx }
 export interface Forecast { at: number; days: WxDay[] }
@@ -36,24 +39,50 @@ export function parseForecast(json: unknown, at: number): Forecast | null {
   return xs.length ? { at, days: xs } : null;
 }
 
-const HOUR = 3600000, keyOf = (wx: string): string => `liuxue-timeline/wx/${wx}`;
+const HOUR = 3600000, keyOf = (wx: string): string => `liuxue-timeline/wx/${wx}`, missOf = (wx: string): string => `liuxue-timeline/wx-miss/${wx}`;
 function saved(wx: string): Forecast | null {
   try { const x = JSON.parse(localStorage.getItem(keyOf(wx)) ?? 'null') as Forecast | null; return x && typeof x.at === 'number' && Array.isArray(x.days) ? x : null; } catch { return null; }
 }
+/** 半天之内取过的，还能用 */
+export function lastForecast(wx: string, now: number = Date.now()): Forecast | null {
+  const old = saved(wx);
+  return old && now - old.at < 12 * HOUR && now >= old.at ? old : null;
+}
+/** 连着两次打开都没取到：多半是那边的网络连不上气象局，以后先不给天气留位置 */
+export const givenUp = (wx: string): boolean => { try { return Number(localStorage.getItem(missOf(wx))) >= 2; } catch { return false; } };
+function count(wx: string, got: boolean): void {
+  try { if (got) localStorage.removeItem(missOf(wx)); else localStorage.setItem(missOf(wx), String((Number(localStorage.getItem(missOf(wx))) || 0) + 1)); } catch { /* 记不住就每次都等一下 */ }
+}
 /** 一小时内取过的直接用；取不到时，半天之内的旧的也还能用 */
 export async function getForecast(wx: string, now: number = Date.now()): Promise<Forecast | null> {
-  const old = saved(wx);
-  if (old && now - old.at < HOUR && now >= old.at) return old;
+  const old = lastForecast(wx, now);
+  if (old && now - old.at < HOUR) return old;
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
+  let f: Forecast | null = null;
   try {
     const r = await fetch(`https://api.weather.gov/gridpoints/${wx}/forecast?units=si`, { signal: stop.signal, referrerPolicy: 'no-referrer', credentials: 'omit' });
-    const f = r.ok ? parseForecast(await r.json(), now) : null;
-    if (f) { try { localStorage.setItem(keyOf(wx), JSON.stringify(f)); } catch { /* 记不住就下次再取 */ } return f; }
+    f = r.ok ? parseForecast(await r.json(), now) : null;
   } catch { /* 连不上、太慢，都当没取到 */ } finally { clearTimeout(t); }
-  return old && now - old.at < 12 * HOUR && now >= old.at ? old : null;
+  count(wx, !!f);
+  if (f) { try { localStorage.setItem(keyOf(wx), JSON.stringify(f)); } catch { /* 记不住就下次再取 */ } }
+  return f ?? old;
 }
 
 /** 从今天起的几天；那边已经过去的日子不要 */
 export const fromToday = (f: Forecast, today: string): WxDay[] => f.days.filter((d) => d.date >= today).slice(0, 5);
 /** 一句话：“多云，最高 8°”。到了晚上，气象局只报今晚的，就说最低。光写“8°”会让人以为是现在的温度 */
 export const wxLine = (d: WxDay): string => `${WX_NAME[d.wx]}，${d.hi !== undefined ? `最高 ${d.hi}°` : `最低 ${d.lo}°`}`;
+
+const MIN = (d: WxDay): number => d.lo ?? 99, MAX = (d: WxDay): number => d.hi ?? -99;
+/** 这几天里值得说的：哪天下雨下雪；哪天特别冷、特别热，或者忽然降温。都没有，就说没有雨雪 */
+export function wxSay(days: WxDay[], today: string): string {
+  const when = (d: WxDay): string => (d.date === today ? '今天' : d.date === addDays(today, 1) ? '明天' : weekOf(d.date));
+  const wet = [{ w: '有雨', ds: days.filter((d) => d.wx === 'rain' || d.wx === 'storm') }, { w: '下雪', ds: days.filter((d) => d.wx === 'snow') }].filter((x) => x.ds.length).sort((a, b) => (a.ds[0].date < b.ds[0].date ? -1 : 1));
+  const cold = [...days].sort((a, b) => MIN(a) - MIN(b))[0], hot = [...days].sort((a, b) => MAX(b) - MAX(a))[0];
+  const drop = days.find((d, i) => i > 0 && d.hi !== undefined && days[i - 1].hi !== undefined && days[i - 1].hi! - d.hi >= 8);
+  const odd = cold && MIN(cold) <= -10 ? { d: cold, w: '特别冷' } : hot && MAX(hot) >= 33 ? { d: hot, w: '特别热' } : drop ? { d: drop, w: '降温' } : null;
+  const rain = wet.map((x) => (x.ds.length > 3 ? `这几天多半${x.w}` : `${x.ds.map(when).join('、')}${x.w}`)).join('，') || `这几天没有${cold && MIN(cold) <= 5 ? '雨雪' : '雨'}`;
+  // 几度就写在上面那一格里，这里不再说；下雪和降温是同一天，也不把那天说两遍
+  const last = wet[wet.length - 1]?.ds, same = odd && last?.length === 1 && last[0] === odd.d;
+  return `${rain}${odd ? (same ? `、${odd.w}` : `，${when(odd.d)}${odd.w}`) : ''}。`;
+}

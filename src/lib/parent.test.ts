@@ -6,8 +6,8 @@ import { TERMS, termOf } from '../content/term';
 import { addDays, daysBetween } from './dates';
 import { dayOf, inClass, schoolLine } from './parentday';
 import { keptIds, outOf, readTodo, rowsOf, todoLine, type Kept, type Todo } from './ptodo';
-import { callNow, callWindow, doing, gapHours, hm, moodOf, nowAt, sayHour, skyAt, sunOf } from './there';
-import { fromToday, getForecast, kindOf, parseForecast, wxLine } from './weather';
+import { BANDS, bandSay, callNow, callThen, callWindow, dayWord, dialAt, dialFrom, dialHour, doing, gapHours, hm, kidHour, moodOf, nowAt, sayHour, skyAt, sunOf } from './there';
+import { fromToday, getForecast, givenUp, kindOf, lastForecast, parseForecast, wxLine, wxSay, type WxDay } from './weather';
 
 const UIUC = schoolById('uiuc'), HERE = UIUC.place!, at = (s: string): number => Date.parse(s);
 
@@ -35,10 +35,25 @@ describe('那边几点', () => {
   it('字怎么写', () => {
     expect(hm(7.05)).toBe('07:03'); expect(hm(0)).toBe('00:00'); expect(hm(23.999)).toBe('00:00');
     expect(sayHour(32)).toBe('上午 8 点'); expect(sayHour(37)).toBe('下午 1 点'); expect(sayHour(12)).toBe('中午 12 点'); expect(sayHour(8.5)).toBe('上午 8 点半');
-    expect(callWindow(14)).toBe('国内上午 8 点到下午 1 点打，最合适'); expect(callWindow(13)).toBe('国内清早 7 点到中午 12 点打，最合适');
+    expect(callWindow(14)).toBe('国内上午 8 点到下午 1 点'); expect(callWindow(13)).toBe('国内清早 7 点到中午 12 点');
     expect([7.9, 8, 17.9, 18, 22.9, 23].map(moodOf)).toEqual(['sleep', 'busy', 'busy', 'free', 'free', 'sleep']);
     expect(callNow(19, 'class')).toBe('现在打电话正合适'); expect(callNow(10, 'class')).toContain('上课'); expect(callNow(10, 'work')).toContain('上班'); expect(callNow(10, 'off')).not.toContain('课');
     expect(doing(3, 'class')).toBe('多半在睡觉。');
+  });
+  // 国内、欧洲、美国西岸、差半个小时的印度：画出来的三段，和“这一刻合不合适”说的是同一件事
+  it.each([14, 13, 6, 5, -2, 11.5])('拖动条：差 %s 小时，三段正好一圈，每半小时都对得上', (gap) => {
+    expect(BANDS.reduce((n, b) => n + b.h, 0)).toBe(24);
+    let x = 0;
+    for (const b of BANDS) for (const end = x + b.h; x < end; x += 0.5) expect(moodOf(kidHour(dialHour(x, gap), gap)), `${x}`).toBe(b.mood);
+    for (let m = 0; m < 24; m += 0.5) expect(dialHour(dialAt(m, gap), gap)).toBe(m);
+    expect(kidHour(dialFrom(gap), gap)).toBe(18);
+  });
+  it('拖动条上的字', () => {
+    expect(bandSay(8, 5)).toBe('8–13 点'); expect(bandSay(22, 10)).toBe('22–8 点'); expect(bandSay(5.5, 5)).toBe('05:30 起');
+    expect(dayWord(10, 14)).toBe('前一天'); expect(dayWord(18, 14)).toBe('同一天'); expect(dayWord(23, -2)).toBe('后一天');
+    expect(callThen(4, 'class')).toBe('他在睡觉，等等再打'); expect(callThen(23.5, 'class')).toContain('早一点打'); expect(callThen(20, 'off')).toBe('合适，打吧'); expect(callThen(10, 'class')).toContain('上课'); expect(callThen(10, 'off')).not.toContain('课');
+    // 不上课的上午：天上写“可能还没起”，卡片里就不能说“可能在外面”
+    for (const h of [8, 9.5, 10.5]) { expect(doing(h, 'off')).toContain('还没起'); expect(callThen(h, 'off')).toContain('还没起'); expect(callNow(h, 'off')).toContain('还没起'); } expect(callThen(11, 'off')).toBe('也行，他可能在外面');
   });
 });
 
@@ -87,14 +102,28 @@ describe('天气', () => {
     on = false; expect((await getForecast('ILX/97,72', t + 5 * H))?.days.length).toBe(1); expect(n).toBe(2);
     expect(await getForecast('ILX/97,72', t + 13 * H)).toBeNull();
     expect(new Set(urls)).toEqual(new Set(['https://api.weather.gov/gridpoints/ILX/97,72/forecast?units=si']));
+    // 半天之内取过的，一打开就能先放上；取到了，就不算“连着取不到”
+    expect(lastForecast('ILX/97,72', t + 11 * H)?.days.length).toBe(1); expect(lastForecast('ILX/97,72', t + 13 * H)).toBeNull();
+    expect(givenUp('ILX/97,72')).toBe(true); on = true; await getForecast('ILX/97,72', t + 14 * H); expect(givenUp('ILX/97,72')).toBe(false);
+    on = false; await getForecast('ILX/97,72', t + 40 * H); expect(givenUp('ILX/97,72')).toBe(false); await getForecast('ILX/97,72', t + 41 * H); expect(givenUp('ILX/97,72')).toBe(true);
     globalThis.fetch = was;
+  });
+  it('这几天的天气，说成一句话', () => {
+    const d = (i: number, wx: WxDay['wx'], hi?: number, lo?: number): WxDay => ({ date: addDays('2027-01-02', i), wx, hi, lo }), say = (...xs: WxDay[]): string => wxSay(xs, '2027-01-02');
+    expect(say(d(0, 'sun', 6, -2), d(1, 'cloud', 8, 4), d(2, 'rain', 11, 4), d(3, 'cloud', 12, 4))).toBe('周一有雨。');
+    expect(say(d(0, 'sun', 6, -2), d(1, 'cloud', 8, 4), d(2, 'part', 11, 4))).toBe('这几天没有雨雪。'); expect(say(d(0, 'sun', 28, 18), d(1, 'sun', 30, 19))).toBe('这几天没有雨。');
+    expect(say(d(0, 'rain', 8, 2), d(1, 'storm', 8, 2), d(2, 'sun', 9, 2), d(3, 'snow', 0, -6))).toBe('今天、明天有雨，周二下雪、降温。');
+    expect(say(d(0, 'snow', 2, -4), d(1, 'sun', 3, -12))).toBe('今天下雪，明天特别冷。'); expect(say(d(0, 'sun', 34, 22), d(1, 'sun', 36, 24))).toBe('这几天没有雨，明天特别热。');
+    expect(say(...[0, 1, 2, 3, 4].map((i) => d(i, 'rain', 10, 6)))).toBe('这几天多半有雨。');
+    // 晚上打开，今天只有最低
+    expect(say(d(0, 'cloud', undefined, 1), d(1, 'sun', 9, 2))).toBe('这几天没有雨雪。');
   });
 });
 
 describe('学校这几天', () => {
   it('放假、上课、春假、暑假', () => {
     expect(inClass(UIUC, '2027-01-02')).toBe(false); expect(inClass(UIUC, '2027-01-19')).toBe(true); expect(inClass(UIUC, '2027-03-15')).toBe(false); expect(inClass(UIUC, '2027-06-20')).toBe(false); expect(inClass(UIUC, '2027-10-10')).toBe(true);
-    expect(schoolLine(UIUC, '2027-01-02')).toBe('学校在放假，1 月 19 日开学。'); expect(schoolLine(UIUC, '2027-03-15')).toBe('学校在放春假，3 月 21 日结束。'); expect(schoolLine(UIUC, '2027-02-02')).toBeNull(); expect(schoolLine(UIUC, '2027-06-20')).toBeNull();
+    expect(schoolLine(UIUC, '2027-01-02')).toBe('学校在放假，还有 17 天开学。'); expect(schoolLine(UIUC, '2027-01-18')).toBe('学校在放假，明天开学。'); expect(schoolLine(UIUC, '2027-03-15')).toBe('学校在放春假，3 月 21 日结束。'); expect(schoolLine(UIUC, '2027-02-02')).toBeNull(); expect(schoolLine(UIUC, '2027-06-20')).toBeNull();
     expect(dayOf(3, UIUC, '2027-01-25')).toBe('class'); expect(dayOf(3, UIUC, '2027-01-24')).toBe('off'); expect(dayOf(3, UIUC, '2027-01-04')).toBe('off'); expect(dayOf(6, UIUC, '2027-01-04')).toBe('work'); expect(dayOf(6, UIUC, '2027-01-03')).toBe('off');
   });
   it('每组日子都按先后排，日子都是真的，学费那几天互相对得上', () => {
@@ -183,6 +212,8 @@ describe('我能帮上什么', () => {
     expect(hotOf(ctx(), no)?.id).toBe('fee'); expect(hotOf(ctx(), no)?.lines.join()).toContain('还有 41 天'); expect(hotOf(ctx({ today: '2027-02-12' }), no)?.lines[1]).toBe('就是今天。'); expect(hotOf(ctx({ today: '2027-02-20' }), no)?.lines[0]).toContain('来不及');
     const skip = (id: HelpId) => id === 'fee';
     expect(hotOf(ctx(), skip)).toBeNull(); expect(hotOf(ctx({ end: '2027-05-15' }), skip)?.id).toBe('visit'); expect(hotOf(ctx({ end: '2028-05-13' }), skip)).toBeNull();
+    // 两个星期之内就要办的，挪到首页最上面
+    expect(['2027-01-28', '2027-01-29', '2027-02-12', '2027-02-13', '2027-02-28'].map((d) => { const h = hotOf(ctx({ today: d }), no)!; return [h.soon, h.kick]; })).toEqual([[false, '离得最近的一件'], [true, '这几天就要办'], [true, '这几天就要办'], [true, '快到期了'], [true, '快到期了']]);
     expect(hotOf(ctx({ school: 'other' }), no)).toBeNull(); expect(hotOf(ctx({ current: 6 }), no)).toBeNull();
   });
 });

@@ -1,23 +1,25 @@
 // 父母版主屏。回答爸妈最常想的三件事，从上到下：
-// 孩子那边现在怎么样（几点、天气、报平安、好消息）；我能帮上什么（点一件，哪天办、怎么办都排好）；孩子走到哪一步了。
-// 和孩子版故意不一样：字大、一次看一件事。一屏里每个按钮去的地方都不一样，同一句话只出现一次。
+// 孩子那边怎么样：现在（几点、报平安、什么时候打电话合适）→ 这几天（天气）→ 这学期（学校接下来的日子）；
+// 我能帮上什么：点一件，哪天办、怎么办都排好；孩子走到哪一步了。
+// 和孩子版故意不一样：字大、一张卡只说一件事。每个按钮去的地方都不一样，同一句话只出现一次。
 // 规则不变：用和孩子版一样的术语，旁边带解释；孩子没分享的内容直接不出现。
 import { useEffect, useRef } from 'react';
 import { Chevron } from '../components/Icons';
 import { Header } from '../components/Parts';
 import { Sky, useWeather } from '../components/Sky';
+import { CallCard, TermDays, WeatherCard, useDial } from '../components/There';
 import { HELP, helpList, hotOf, type HelpId } from '../content/help';
 import { milestone } from '../content/milestones';
 import { stationById } from '../content/stations';
 import { daysBetween, fmtShortCN } from '../lib/dates';
 import { rise } from '../lib/motion';
-import { studying, useParentNow } from '../lib/parentday';
+import { schoolLine, studying, useParentNow } from '../lib/parentday';
 import { parentStations } from '../lib/progress';
 import { photoSrc } from '../lib/photo';
 import { keptIds, rowsOf, todoLine, useTodo } from '../lib/ptodo';
 import { fmtWhen, freshSafe } from '../lib/safe';
 import { isShared, useIsPreview, useViewProfile } from '../lib/store';
-import { callNow, callWindow, hm, moodOf, weekOf } from '../lib/there';
+import { callNow, dayWord, dialAt, dialHour, doing, hm, kidHour, partOf, weekOf } from '../lib/there';
 import { hideToast, showToast } from '../lib/toast';
 import { wxLine } from '../lib/weather';
 import { useNav, type Route } from '../nav';
@@ -37,7 +39,7 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
   const go = (r: Route): void => { hideToast(); nav.push(r); };
   const { school, place, there, day, gap, here, ctx } = useParentNow();
   const { todo, skip } = useTodo();
-  const wx = useWeather(place, there?.day)[0];
+  const wx = useWeather(place, there?.day);
   const list = parentStations(p), s = stationById(p.current), pos = list.findIndex((x) => x.id === s.id);
   // 报平安：孩子打开了这一项、而且是 3 天之内的，才显示；否则这一块直接不出现
   const now = Date.now(), safe = isShared(p, 'safety') ? freshSafe(p.safe, now) : null;
@@ -52,23 +54,40 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
     const n = rowsOf(id, todo.items[id]!, ctx).find((r) => !r.done);
     return n ? `在您的清单里 · ${n.when}` : '在您的清单里 · 都办完了';
   };
-  const away = p.current === 1 || !studying(p.current), free = moodOf(there?.h ?? 0) === 'free';
+  const away = p.current === 1 || !studying(p.current), who = away ? '学校' : '孩子';
+  // 爸妈拖着圆点看别的钟点时，上面那片天跟着变。孩子还没去、或者爸妈就在同一个时区，没有这张卡
+  const spot = there ? dialAt(kidHour(there.h, -gap), gap) : 0, dial = useDial(spot), calls = !!there && p.current !== 1 && gap !== 0;
+  const mine = dialHour(Math.round((dial.pos ?? 0) * 2) / 2, gap), then = calls && dial.pos !== null ? kidHour(mine, gap) : null;
+  // 学校接下来的日子：下面那件大事已经写着的，这里不再写一遍
+  const days = ctx.term && studying(p.current) ? ctx.term.days.filter((d) => d.date >= (there?.day ?? ctx.today) && !(d.help && d.help === hot?.id)).slice(0, 3) : [], line = schoolLine(school, there?.day ?? ctx.today);
   const look: { route: Route; title: string; text: string }[] = [
     { route: { name: 'glossary', parent: true }, title: '这些词是什么意思', text: 'I-20、OPT、H-1B，一个一个说' },
     { route: { name: 'status', parent: true }, title: '孩子在美国是什么身份', text: '现在能做什么，毕业后有哪几条路' },
     { route: { name: 'rumors' }, title: '最近流传的说法', text: '看到文章拿不准，先来这里查' }
   ];
 
+  // 离得最近的一件：平时放在“我能帮上什么”里；两个星期之内就要办的，挪到最上面，打开就看见
+  const hotCard = hot && (
+    <div className="ph-hot rise">
+      <small>{hot.kick}</small>
+      <h2>{hot.title}</h2>
+      {hot.lines.map((x) => <span key={x}>{x}</span>)}
+      <button className="p-btn pressable" onClick={() => go({ name: 'phelp', id: hot.id })}>{hot.go}</button>
+      <button className="text-btn pressable" onClick={() => { const undo = skip(hot.tag); showToast({ title: '好，这一件不再提醒', undo }); }}>这件不用我管</button>
+    </div>
+  );
+
   return (
     <div className="screen parent phome">
       {preview ? <Header title="爸妈看到的样子" sub="预览 · 按你现在的分享设置" /> : pushed ? <Header title="孩子的留学路线" sub="孩子发给您的" /> : null}
       <div className={'scroll' + (preview || pushed ? ' has-bar' : '')} ref={root}>
         {place && there ? (
-          <Sky place={place} at={there} className={'is-head' + (safe ? ' has-next' : '')} onClick={() => go({ name: 'psky' })} label={`${away ? '学校' : '孩子'}那边现在 ${hm(there.h)}${p.current === 1 ? '' : `，${callNow(there.h, day)}`}。点开看天气和学校的日子`}>
-            <small>{away ? '学校' : '孩子'}那边，现在</small>
-            <b className="sky-clock">{hm(there.h)}</b>
-            <span className="sky-day">{fmtShortCN(there.day)} {weekOf(there.day)}{wx && ` · ${wxLine(wx)}`}</span>
-            <span className="sky-say"><span><b>{p.current === 1 ? `比${here}晚 ${gap} 个小时` : callNow(there.h, day)}</b>{p.current === 1 ? <span>孩子到了以后，在这里看那边几点。</span> : !free && gap !== 0 && <span>{callWindow(gap, here)}。</span>}</span><i className="sky-go" aria-hidden="true"><Chevron /></i></span>
+          <Sky place={place} at={then === null ? there : { h: kidHour(dialHour(dial.pos!, gap), gap), day: there.day }} className={'is-head' + (safe ? ' has-next' : '')}>
+            <small>{then === null ? `${who}那边，现在` : `${here} ${hm(mine)}，${who}那边是`}</small>
+            <b className="sky-clock">{hm(then ?? there.h)}</b>
+            <span className="sky-day">{then === null ? <>{fmtShortCN(there.day)} {weekOf(there.day)}{wx.days[0] && ` · ${wxLine(wx.days[0])}`}</> : dayWord(mine, gap) + partOf(then)}</span>
+            <b className="sky-say">{p.current === 1 ? `比${here}晚 ${gap} 个小时` : then === null ? callNow(there.h, day) : doing(then, day)}</b>
+            {p.current === 1 && <span className="sky-more">孩子到了以后，在这里看那边几点。</span>}
           </Sky>
         ) : <header className={'p-head rise' + (preview || pushed ? '' : ' is-top')}><b>孩子的留学路线</b><span className="school-pill"><i />{school.short}</span></header>}
 
@@ -84,18 +103,27 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
           return ms ? <button key={n.station + n.key + n.date} className="p-flag pressable rise" onClick={() => go({ name: 'card', station: n.station, key: n.key })}><span>好消息：{ms.parent.title}</span><small>{fmtShortCN(n.date)} · 点开看这是什么意思</small></button> : null;
         })}
 
-        <div className="ph-title rise"><h1>我能帮上什么？</h1><span>点一件，什么时候办、怎么办都排好。</span></div>
-        {hot && (
-          <div className="ph-hot rise">
-            <small>{hot.kick}</small>
-            <h2>{hot.title}</h2>
-            {hot.lines.map((x) => <span key={x}>{x}</span>)}
-            <button className="p-btn pressable" onClick={() => go({ name: 'phelp', id: hot.id })}>{hot.go}</button>
-            <button className="text-btn pressable" onClick={() => { const undo = skip(hot.tag); showToast({ title: '好，这一件不再提醒', undo }); }}>这件不用我管</button>
+        {hot?.soon && hotCard}
+        {calls && (
+          <CallCard dial={dial} now={spot} gap={gap} here={here} day={day} after={(
+            <button className="ph-in pressable" onClick={() => go({ name: 'phelp', id: 'lost' })}><span><b>{HELP.lost.title}</b><small>{HELP.lost.hint(ctx)}</small></span><Chevron /></button>
+          )} />
+        )}
+        {place && there && <WeatherCard city={place.city} today={there.day} wx={wx} />}
+        {days.length > 0 && (
+          <div className="ph-card rise">
+            <h2>学校接下来的日子</h2>
+            {line && <span className="ph-mut">{line}</span>}
+            <TermDays days={days} today={there?.day ?? ctx.today} />
+            <button className="p-more pressable" onClick={() => go({ name: 'pterm' })}>整个学期的 {ctx.term!.days.length} 个日子<Chevron /></button>
           </div>
         )}
+        {place && !studying(p.current) && p.current !== 1 && <p className="footnote rise">上面说的是学校所在的城市。孩子毕业以后要是搬去了别的地方，时间和天气会不一样。</p>}
+
+        <div className="ph-title rise"><h1>我能帮上什么？</h1><span>点一件，什么时候办、怎么办都排好。</span></div>
+        {!hot?.soon && hotCard}
         <div className="ph-list rise">
-          {helpList(ctx).filter((id) => id !== hot?.id).map((id) => (
+          {helpList(ctx).filter((id) => id !== hot?.id && !(calls && id === 'lost')).map((id) => (
             <button key={id} className="pressable" onClick={() => go({ name: 'phelp', id })}>
               <span><b>{HELP[id].title}</b><small>{hint(id)}</small></span>
               {HELP[id].keep ? <Mark on={kept.includes(id)} /> : <Chevron />}

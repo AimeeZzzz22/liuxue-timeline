@@ -262,16 +262,16 @@ export function helpCtx(p: { current: number; school: School; today: string; end
 }
 
 /** 离得最近的一件：大卡片放在列表上面。放进清单以后就不再催 */
-export interface Hot { id: HelpId; /** 说过“不用我管”，这一次就不再提 */ tag: string; kick: string; title: string; lines: string[]; go: string }
+export interface Hot { id: HelpId; /** 说过“不用我管”，这一次就不再提 */ tag: string; /** 两个星期之内就要办：这张卡挪到首页最上面 */ soon: boolean; kick: string; title: string; lines: string[]; go: string }
 export function hotOf(c: HelpCtx, off: (id: HelpId, tag: string) => boolean): Hot | null {
   const t = c.term;
   if (!t) return null;
   if (HELP.fee.show(c) && !off('fee', `fee.${t.id}`)) {
     const f = t.fee, n = daysBetween(c.today, f.wire), gap = f.holiday && before(c.today, f.holiday.date) ? `，中间隔着${f.holiday.name}` : '';
-    return { id: 'fee', tag: `fee.${t.id}`, kick: '离得最近的一件', title: `${t.name.replace(/^\d+ 年|学期$/g, '')}学费，${on(f.due)}到期`, lines: n >= 0 ? [`从国内汇，最晚 ${on(f.wire)}汇出。`, n === 0 ? '就是今天。' : `还有 ${n} 天${gap}。`] : ['从国内汇可能来不及了，还有别的办法。'], go: '看怎么交' };
+    return { id: 'fee', tag: `fee.${t.id}`, soon: n <= 14, kick: n > 14 ? '离得最近的一件' : n >= 0 ? '这几天就要办' : '快到期了', title: `${t.name.replace(/^\d+ 年|学期$/g, '')}学费，${on(f.due)}到期`, lines: n >= 0 ? [`从国内汇，最晚 ${on(f.wire)}汇出。`, n === 0 ? '就是今天。' : `还有 ${n} 天${gap}。`] : ['从国内汇可能来不及了，还有别的办法。'], go: '看怎么交' };
   }
   // 孩子分享了毕业日期、而且就在这次典礼前后毕业的，才提毕业典礼
   if (t.commence && c.end && Math.abs(daysBetween(c.end, t.commence)) <= 45 && daysBetween(c.today, t.commence) > 14 && !off('visit', `visit.${t.id}`) && HELP.visit.show(c))
-    return { id: 'visit', tag: `visit.${t.id}`, kick: '可以早点准备的一件', title: `${on(t.commence)}，孩子的毕业典礼`, lines: [`还有 ${daysBetween(c.today, t.commence)} 天。想来的话，签证现在就能开始办。`], go: '看要办什么' };
+    return { id: 'visit', tag: `visit.${t.id}`, soon: false, kick: '可以早点准备的一件', title: `${on(t.commence)}，孩子的毕业典礼`, lines: [`还有 ${daysBetween(c.today, t.commence)} 天。想来的话，签证现在就能开始办。`], go: '看要办什么' };
   return null;
 }

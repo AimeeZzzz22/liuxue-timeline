@@ -25,7 +25,7 @@ export function schoolLine(s: School, d: string): string | null {
   if (b) return `学校在放${b.name}，${fmtShortCN(b.back)}结束。`;
   if (inClass(s, d)) return null;
   const next = (s.termStarts ?? []).filter((x) => x > d).sort()[0], n = next ? daysBetween(d, next) : 0;
-  return next && n <= 60 ? `学校在放假，${fmtShortCN(next)}开学。` : null;
+  return next && n <= 60 ? `学校在放假，${n === 1 ? '明天' : `还有 ${n} 天`}开学。` : null;
 }
 /** 那边的这一天，白天在做什么 */
 export function dayOf(step: number, s: School, d: string): Day {

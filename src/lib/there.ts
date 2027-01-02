@@ -49,9 +49,27 @@ export function doing(h: number, d: Day): string {
   return h < 23 ? '晚上，最容易聊上。' : '快睡了。';
 }
 /** 现在打电话合不合适，一句话 */
-export const callNow = (h: number, d: Day): string => ({ sleep: h >= 23 ? '快睡了，明天再打' : '多半在睡觉，先别打', busy: d === 'off' ? '可以打，他可能在外面' : d === 'work' ? '多半在上班，先发条消息' : '多半在上课，先发条消息', free: '现在打电话正合适' })[moodOf(h)];
-/** 国内几点到几点打最合适：对着那边晚上 6 点到 11 点 */
-export const callWindow = (gap: number, here = '国内'): string => `${here}${sayHour(18 + gap)}到${sayHour(23 + gap)}打，最合适`;
+export const callNow = (h: number, d: Day): string => ({ sleep: h >= 23 ? '快睡了，明天再打' : '多半在睡觉，先别打', busy: d === 'off' ? (h < 11 ? '他可能还没起，先发条消息' : '可以打，他可能在外面') : d === 'work' ? '多半在上班，先发条消息' : '多半在上课，先发条消息', free: '现在打电话正合适' })[moodOf(h)];
+/** “什么时候打电话合适？”的回答：国内几点到几点，对着那边晚上 6 点到 11 点 */
+export const callWindow = (gap: number, here = '国内'): string => `${here}${sayHour(18 + gap)}到${sayHour(23 + gap)}`;
+
+// ---------- 拖动条：爸妈这边的一圈 24 小时 ----------
+/** 从“最合适”的那一刻开始绕一圈，正好三段：那边晚上有空 5 小时、睡觉 9 小时、白天 10 小时。从半夜开始画的话，白天会断成两截，有一截窄得写不下字 */
+export const BANDS: readonly { mood: Mood; h: number }[] = [{ mood: 'free', h: 5 }, { mood: 'sleep', h: 9 }, { mood: 'busy', h: 10 }];
+const wrap = (h: number): number => ((h % 24) + 24) % 24;
+/** 拖动条最左边，是爸妈这边的几点 */
+export const dialFrom = (gap: number): number => wrap(18 + gap);
+/** 爸妈这边几点的时候，那边是几点 */
+export const kidHour = (mine: number, gap: number): number => wrap(mine - gap);
+/** 离最左边第 x 个小时，是爸妈这边的几点；反过来也算一下 */
+export const dialHour = (x: number, gap: number): number => wrap(dialFrom(gap) + x);
+export const dialAt = (mine: number, gap: number): number => wrap(mine - dialFrom(gap));
+/** 和爸妈这边比，那边是前一天还是同一天 */
+export const dayWord = (mine: number, gap: number): string => (mine - gap < 0 ? '前一天' : mine - gap >= 24 ? '后一天' : '同一天');
+/** 每一段底下写的钟点：“8–13 点”。差半个小时的时区写不下，就只写从几点开始 */
+export const bandSay = (from: number, h: number): string => (from % 1 ? `${hm(from)} 起` : `${from}–${wrap(from + h)} 点`);
+/** 拖到那一刻，打电话合不合适 */
+export const callThen = (h: number, d: Day): string => ({ sleep: h >= 23 ? '他快睡了，早一点打' : '他在睡觉，等等再打', free: '合适，打吧', busy: d === 'off' ? (h < 11 ? '他可能还没起，先发消息' : '也行，他可能在外面') : d === 'work' ? '他多半在上班，先发消息' : '他多半在上课，先发消息' })[moodOf(h)];
 
 // ---------- 天色 ----------
 type Rgb = [number, number, number];

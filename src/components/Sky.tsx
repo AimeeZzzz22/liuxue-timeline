@@ -1,31 +1,32 @@
 // 学校那边的天：按那边的钟点变颜色，太阳、月亮走到哪也是按当天的日出日落算的。
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { skyAt, sunOf, type Place, type There } from '../lib/there';
-import { fromToday, getForecast, type Wx, type WxDay } from '../lib/weather';
+import { fromToday, getForecast, givenUp, lastForecast, type Forecast, type Wx, type WxDay } from '../lib/weather';
 
-export function Sky({ place, at, className = '', onClick, label, children }: { place: Place; at: There; className?: string; onClick?: () => void; label?: string; children: ReactNode }) {
+export function Sky({ place, at, className = '', children }: { place: Place; at: There; className?: string; children: ReactNode }) {
   const sun = useMemo(() => sunOf(place, at.day), [place, at.day]), k = skyAt(at.h, sun);
-  const inner = (
-    <>
+  return (
+    <div className={`sky ${className}`} style={{ background: k.bg, color: k.dark ? '#FFFFFF' : '#13294B' }}>
       <i className={'sky-disc' + (k.day ? ' is-sun' : '')} aria-hidden="true" style={{ left: `${74 + 15 * k.t}%`, top: `calc(${Math.round(92 - 46 * Math.sin(Math.PI * k.t))}px + var(--sky-top, 0px))` }} />
       {children}
-    </>
+    </div>
   );
-  const props = { className: `sky ${className}`, style: { background: k.bg, color: k.dark ? '#FFFFFF' : '#13294B' } };
-  return onClick ? <button {...props} onClick={onClick} aria-label={label}>{inner}</button> : <div {...props}>{inner}</div>;
 }
 
-/** 那边从今天起的几天。还没取到、取不到，都是空的 */
-export function useWeather(place: Place | undefined, today: string | undefined): WxDay[] {
-  const [days, setDays] = useState<WxDay[]>([]);
+/** wait：第一次，正在取；fail：这次没取到；off：这里没有天气，或者连着两次都没取到，不给它留位置 */
+export interface WxNow { days: WxDay[]; state: 'ok' | 'wait' | 'fail' | 'off' }
+/** 那边从今天起的几天。上次取到的先放上，再悄悄换成新的：不会先空着、取到了才冒出来把下面的顶下去 */
+export function useWeather(place: Place | undefined, today: string | undefined): WxNow {
   const wx = place?.wx;
+  const [s, setS] = useState<{ f: Forecast | null; state: WxNow['state'] }>(() => { const f = wx ? lastForecast(wx) : null; return { f, state: f ? 'ok' : !wx || givenUp(wx) ? 'off' : 'wait' }; });
   useEffect(() => {
     if (!wx || !today) return;
     let on = true;
-    void getForecast(wx).then((f) => { if (on) setDays(f ? fromToday(f, today) : []); });
+    void getForecast(wx).then((f) => { if (on) setS((o) => (f ? { f, state: 'ok' } : o.f || o.state === 'off' ? o : { f: null, state: 'fail' })); });
     return () => { on = false; };
   }, [wx, today]);
-  return days;
+  const days = s.f && today ? fromToday(s.f, today) : [];
+  return { days, state: s.state === 'ok' && !days.length ? 'off' : s.state };
 }
 
 const CLOUD = 'M10 22a6 6 0 0 1 .5-12 8 8 0 0 1 15 1.5A5.3 5.3 0 0 1 25 22z';

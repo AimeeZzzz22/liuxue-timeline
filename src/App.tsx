@@ -49,7 +49,7 @@ import { ParentCard } from './screens/ParentCard';
 import { ParentHelp } from './screens/ParentHelp';
 import { ParentHome } from './screens/ParentHome';
 import { ParentLine } from './screens/ParentLine';
-import { ParentThere } from './screens/ParentThere';
+import { ParentTerm } from './screens/ParentTerm';
 import { ParentTodo } from './screens/ParentTodo';
 import { RouteScreen } from './screens/RouteScreen';
 import { Rumors } from './screens/Rumors';
@@ -108,7 +108,7 @@ function render(r: Route) {
   if (r.name === 'f8843cell') return <FormCell k={r.key} run={r.run} />;
   if (r.name === 'f8843send') return <FormSend />;
   if (r.name === 'fica') return <Fica />;
-  if (r.name === 'psky') return <ParentThere />;
+  if (r.name === 'pterm') return <ParentTerm />;
   if (r.name === 'phelp') return <ParentHelp id={r.id} />;
   if (r.name === 'ptodo') return <ParentTodo />;
   if (r.name === 'pline') return <ParentLine />;
@@ -202,7 +202,7 @@ function ParentApp({ kind, snap, live = false, updatedAt }: { kind: LinkKind; sn
   const renderParent = (r: Route) => {
     if (r.name === 'parent') return <ParentHome sentAt={updatedAt ?? snap.at} live={live} pushed />;
     if (r.name === 'card') return <ParentCard station={r.station} k={r.key} />;
-    if (r.name === 'psky') return <ParentThere />;
+    if (r.name === 'pterm') return <ParentTerm />;
     if (r.name === 'phelp') return <ParentHelp id={r.id} />;
     if (r.name === 'ptodo') return <ParentTodo />;
     if (r.name === 'pline') return <ParentLine />;
