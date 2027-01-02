@@ -22,7 +22,7 @@ export function QAList({ qs }: { qs: Question[] }) {
               <Copy text={x.askKid} />
             </div>
           )}
-          {x.source && <span className="source-plain">来源：{x.source} · 核对于 {fmtShortCN(VERIFIED_ON)}</span>}
+          {x.source && <span className="source-plain">来源：{x.source} · <span className="nb">核对于 {fmtShortCN(VERIFIED_ON)}</span></span>}
         </Fold>
       ))}
     </>

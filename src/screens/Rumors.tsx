@@ -54,7 +54,7 @@ export function Rumors() {
               <span>{r.fact}</span>
               <div className="suggest"><span><b className="soft-title">对孩子的影响：</b>{r.impact}</span></div>
               <div className="fold-foot">
-                <span className="source-plain">来源：{r.source} · 核对于 {fmtShortCN(RUMORS_VERIFIED_ON)}</span>
+                <span className="source-plain">来源：{r.source} · <span className="nb">核对于 {fmtShortCN(RUMORS_VERIFIED_ON)}</span></span>
                 <button className="mini-btn outline-mini pressable" onClick={() => share(r)}>{sent === r.id ? '好了' : '转给家人'}</button>
               </div>
             </Fold>

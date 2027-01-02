@@ -105,7 +105,7 @@ export function ParentHome({ sentAt, pushed = false, live = false }: { sentAt?: 
 
         <button className="ph-step pressable rise" onClick={() => go({ name: 'pline' })}>
           <i aria-hidden="true">{pos + 1}</i>
-          <span><b>孩子走到第 {pos + 1} 步：{s.name}</b><small>一共 {list.length} 步，点开看整条路线</small></span>
+          <span><b>孩子走到第 {pos + 1} 步：<span className="ph">{s.name}</span></b><small>一共 {list.length} 步，点开看整条路线</small></span>
           <Chevron />
         </button>
 

@@ -44,7 +44,7 @@ export function PolicyTag({ s }: { s: Station }) {
 export function Source({ name, url, on }: { name: string; url: string; on: string }) {
   return (
     <a className="source" href={url} target="_blank" rel="noopener noreferrer">
-      来源：{name} · 核对于 {fmtShortCN(on)}
+      来源：{name} · <span className="nb">核对于 {fmtShortCN(on)}</span>
     </a>
   );
 }

@@ -84,7 +84,7 @@ function Done({ year, on }: { year: number; on: string }) {
           {!p.demo && <button className="nav-row pressable" onClick={() => openTell(3, 'tax')}><span><b>{told ? '已经告诉爸妈了' : '告诉爸妈'}</b><small>他们只看到“孩子把今年的税报完了”，看不到表</small></span><Chevron /></button>}
           <button className="nav-row pressable" onClick={() => nav.push({ name: 'f8843' })}><span><b>看一眼填了什么</b><small>名字、学校、地址都记着，明年只要改天数</small></span><Chevron /></button>
         </div>
-        <p className="footnote">明年一月，这件事会再出现在“工具”最上面。</p>
+        <p className="footnote">明年一月，“工具”里会再提醒你。</p>
       </div>
       <div className="footer"><button className="primary pressable" onClick={nav.back}>好</button><button className="text-btn pressable" onClick={undo}>点错了，还没寄</button></div>
     </div>

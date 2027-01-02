@@ -83,7 +83,7 @@ export function Tools() {
             <span>没有收入也要寄一张表，{fmtShortCN(tx.no)}截止。有收入的，{fmtShortCN(tx.yes)}截止。</span>
             <button className="primary pressable" onClick={() => nav.push({ name: 'event', id: 'tax' })}>看我要办什么</button>
             <div className="ev-foot-btns">
-              <button className="text-btn pressable" onClick={() => { const was = p.nag, on = addDays(today, 30); update({ nag: { ...was, 'tax.hot': on } }); showToast({ title: '好，先放着', note: `它在下面的列表里。${fmtShortCN(on)}再放到最上面。`, undo: () => update({ nag: was }) }); }}>先放着</button>
+              <button className="text-btn pressable" onClick={() => { const was = p.nag, on = addDays(today, 30); update({ nag: { ...was, 'tax.hot': on } }); showToast({ title: '好，先放着', note: `它在下面的列表里。${fmtShortCN(on)}再提醒你。`, undo: () => update({ nag: was }) }); }}>先放着</button>
               <button className="text-btn pressable" onClick={() => { const was = p.events; update(addEvent(p, 'tax', { had: '1' }, today)); showToast({ title: '好，明年一月再提醒你', undo: () => update({ events: was }) }); }}>已经报过了</button>
             </div>
           </div>

@@ -29,8 +29,8 @@ export function Status({ parent = false }: { parent?: boolean }) {
         </section>
         <div className="sources">
           {STATUS_SOURCES.map((s) => s.url
-            ? <a key={s.name} className="source" href={s.url} target="_blank" rel="noopener noreferrer">来源：{s.name} · 核对于 {fmtShortCN(STATUS_VERIFIED_ON)}</a>
-            : <span key={s.name} className="source-plain">来源：{s.name} · 核对于 {fmtShortCN(STATUS_VERIFIED_ON)}</span>)}
+            ? <a key={s.name} className="source" href={s.url} target="_blank" rel="noopener noreferrer">来源：{s.name} · <span className="nb">核对于 {fmtShortCN(STATUS_VERIFIED_ON)}</span></a>
+            : <span key={s.name} className="source-plain">来源：{s.name} · <span className="nb">核对于 {fmtShortCN(STATUS_VERIFIED_ON)}</span></span>)}
         </div>
         <p className="footnote">这里只讲大的规则，不是法律意见，也不替代律师。每个人的情况不一样，尤其是工作签证和绿卡，办之前要问学校、雇主的律师或移民律师。</p>
       </div>

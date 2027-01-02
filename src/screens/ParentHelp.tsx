@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy } from '../components/Copy';
 import { Header, Source } from '../components/Parts';
+import { words } from '../components/Phrases';
 import { HELP, HELP_ON, type Call, type HelpAnswers, type HelpId, type HelpOut } from '../content/help';
 import { fmtShortCN } from '../lib/dates';
 import { useParentNow } from '../lib/parentday';
@@ -74,9 +75,9 @@ function Steps({ out }: { out: HelpOut }) {
       {out.steps.map((x) => (
         <li key={x.key} className={x.hot ? 'is-hot' : ''}>
           {(x.when ?? x.date) && <small>{x.when ?? fmtShortCN(x.date!)}</small>}
-          <b>{x.title}</b>
-          {x.note && <span>{x.note}</span>}
-          {x.say && <div className="ph-say"><span>“{x.say}”</span><Copy text={x.say} /></div>}
+          <b>{words(x.title)}</b>
+          {x.note && <span>{words(x.note)}</span>}
+          {x.say && <div className="ph-say"><span>“{words(x.say)}”</span><Copy text={x.say} /></div>}
           {x.call && <a className="mini-btn pressable" href={`tel:${x.call.tel}`}>{x.call.label}</a>}
         </li>
       ))}
