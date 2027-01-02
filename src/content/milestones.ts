@@ -22,6 +22,7 @@ export const MILESTONES: Record<number, Milestone[]> = {
     { key: 'checkin', label: '我报到完成了', seal: '报到完成', completes: true, parent: { title: '孩子完成了入学报到', means: '学生身份正式生效。', next: '接下来是选课和适应新环境，头一两个月会比较忙。' } }
   ],
   3: [
+    { key: 'tax', label: '我把今年的税报完了', seal: '报税完成', parent: { title: '孩子把今年的税报完了', means: '每个国际学生每年都要给美国国税局寄一份表，没有收入也要寄。孩子按时办好了。', next: '明年 1 月到 6 月再办一次。您不用做什么，也不用出钱。' } },
     { key: 'semester', label: '这学期顺利结束了', seal: '学期结束', parent: { title: '孩子顺利读完了这个学期', means: '学分修够了，学生身份保持有效。', next: '假期如果回国，出发前孩子要办好旅行签字。' } }
   ],
   4: [

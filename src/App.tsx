@@ -16,7 +16,6 @@ import { useInstall } from './lib/install';
 import { hideToast, showToast } from './lib/toast';
 import { ViewProfile, takeLost, useProfile } from './lib/store';
 import { Navigator, type Route } from './nav';
-import { Ask } from './screens/Ask';
 import { PathEdit } from './screens/PathEdit';
 import { About } from './screens/About';
 import { AccountScreen } from './screens/AccountScreen';
@@ -37,11 +36,19 @@ import { Search } from './screens/Search';
 import { Tools } from './screens/Tools';
 import { Unemployed } from './screens/Unemployed';
 import { Family } from './screens/Family';
+import { Fica } from './screens/Fica';
 import { FirstTicket } from './screens/FirstTicket';
+import { Form8843 } from './screens/Form8843';
+import { FormCell } from './screens/FormCell';
+import { FormSend } from './screens/FormSend';
 import { Home } from './screens/Home';
 import { Me } from './screens/Me';
 import { ParentCard } from './screens/ParentCard';
+import { ParentHelp } from './screens/ParentHelp';
 import { ParentHome } from './screens/ParentHome';
+import { ParentLine } from './screens/ParentLine';
+import { ParentThere } from './screens/ParentThere';
+import { ParentTodo } from './screens/ParentTodo';
 import { RouteScreen } from './screens/RouteScreen';
 import { Rumors } from './screens/Rumors';
 import { Setup } from './screens/Setup';
@@ -94,7 +101,14 @@ function render(r: Route) {
   if (r.name === 'share') return <Share />;
   if (r.name === 'parent') return <ParentHome />;
   if (r.name === 'card') return <ParentCard station={r.station} k={r.key} />;
-  if (r.name === 'ask') return <Ask />;
+  if (r.name === 'f8843') return <Form8843 />;
+  if (r.name === 'f8843cell') return <FormCell k={r.key} run={r.run} />;
+  if (r.name === 'f8843send') return <FormSend />;
+  if (r.name === 'fica') return <Fica />;
+  if (r.name === 'psky') return <ParentThere />;
+  if (r.name === 'phelp') return <ParentHelp id={r.id} />;
+  if (r.name === 'ptodo') return <ParentTodo />;
+  if (r.name === 'pline') return <ParentLine />;
   if (r.name === 'rumors') return <Rumors />;
   if (r.name === 'welcome') return <Welcome />;
   if (r.name === 'search') return <Search q0={r.q} />;
@@ -182,7 +196,10 @@ function ParentApp({ kind, snap, live = false, updatedAt }: { kind: LinkKind; sn
   const renderParent = (r: Route) => {
     if (r.name === 'parent') return <ParentHome sentAt={updatedAt ?? snap.at} live={live} pushed />;
     if (r.name === 'card') return <ParentCard station={r.station} k={r.key} />;
-    if (r.name === 'ask') return <Ask />;
+    if (r.name === 'psky') return <ParentThere />;
+    if (r.name === 'phelp') return <ParentHelp id={r.id} />;
+    if (r.name === 'ptodo') return <ParentTodo />;
+    if (r.name === 'pline') return <ParentLine />;
     if (r.name === 'rumors') return <Rumors />;
     if (r.name === 'pstation') return <ParentStation id={r.id} />;
     if (r.name === 'glossary') return <Glossary parent focus={r.focus} />;
@@ -194,6 +211,7 @@ function ParentApp({ kind, snap, live = false, updatedAt }: { kind: LinkKind; sn
     <ViewProfile.Provider value={profile}>
       <SheetHost>
         <Navigator root={root} render={renderParent} />
+        <ToastBar />
       </SheetHost>
     </ViewProfile.Provider>
   );

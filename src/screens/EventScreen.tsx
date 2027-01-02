@@ -8,14 +8,17 @@ import { Phrases } from '../components/Phrases';
 import { Result } from '../components/Result';
 import { RowList, StepList } from '../components/StepRows';
 import { GUIDES, GUIDES_VERIFIED_ON } from '../content/guides';
+import { TAX_ON, TAX_SOURCES } from '../content/tax';
 import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { todayLocal } from '../lib/dates';
-import { EVENTS, activeEvents, dueRows, factsOf, planRows, refill, titleOf, type Answers, type EventId, type Outcome, type Pack, type Question } from '../lib/events';
+import { EVENTS, activeEvents, addEvent, dueRows, factsOf, planRows, refill, titleOf, type Answers, type EventId, type Outcome, type Pack, type Question } from '../lib/events';
 import { markRow, putInPlan, takeOut } from '../lib/plan';
 import { SFX, haptic } from '../lib/sound';
-import { getProfile, setDocs, setTrip, useProfile } from '../lib/store';
+import { getProfile, setDocs, setTrip, update, useProfile } from '../lib/store';
+import { left } from '../lib/tax';
 import { useBelow, useNav } from '../nav';
+import { useTaxCtx } from './Form8843';
 
 export function EventScreen({ id: first, fill }: { id: EventId; fill?: boolean }) {
   const p = useProfile(), nav = useNav(), today = todayLocal();
@@ -44,13 +47,16 @@ export function EventScreen({ id: first, fill }: { id: EventId; fill?: boolean }
 
   if (q) return (
     <div className="screen">
-      <Header title={def.title} sub={i > 0 ? `第 ${i + 1} 句` : def.most > 1 ? `最多答 ${def.most} 句` : '答一句就好'} onBack={back} />
+      <Header title={titleOf(id, p)} sub={i > 0 ? `第 ${i + 1} 句` : def.most > 1 ? `最多答 ${def.most} 句` : '答一句就好'} onBack={back} />
       <Ask key={q.key} q={q} ans={ans} onAnswer={(v, more) => answer(q, v, more)} onDates={(more) => { if (q.toDocs) setDocs({ eadStart: more.eadStart, eadEnd: more.eadEnd }); answer(q, 'dates', q.toDocs ? {} : more); }} onFact={(v) => { if (q.fact) setDocs({ [q.fact.field]: v }); answer(q, 'date'); }} />
     </div>
   );
 
   const out = def.outcome({ p: { ...p, ...factsOf(id, { p, today }, ans) }, today }, ans);
-  const add = () => { putInPlan(id, ans); nav.back(); };
+  // 接着要去别的页的（填 8843）：回来时看到的是“在我的计划里”，不是刚才那几句问答
+  const add = () => { putInPlan(id, ans); if (out.then) { setA(null); setTrail([]); nav.push(out.then.to); } else nav.back(); };
+  // 只是告诉你、但要记下来的：以后不再问
+  const seen = () => { if (out.noted) update(addEvent(getProfile(), id, ans, today)); nav.back(); };
   const go = () => {
     if (out.go?.answers) { setA({ ...out.go.answers }); setTrail([]); }
     else if (out.go?.event) jump(out.go.event);
@@ -58,16 +64,17 @@ export function EventScreen({ id: first, fill }: { id: EventId; fill?: boolean }
   };
   return (
     <div className="screen">
-      <Header title={def.title} sub="算好了" onBack={back} />
+      <Header title={titleOf(id, p)} sub="算好了" onBack={back} />
       <div className="scroll ev-in" key="result">
         <Result out={out} />
-        <StepList steps={out.steps} />
+        {id === 'tax' && ans.inc === 'yes' && out.steps.length > 0 && <FicaRow />}
+        {out.steps.length > 0 && <StepList steps={out.steps} />}
         <Foot id={id} />
       </div>
       <div className="footer">
-        {!out.info && <button className="primary pressable" onClick={add}>{live ? '改好了' : '放进我的计划'}</button>}
+        {!out.info && <button className="primary pressable" onClick={add}>{live ? '改好了' : out.then?.label ?? '放进我的计划'}</button>}
         {out.go && <button className={(out.info ? 'primary' : 'text-btn') + ' pressable'} onClick={go}>{out.go.label}</button>}
-        {out.info && <button className={(out.go ? 'text-btn' : 'primary') + ' pressable'} onClick={nav.back}>知道了</button>}
+        {out.info && <button className={(out.go ? 'text-btn' : 'primary') + ' pressable'} onClick={seen}>知道了</button>}
       </div>
     </div>
   );
@@ -86,18 +93,19 @@ function Running({ id, out, onEdit }: { id: EventId; out: Outcome; onEdit: () =>
       <div className="scroll">
         <Result out={out} />
         {due && <AskCard row={due} place="bottom" />}
+        {id === 'tax' && <TaxCard />}
         <RowList rows={list} place="bottom" />
         {out.pack && <PackList pack={out.pack} />}
-        <div className="card list">
+        {id !== 'tax' && <div className="card list">
           <button className="nav-row pressable" onClick={() => nav.push({ name: 'detail', id: def.station })}><span><b>具体怎么办</b><small>一步步的做法、材料、费用，在“{stationById(def.station).name}”里</small></span><Chevron /></button>
           {app && <button className="nav-row pressable" onClick={() => nav.push({ name: 'apply', kind: id === 'stem' ? 'stem' : 'opt' })}><span><b>每一步是哪天</b><small>日子记错了，在这里改</small></span><Chevron /></button>}
           {work && <button className="nav-row pressable" onClick={() => nav.push({ name: 'unemployed' })}><span><b>失业天数怎么数的</b><small>每一段工作的起止，记错了在这里改</small></span><Chevron /></button>}
-        </div>
+        </div>}
         <Foot id={id} />
       </div>
       <div className="footer">
         <button className="primary pressable" onClick={() => (below === 'myplan' ? nav.back() : nav.push({ name: 'myplan' }))}>看我的计划</button>
-        <div className="ev-foot-btns"><button className="text-btn pressable" onClick={onEdit}>重新回答</button><button className="text-btn pressable" onClick={() => { takeOut(id); nav.back(); }}>从计划里拿掉</button></div>
+        <div className="ev-foot-btns"><button className="text-btn pressable" onClick={onEdit}>重新回答</button><button className="text-btn pressable" onClick={() => { takeOut(id); nav.back(); }}>删掉这件事</button></div>
       </div>
     </div>
   );
@@ -118,7 +126,7 @@ function Ask({ q, ans, onAnswer, onDates, onFact }: { q: Question; ans: Answers;
           {q.fixEnd && <button className="text-btn left pressable" onClick={() => nav.push({ name: 'setup' })}>毕业日期不对？改一下</button>}
         </div>
       </div>
-      <div className="footer ev-opts">
+      <div className={'footer ev-opts' + (q.grid ? ' is-grid' : '')}>
         {!two && !fact && q.opts.map((o) => <button key={o.value + o.label} className="ev-opt pressable" aria-pressed={ans[q.key] === o.value} onClick={() => (o.to ? nav.push(o.to) : onAnswer(o.value, o.set))}>{o.label}</button>)}
         {!fact && one && <OtherDay label={q.datesLabel ?? '别的日子'} field={one} startOpen={!q.opts.length} onPick={(v) => onAnswer(v)} />}
         {pair && !two && <button className="ev-opt pressable" onClick={() => setTwo(true)}>{q.datesLabel ?? '别的日子'}</button>}
@@ -156,8 +164,25 @@ function PackList({ pack }: { pack: Pack[] }) {
   );
 }
 
+function FicaRow() {
+  const nav = useNav();
+  return <div className="card list"><button className="nav-row pressable" onClick={() => nav.push({ name: 'fica' })}><span><b>工资里多扣了一笔？</b><small>有的公司会多扣 7.65%，看一眼工资单，能要回来</small></span><Chevron /></button></div>;
+}
+/** 报税：没有收入的，接着填 8843；有收入的，看一眼工资单 */
+function TaxCard() {
+  const nav = useNav(), p = useProfile(), c = useTaxCtx(), n = left(c).length, s = p.events?.tax, no = s?.a.inc !== 'yes' && Number(s?.a.y0) > c.year - 5;
+  if (!no) return s?.a.inc === 'yes' ? <FicaRow /> : null;
+  return (
+    <div className="card pad tx-card">
+      <span><b>8843 表</b><small>{n ? `还差 ${n} 格要你填` : '都填好了'}</small></span>
+      <button className="primary pressable" onClick={() => nav.push({ name: n ? 'f8843' : 'f8843send' })}>{n ? '接着填' : s?.done?.sent !== undefined ? '看一眼' : '去打印、寄出'}</button>
+    </div>
+  );
+}
+
 function Foot({ id }: { id: EventId }) {
   const p = useProfile(), school = schoolById(p.school);
+  if (id === 'tax') return <><p className="footnote"><Phrases text="按规则整理的，不是税务意见。拿不准，先问学校的国际学生办公室。" /></p><div className="sources">{TAX_SOURCES.filter((s) => !s.uiuc || school.id === 'uiuc').map((s) => <Source key={s.url} name={s.name} url={s.url} on={TAX_ON} />)}</div></>;
   // 没收录的学校不放 UIUC 的页面
   const src = (GUIDES[EVENTS[id].station]?.sources ?? []).filter((s) => school.covered || !s.url.includes('isss.illinois.edu'));
   const pick = id === 'trip' ? src.filter((s) => s.name.includes('出入境')) : id === 'move' ? src.slice(0, 1) : src;

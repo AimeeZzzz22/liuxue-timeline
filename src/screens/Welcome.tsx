@@ -33,9 +33,9 @@ export function Welcome({ onStart }: { onStart?: () => void }) {
 
         <span className="label rise">在这里，您可以</span>
         <div className="card list rise">
-          <div className="plain-row">看到孩子走到哪一步，每一步是什么意思</div>
-          <div className="plain-row">有疑问先在这里查，不用急着问孩子</div>
-          <div className="plain-row">孩子有好消息时，第一时间收到</div>
+          {schoolById(p.school).place && <div className="plain-row">看那边现在几点、什么天气，什么时候打电话合适</div>}
+          <div className="plain-row">学费、签证、联系不上孩子，这些事该怎么办</div>
+          <div className="plain-row">看孩子走到哪一步，每一步是什么意思</div>
         </div>
         <p className="footnote rise">您看到的内容由孩子决定。这里不会显示孩子的位置，也不会要求您转账或提供银行信息。</p>
       </div>

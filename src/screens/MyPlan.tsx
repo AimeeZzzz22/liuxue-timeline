@@ -3,10 +3,12 @@ import { AskCard } from '../components/AskCard';
 import { Header } from '../components/Parts';
 import { Phrases } from '../components/Phrases';
 import { RowList } from '../components/StepRows';
+import { Swipe, SwipeHint } from '../components/Swipe';
+import { Chevron } from '../components/Icons';
 import { CalendarNote, useToCalendar } from '../components/ToCalendar';
 import { todayLocal, toUTC } from '../lib/dates';
-import { activeEvents, askFrom, dueRows, fmtDay, nextRow, planRows, relationOf, routeOf } from '../lib/events';
-import { calendarOf, calendarState, savedToCalendar } from '../lib/plan';
+import { activeEvents, askFrom, dueRows, fmtDay, lineOf, nextRow, planRows, relationOf, routeOf, titleOf } from '../lib/events';
+import { calendarOf, calendarState, savedToCalendar, takeOut } from '../lib/plan';
 import { useProfile } from '../lib/store';
 import { useNav } from '../nav';
 
@@ -59,13 +61,24 @@ export function MyPlan() {
         )}
         {cal.kind === 'same' && <p className="footnote">这些日子已经放进手机日历了。没放成的话，<button className="first-link" disabled={busy} onClick={toCalendar}>{busy ? '正在准备…' : '再放一次'}</button></p>}
         {act.length > 0 && (
-          <div className="ev-chips">
-            <span className="label">正在办的事</span>
-            {act.map((x) => <button key={x.id} className="pressable" onClick={() => nav.push(routeOf(x.id))}>{x.out.finish && x.over ? '✓ ' : ''}{x.id === 'change' && !x.saved.a.last ? '开始上班' : EVENT_NAME[x.id]}</button>)}
-          </div>
+          <section>
+            <div className="section-head"><h2>正在办的事</h2></div>
+            <div className="card ev-list is-plain">
+              {act.map((x, i) => {
+                const mine = rows.filter((r) => r.id === x.id), n = nextRow(mine, today);
+                return (
+                  <Swipe key={x.id} name={titleOf(x.id, p)} peek={i === 0} onDelete={() => takeOut(x.id)}>
+                    <button className="pressable" onClick={() => nav.push(routeOf(x.id))}>
+                      <span><b>{titleOf(x.id, p)}</b><small><Phrases text={x.over ? '办完了' : mine.length && mine.every((r) => r.hold) ? '先放着，等有工作再说' : n ? lineOf(n, today) : '都排好了'} /></small></span><Chevron />
+                    </button>
+                  </Swipe>
+                );
+              })}
+            </div>
+            <SwipeHint text="不办了？把它往左滑，就能删掉。" />
+          </section>
         )}
       </div>
     </div>
   );
 }
-const EVENT_NAME: Record<string, string> = { grad: '毕业', trip: '回国', intern: '实习', study: '接着读书', move: '搬家', change: '换工作', lost: '没工作', stem: '延期 OPT', apply: '读研申请' };

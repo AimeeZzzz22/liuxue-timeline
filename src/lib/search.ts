@@ -39,7 +39,8 @@ const EVENT_KEYS: Record<EventId, string> = {
   move: '搬家 改地址 换地址 address',
   change: '换工作 跳槽 新公司 报告雇主',
   lost: '没工作 失业 裁员 layoff 找工作 90 天',
-  stem: '延期 STEM I-983 E-Verify 24 个月'
+  stem: '延期 STEM I-983 E-Verify 24 个月',
+  tax: '报税 税表 退税 tax 8843 W-2 W2 1040-NR 1042-S GLACIER Sprintax 国税局 IRS 没有收入也要报税吗'
 };
 
 export interface Hit extends Entry { score: number }
@@ -74,6 +75,7 @@ export function buildIndex(schoolId: string): Entry[] {
   out.push({ id: 'tool-un', kind: '工具', title: 'OPT 失业天数', text: '按你的工作起止日期，算已经用了几天、还剩几天。', keys: '失业 90 天 150 天 unemployment 找工作 没工作', go: { name: 'unemployed' }, boost: 2 });
   // “最近有什么事”：每件事都能搜到，旧工具的名字也还能搜到
   for (const [id, keys] of Object.entries(EVENT_KEYS) as [EventId, string][]) out.push({ id: 'ev-' + id, kind: '工具', title: EVENTS[id].title, text: EVENTS[id].hint, keys, go: routeOf(id), boost: 3 });
+  out.push({ id: 'tool-fica', kind: '工具', title: '工资里多扣了一笔？', text: 'F-1 前五个日历年不用交的 7.65%，看有没有扣，扣了怎么要回来。', keys: 'FICA Social Security Medicare OASDI 7.65 工资单 pay stub 退税 843 8316 HR 邮件', go: { name: 'fica' }, boost: 3 });
   out.push({ id: 'tool-plan', kind: '工具', title: '我的计划', text: '几件事合在一起，按日子排好，能放进手机日历。', keys: '计划 时间表 提醒 日历 calendar', go: { name: 'myplan' }, boost: 2 });
   // 已经截止的不出现
   for (const x of PROGRAMS.filter((y) => y.due >= todayLocal())) out.push({ id: 'pg-' + x.id, kind: '学校项目', title: `${x.school} · ${x.name}`, text: `${fmtShortCN(x.due)}截止。${tagsOf(x)}。`, keys: `${x.full} ${x.fields.map((f) => FIELDS.find(([k]) => k === f)![1]).join(' ')} 硕士 研究生 master 申请 截止`, names: [x.school], go: { name: 'gradpick', focus: x.id }, boost: 1 });

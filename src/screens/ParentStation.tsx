@@ -1,5 +1,6 @@
 // 父母版：某一站的说明。内容全部来自知识库，不含孩子的任何个人进度（进度只在主屏的票上，由孩子决定是否分享）。
 import { Header } from '../components/Parts';
+import { QAList } from '../components/QAList';
 import { termsFor } from '../content/glossary';
 import { QUESTIONS } from '../content/questions';
 import { schoolById } from '../content/schools';
@@ -9,7 +10,6 @@ import { countdownFor, doneCount, stateOf, parentStations } from '../lib/progres
 import { smallCount } from '../lib/small';
 import { isShared, useIsPreview, useViewProfile } from '../lib/store';
 import { useNav } from '../nav';
-import { QAList } from './Ask';
 
 const STATE_LABEL = { done: '孩子已经走完', now: '孩子现在在这一步', next: '还没到', skip: '不在孩子的路线上' } as const;
 
@@ -72,7 +72,7 @@ export function ParentStation({ id }: { id: number }) {
         {qs.length > 0 && (
           <section>
             <div className="section-head"><h2>这一步，家长常问的</h2></div>
-            <QAList qs={qs} first={-1} />
+            <QAList qs={qs} />
           </section>
         )}
         <p className="footnote">这里的内容是整理好的说明，不是法律意见。</p>

@@ -4,7 +4,7 @@ import { Header } from '../components/Parts';
 import { SAFE_TTL_DAYS } from '../lib/safe';
 import { useNav } from '../nav';
 
-export const ABOUT_UPDATED = '2026 年 12 月 31 日';
+export const ABOUT_UPDATED = '2027 年 1 月 1 日';
 
 export function About({ parent = false }: { parent?: boolean }) {
   const nav = useNav();
@@ -14,7 +14,7 @@ export function About({ parent = false }: { parent?: boolean }) {
       <div className="scroll about">
         <div className="card pad">
           <span className="card-title">留学路线 SeaSync · 先说最要紧的</span>
-          <span>不注册也能用。我们不要你的真实姓名、手机号和证件号码，也不记录你的位置。不登录时，大部分内容只存在你自己的手机上；只有你主动把链接发给爸妈时，你选的那几项才会存到服务器；在 iPhone 上点“放进手机日历”时，那几个日子会在服务器上停几分钟，然后删掉。你可以选择登录账号，登录后你填的内容会存一份到账号里，只有你能看。</span>
+          <span>不注册也能用。我们收不到你的真实姓名、手机号和证件号码，也不记录你的位置。不登录时，大部分内容只存在你自己的手机上；只有你主动把链接发给爸妈时，你选的那几项才会存到服务器；在 iPhone 上点“放进手机日历”时，那几个日子会在服务器上停几分钟，然后删掉。你可以选择登录账号，登录后你填的内容会存一份到账号里，只有你能看；填 8843 报税表时写的名字和地址除外，登录了也不上传。</span>
         </div>
 
         <section>
@@ -22,10 +22,20 @@ export function About({ parent = false }: { parent?: boolean }) {
           <div className="card pad">
             <ul className="plain-list">
               <li>学校、毕业日期、走到哪一站、每一小步是哪天办的、跳过了哪几站、盖过的章</li>
-              <li>“工具”里填的东西：你点过哪几件事、怎么回答的、每一步哪天办的，证件的日期，工作的起止日期，读研申请的项目</li>
+              <li>“工具”里填的东西：你点过哪几件事、怎么回答的、每一步哪天办的，证件的日期，工作的起止日期，读研申请的项目，报税时答的两句（有没有收入、哪一年来的）</li>
             </ul>
             <span>在浏览器里出票、再放到主屏幕时，票是直接从浏览器带到图标里的，或者由你自己复制过去，都不经过服务器。</span>
             <span className="small muted">不登录时，这些不会上传，只有一个例外：在 iPhone 上点“放进手机日历”，见下面。不管登不登录，“工具”里填的东西都不会发给爸妈。</span>
+          </div>
+        </section>
+
+        <section>
+          <div className="section-head"><h2>不管登不登录，都只在自己手机上的</h2></div>
+          <div className="card pad">
+            <ul className="plain-list">
+              <li><b>8843 报税表：</b>名字、国内和美国的地址、出入境的日子。用来替你把表排好，不上传，不进账号，爸妈看不到。护照号和 SSN 我们不问，打印以后自己手写。算“工资里多扣了一笔”时写的工资，不会存下来。</li>
+              <li><b>爸妈的清单：</b>爸妈放进清单的事、勾了哪几样，只在爸妈自己的手机上。孩子看不到，我们也看不到。</li>
+            </ul>
           </div>
         </section>
 
@@ -43,6 +53,11 @@ export function About({ parent = false }: { parent?: boolean }) {
         </section>
 
         <section>
+          <div className="section-head"><h2>天气从哪来</h2></div>
+          <div className="card pad"><span>爸妈那一版会显示学校所在城市的天气。手机直接向美国国家气象局要，发过去的只有是哪座城市，没有孩子和爸妈的任何信息。和打开任何网站一样，气象局能看到那台手机的网络地址。几点了是手机自己算的，不联网。</span></div>
+        </section>
+
+        <section>
           <div className="section-head"><h2>谁能看到</h2></div>
           <div className="card pad"><span>拿到链接的人都能看到你分享的那几项，所以链接只发给你想让他看的人。没分享的内容，在爸妈那边不会出现，也不会提示“有一项没分享”。</span></div>
         </section>
@@ -53,6 +68,8 @@ export function About({ parent = false }: { parent?: boolean }) {
             <ul className="plain-list">
               <li>“家人”里点“让这个链接失效”：服务器上那一份立刻清空，链接再也打不开。</li>
               <li>报平安的时间、照片和那句话：超过 {SAFE_TTL_DAYS} 天后，爸妈那边不再显示；下一次有人打开链接时，服务器上的也一并删掉。</li>
+              <li>8843 报税表：在“工具”里删掉“报税”这件事，填过的表一起删。</li>
+              <li>爸妈的清单：在清单里往左滑，就删掉。</li>
               <li>放进手机日历时经过服务器的那几个日子：最多 10 分钟就自动删掉，不用你管。手机日历里的那几条，要在日历里自己删。</li>
               <li>“我的”里点“删除我的数据”：先让链接失效，再清空这台手机上的全部内容。从浏览器放到主屏幕的图标，自己还带着放上去那天的票（不会再显示出来），把图标也删掉，它就没了。</li>
               <li>“我的”→“账号”里点“删除账号”：账号和账号里存的那一份一起删掉。</li>
@@ -80,6 +97,7 @@ export function About({ parent = false }: { parent?: boolean }) {
               <li><b>这是测试版。</b>内容可能有错，功能也可能调整。发现不对的地方，请告诉我们。</li>
               <li><b>不是法律意见。</b>这里的内容整理自官方页面，带来源和核对日期。具体怎么办，以学校国际学生办公室和官方页面为准；重要的决定请先问学校或移民律师。</li>
               <li><b>日期和天数是估算。</b>倒计时、失业天数、“我的计划”里的日子都是按通用规则算的，不能代替官方的记录。</li>
+              <li><b>不是税务意见。</b>8843 表是按你填的内容排好的，寄出去之前自己再对一遍。</li>
               <li><b>和学校、政府没有关系。</b>这不是任何学校或政府机构的官方产品。</li>
               <li><b>你决定分享什么。</b>照片里有别人的话，请先问过对方。</li>
             </ul>

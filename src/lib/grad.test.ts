@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import sql from '../../supabase/migrations/0006_calendar.sql?raw';
 import { FIELDS, PROGRAMS, SURE_ID, UIUC_SURE, programById } from '../content/programs';
 import { addDays, toUTC } from './dates';
-import { EVENTS, activeEvents, askFrom, askLater, didOf, dueRows, eventList, lineOf, markStep, nextRow, planRows, relationOf, routeOf, unmarkStep, type Answers } from './events';
+import { EVENTS, activeEvents, askFrom, askLater, didOf, dueRows, eventList, lineOf, markStep, nextRow, planRows, relationOf, removeEvent, routeOf, unmarkStep, type Answers } from './events';
 import { addBlank, addProgram, applySteps, dropItems, firstOn, hasSure, headOf, insightOf, isBlank, lettersOf, mineOf, needsOf, patchItem, seenDates, setStatus, tagsOf, whereOf } from './grad';
 import { buildICS } from './ics';
-import { calendarOf, calendarState } from './plan';
+import { calendarOf, calendarState, leftInCalendar } from './plan';
 import { buildIndex, search } from './search';
 import { buildSnapshot, toWire } from './snapshot';
 import { DEMO, type Profile } from './store';
@@ -326,5 +326,29 @@ describe('和别的地方接得上', () => {
       for (const r of dueRows(rows(p, d), d)) if (r.kind === 'late') p = mark(p, r.key, d);
     }
     expect(EVENTS.apply.outcome({ p, today: '2027-08-01' }, {}).steps.length).toBeGreaterThan(0);
+  });
+});
+
+describe('不申请了', () => {
+  const ids = PROGRAMS.slice(0, 3).map((x) => x.id.replace('-f27', ''));
+  it('整件事删掉：学校一个不留，计划和列表里都没有了，别的事不动', () => {
+    const p = { ...pick(kid, ids), jobs: [{ start: '2026-06-01' }] }, q = { ...p, ...removeEvent(p, 'apply', T) };
+    expect(p.grad).toHaveLength(3);
+    expect(q.grad).toEqual([]);
+    expect(activeEvents(q, T)).toEqual([]);
+    expect(planRows(q, T)).toEqual([]);
+    expect(q.jobs).toEqual(p.jobs);
+  });
+  it('一个一个删，删到最后一个，这件事也没有了', () => {
+    let p = pick(kid, ids);
+    for (const x of [...p.grad!]) p = { ...p, ...dropItems(p, (y) => y.id === x.id) };
+    expect(p.grad).toEqual([]);
+    expect(p.events?.apply).toBeUndefined();
+  });
+  it('放进过手机日历的，说清楚还剩几个要自己删；过了的不算，别的事的不算', () => {
+    const p = { ...kid, calendar: 'apply.p1:2027-01-15|apply.r1:2027-03-01|apply.p2:2026-12-01|trip.go:2027-02-01' };
+    expect(leftInCalendar(p, (id) => id === 'apply', T)).toBe('手机日历里还有它的 2 个日子，要去日历里自己删。');
+    expect(leftInCalendar(p, (id, k) => id === 'apply' && k === 'p2', T)).toBeUndefined();
+    expect(leftInCalendar(kid, () => true, T)).toBeUndefined();
   });
 });

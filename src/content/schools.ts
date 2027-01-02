@@ -1,5 +1,6 @@
 // 学校层：每所学校自己的要求。目前只收录 UIUC。
 // 颜色是按学校公开的品牌色取的近似值，没有使用任何学校的标志。
+import type { Place } from '../lib/there';
 import { VERIFIED_ON } from './stations';
 
 export interface Theme { primary: string; accent: string; soft: string }
@@ -25,6 +26,8 @@ export interface School {
   termStarts?: string[];
   /** 学期：第一天上课到最后一天考试。f 是秋季，s 是春季。没收进来的学年按大概的月份说；新学年的校历出来后要补 */
   terms?: Record<string, { start: string; end: string }>;
+  /** 学校在哪座城市：爸妈那边用来算“孩子那边几点了”。说的是学校，不是孩子的位置 */
+  place?: Place;
 }
 
 const ISSS = 'https://isss.illinois.edu/students/';
@@ -39,6 +42,8 @@ export const SCHOOLS: Record<string, School> = {
       { id: 'spr27', name: '春假', go: '2027-03-13', back: '2027-03-21' }
     ],
     termStarts: ['2027-01-19'],
+    // 天气是美国国家气象局按格子报的，ILX/97,72 是校园所在的那一格
+    place: { city: '厄巴纳', tz: 'America/Chicago', lat: 40.11, lon: -88.21, wx: 'ILX/97,72' },
     // 同一份校历，2026-12-31 核对：秋季 8 月 24 日到 12 月 17 日，春季 1 月 19 日到 5 月 13 日
     terms: { f2026: { start: '2026-08-24', end: '2026-12-17' }, s2027: { start: '2027-01-19', end: '2027-05-13' } },
     parentNotes: {

@@ -72,7 +72,7 @@ export function ParentCard({ station, k, root: isRoot = false }: { station: numb
         <span className="label rise">回一句</span>
         {REPLIES.map((r) => <button key={r} className="card reply rise pressable" onClick={() => reply(r)}>{r}<small>{copied === r ? '已复制，去微信发给孩子' : ''}</small></button>)}
         <p className="footnote rise">{preview ? '爸妈点一句会复制下来，再去微信发给你。' : '点一句会复制下来，再去微信发给孩子。'}</p>
-        {isRoot && <button className="outline pressable rise" onClick={() => nav.push({ name: 'parent' })}>看看孩子的整条路线</button>}
+        {isRoot && <button className="outline pressable rise" onClick={() => nav.push({ name: 'parent' })}>打开孩子的留学路线</button>}
       </div>
       {preview && !p.demo && <div className="footer"><button className="primary pressable" onClick={() => openTell(station, k)}>{rec.told ? '再发一次给爸妈' : '告诉爸妈'}</button></div>}
     </div>

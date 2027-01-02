@@ -22,7 +22,7 @@ export const isDay = (x: unknown): x is string => {
 /** 空着的、没填的都行，填了就得是日子 */
 const dayOrNone: Ok = (v) => v === undefined || v === null || v === '' || isDay(v);
 
-export const EVENT_IDS = ['grad', 'trip', 'intern', 'study', 'move', 'change', 'lost', 'stem', 'apply'];
+export const EVENT_IDS = ['grad', 'trip', 'intern', 'study', 'move', 'change', 'lost', 'stem', 'apply', 'tax'];
 export const GRAD_STATUS = ['todo', 'sent', 'interview', 'wait', 'admit', 'reject', 'miss'];
 const LEVELS = ['ug', 'ms', 'phd'], AFTERS = ['work', 'study', 'unsure'], NEXTS = ['ms', 'phd'];
 

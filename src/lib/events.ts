@@ -2,15 +2,17 @@
 // 全部是纯函数，不碰界面和存储。用到的规则都是知识库里核对过的（content/guides.ts），
 // 日子的算法和 apply.ts（往回推）、tools.ts（失业天数、旅行签字）共用，不另写一套。
 import { schoolById } from '../content/schools';
+import { TAX_YEARS } from '../content/tax';
 import { APP_STEPS, makePlan, type AppKind, type StepKey, type Steps } from './apply';
-import { addDays, addMonths, daysBetween, fmtCN, fmtShortCN, toUTC } from './dates';
+import { addDays, addMonths, daysBetween, fmtCN, fmtShortCN, toUTC, todayLocal } from './dates';
 import { applySteps, headOf, needsOf, parseKey, setStatus, whereOf } from './grad';
 import { FILED_TODO, moveTo } from './progress';
 import type { Route } from '../nav';
 import type { Profile } from './store';
+import { taxInfo, taxYear } from './tax';
 import { onOpt, unemployment, unemploymentLimit, type Job } from './tools';
 
-export type EventId = 'grad' | 'trip' | 'intern' | 'study' | 'move' | 'change' | 'lost' | 'stem' | 'apply';
+export type EventId = 'grad' | 'trip' | 'intern' | 'study' | 'move' | 'change' | 'lost' | 'stem' | 'apply' | 'tax';
 export type Answers = Record<string, string>;
 
 export interface SavedEvent {
@@ -41,6 +43,8 @@ export interface Question {
   fact?: { field: 'passport' | 'visa' | 'travelSig'; label: string; past?: boolean };
   /** 毕业日期不对的话，去哪改 */
   fixEnd?: boolean;
+  /** 选项很短、又多：排成三列 */
+  grid?: boolean;
 }
 
 export interface Check { key: string; name: string; state: 'ok' | 'bad' | 'unk' | 'later'; text: string }
@@ -85,6 +89,10 @@ export interface Outcome {
   pack?: Pack[];
   /** 只是告诉你，不能放进计划 */
   info?: boolean;
+  /** 只是告诉你，但要记下来：以后不再问 */
+  noted?: boolean;
+  /** 放进计划以后，马上接着去哪一页；不填就是“放进我的计划”，回到上一页 */
+  then?: { label: string; to: Route };
   /** 换成另一条路：去别的事，或者换一个回答 */
   go?: { label: string; event?: EventId; answers?: Answers; grad?: boolean };
   /** 回答之后其实是另一件事（换工作，但新的还没找到） */
@@ -631,10 +639,57 @@ const apply: Def = {
   outcome: ({ p, today }, _a, s) => ({ ...headOf(p, today), checks: needsOf(p, today), steps: applySteps(p, today, s) })
 };
 
-export const EVENTS: Record<EventId, Def> = { grad, trip, intern, study, move, change, lost, stem, apply };
+// ---------- 报税 ----------
+
+const tax: Def = {
+  title: '报税', hint: '没有收入也要寄一张表', tag: '报税', station: 3, most: 2,
+  questions: ({ today }) => {
+    const y = taxYear(today);
+    return [
+      { key: 'inc', q: `${y} 年，\n在美国有收入吗？`, hint: '爸妈给的生活费、只减免学费的奖学金，都不算。', opts: [day('没有', 'no'), day('有：工资、助教、发到手里的奖学金、股票', 'yes')] },
+      { key: 'y0', q: '哪一年，\n第一次拿 F-1 来美国？', hint: '按日历年算，12 月来的也算一年。以前拿过 J-1 的，从那一年算。', grid: true, opts: [...Array.from({ length: 5 }, (_, i) => day(String(y - i), String(y - i))), day('更早', String(y - 5)), day('今年才来', String(y + 1))] }
+    ];
+  },
+  outcome({ p, today }, a, s) {
+    const y = Number(a.year) || taxYear(today), t = TAX_YEARS[y], y0 = Number(a.y0), u = isU(p), did = (k: string) => s?.done?.[k];
+    if (!t) return { info: true, head: '新一年的日子，\n还没核对好', sub: '国税局的表每年一月更新。着急的话，先问学校的国际学生办公室。', steps: [] };
+    if (a.had) return { info: true, noted: true, head: '报过了', sub: '明年一月再来提醒你。', steps: [] };
+    if (y0 > y) return { info: true, noted: true, head: `${y} 年的，\n不用你报`, sub: `${y} 年一天都没在美国，就没有要报的。明年一月再来提醒你。`, steps: [] };
+    const fed: Step = { key: 'fed', date: t.yes, from: addDays(t.yes, -21), title: '寄出联邦税', note: '1040-NR，8843 和它放在一起', hot: true, ask: '联邦税寄出去了吗？', yes: '寄了', when: '哪天寄的？', again: 7, done: did('fed') };
+    if (y0 <= y - 5) return {
+      warn: true, head: did('fed') !== undefined ? `${y} 年的税，\n办完了` : '你可能已经\n算税务居民了', sub: `F-1 的前五个日历年不按居民算，${y} 年你已经过了。这种情况因人而异，我们不往下替你填，免得填错。`, finish: 'fed',
+      steps: [
+        { key: 'check', date: t.soft, title: '先确认一次身份', note: u ? '学校二月中发的 GLACIER Tax Prep，会先判断你算不算居民' : '问国际学生办公室：学校有没有报税软件，能判断你算不算居民', ask: '身份确认了吗？', yes: '确认了', again: 7, done: did('check') },
+        { ...fed, title: '按确认的身份报税', note: '算居民，和美国人一样用 1040；不算，用 1040-NR 加 8843', ask: '税报了吗？', yes: '报了', when: '哪天报的？' }
+      ]
+    };
+    if (a.inc === 'yes') return {
+      head: did('fed') !== undefined && did('state') !== undefined ? `${y} 年的税，\n办完了` : `${fmtDay(t.yes, today)}之前，\n联邦和州都要报`, sub: '8843 也要交，和联邦税放在一起，报税软件会一起填好。',
+      checks: [{ key: 'turbo', name: '别用 TurboTax', state: 'bad', text: '它填的是美国居民的表，填错了要改' }],
+      steps: [
+        { key: 'w2', date: t.w2, title: '收 W-2', note: '没收到先找公司要。二月底还没有，打国税局 800-829-1040', ask: 'W-2 收到了吗？', yes: '收到了', again: 5, done: did('w2') },
+        { key: 'soft', date: t.soft, title: u ? '等学校的邮件，用 GLACIER 填' : '问学校有没有报税软件', note: u ? '免费的，1040-NR 和 8843 都用它填。名额有限，收到就用' : '很多学校免费给国际学生用，比如 GLACIER、Sprintax', ask: '报税软件能用了吗？', yes: '能用了', again: 7, done: did('soft') },
+        { key: 's1042', date: t.s1042, title: '收 1042-S', note: '有奖学金、或者用了税收协定的人才有，别的人不用等' },
+        fed,
+        { key: 'state', date: t.yes, from: addDays(t.yes, -21), title: u ? '报伊利诺伊州的税' : '看要不要报州税', note: u ? '在伊利诺伊州赚了钱的要报，日子和联邦一样' : '看你在哪个州赚的钱，有的州不收', hot: true, ask: '州税办好了吗？', yes: '办好了', when: '哪天办好的？', again: 7, done: did('state') }
+      ]
+    };
+    const filled = did('form') !== undefined, sent = did('sent') !== undefined;
+    return {
+      head: sent ? `${y} 年的税，\n办完了` : filled ? '填好了，\n打印出来寄走' : '你只要寄一张表，\n叫 8843', sub: sent ? '表和邮局的回执放在一起，留三年。' : `没有收入也要寄，不用交钱。最晚 ${fmtDay(t.no, today)}。`, finish: 'sent', then: { label: '开始填 8843', to: { name: 'f8843' } },
+      steps: [
+        { key: 'form', date: s?.on ?? today, now: true, title: '填 8843', note: '大约 5 分钟，大半替你填好了', ask: '8843 填好了吗？', yes: '填好了', again: 3, done: did('form') ?? did('sent') },
+        { key: 'print', tag: '填完以后', title: '打印，签字', note: '第 1、2 页。护照号、签名和日期自己手写' },
+        { key: 'sent', date: t.no, from: filled ? addDays(did('form') || today, 3) : addDays(t.no, -45), title: '去邮局寄出去', note: '有的学校让学生 4 月 15 日前就寄，早寄没有坏处', hot: true, ask: '8843 寄出去了吗？', yes: '寄了', when: '哪天寄的？', again: 7, done: did('sent') }
+      ]
+    };
+  }
+};
+
+export const EVENTS: Record<EventId, Def> = { grad, trip, intern, study, move, change, lost, stem, apply, tax };
 /** 第一份工作：借的是“换工作”那一套，名字不能叫“换工作” */
 const firstJob = (id: EventId, s: SavedEvent | undefined): boolean => id === 'change' && !!s && !s.a.last;
-export const titleOf = (id: EventId, p: Profile): string => (firstJob(id, p.events?.[id]) ? '我开始上班了' : EVENTS[id].title);
+export const titleOf = (id: EventId, p: Profile, today: string = todayLocal()): string => (firstJob(id, p.events?.[id]) ? '我开始上班了' : id === 'tax' ? `报 ${p.events?.tax?.a.year ?? taxYear(today)} 年的税` : EVENTS[id].title);
 /** 点这件事去哪一页 */
 export const routeOf = (id: EventId): Route => (id === 'apply' ? { name: 'grad' } : { name: 'event', id });
 
@@ -643,6 +698,10 @@ export const routeOf = (id: EventId): Route => (id === 'apply' ? { name: 'grad' 
 export type Group = 'study' | 'work';
 export const groupOf = (p: Profile): Group => (onOpt(p) ? 'work' : 'study');
 export function eventList(p: Profile, g: Group, today: string): EventId[] {
+  // 报税每个人都有，日子核对过的年份才放；还没去美国的不放
+  return [...mainList(p, g, today), ...(taxInfo(today) && p.current !== 1 ? ['tax' as const] : [])];
+}
+function mainList(p: Profile, g: Group, today: string): EventId[] {
   if (g === 'work') return p.stem || p.askStem || p.events?.stem ? ['change', 'lost', 'trip', 'stem', 'move'] : ['change', 'lost', 'trip', 'study', 'move'];
   if (p.path?.after === 'study') return ['study', 'trip', 'intern', 'move', 'grad'];
   // 离毕业不到一年的，毕业排第一；还早的，先放平时会遇到的
@@ -661,7 +720,7 @@ function overOn(out: Outcome): string | undefined {
   return asks.length > 0 && asks.every((x) => x.done !== undefined) ? asks.map((x) => x.done!).sort().pop() || undefined : undefined;
 }
 
-const ORDER: EventId[] = ['grad', 'stem', 'change', 'lost', 'trip', 'intern', 'apply', 'study', 'move'];
+const ORDER: EventId[] = ['grad', 'stem', 'change', 'lost', 'trip', 'intern', 'tax', 'apply', 'study', 'move'];
 /** 办完的那天还留着，看得见打的勾；第二天起不再出现 */
 export function activeEvents(p: Profile, today: string): Active[] {
   const out: Active[] = [];
@@ -669,8 +728,8 @@ export function activeEvents(p: Profile, today: string): Active[] {
     const saved = p.events?.[id];
     if (!saved) continue;
     const r = runEvent(id, { p, today }, saved), over = overOn(r);
-    // 选的学校都有结果了、或者一个日子都没填：没有什么要办的
-    if (id === 'apply' && !r.steps.length) continue;
+    // 选的学校都有结果了、或者一个日子都没填；报税说过“不用报”“报过了”：没有什么要办的
+    if ((id === 'apply' || id === 'tax') && !r.steps.length) continue;
     if (over && toUTC(over) < toUTC(today)) continue;
     out.push({ id, saved, out: r, over });
   }
@@ -747,7 +806,8 @@ export function addEvent(p: Profile, id: EventId, a: Answers, today: string): Pa
   const jobs = id === 'change' || id === 'lost' ? baseJobs(p, today) : undefined;
   // 换工作和没工作是同一条线上的事，只留一件
   if (to === 'change' || to === 'lost') { delete events.change; delete events.lost; }
-  events[to] = { a, on: today, ...(jobs ? { jobs } : {}) };
+  // 报税：记下报的是哪一年的，明年才知道要重新来一遍
+  events[to] = { a: id === 'tax' ? { ...a, year: String(taxYear(today)) } : a, on: today, ...(jobs ? { jobs } : {}) };
   const patch: Partial<Profile> = { ...facts, events };
   if (id === 'trip') patch.trip = { ...p.trip, back: a.back, mode: modeOf(p), packed: p.trip?.back === a.back ? p.trip?.packed : {} };
   if (id === 'stem' && a.major && a.major !== 'unk') { patch.stem = a.major === 'ok'; patch.askStem = false; }
@@ -761,7 +821,8 @@ export function removeEvent(p: Profile, id: EventId, today: string): Partial<Pro
   const events = { ...p.events }, was = events[id];
   delete events[id];
   const over = activeEvents(p, today).find((x) => x.id === id)?.over;
-  return { events, ...(was?.jobs && !over ? { jobs: was.jobs } : {}), ...(id === 'trip' ? { trip: { ...p.trip, back: undefined } } : {}) };
+  // 读研的申请：选了的学校也一起删，不然列表里没有了，点进去还在
+  return { events, ...(was?.jobs && !over ? { jobs: was.jobs } : {}), ...(id === 'trip' ? { trip: { ...p.trip, back: undefined } } : {}), ...(id === 'apply' ? { grad: [] } : {}) };
 }
 
 const isApp = (id: EventId, key: string): key is StepKey => (id === 'grad' || id === 'stem') && (APP_KEYS as string[]).includes(key);

@@ -12,6 +12,7 @@ import { visibleStations } from './progress';
 import { backSmall, doSmall, jumpSmall, missSmall, sealPlan, smallRoute, startIntern, type SmallDone, type SmallStep } from './small';
 import { SFX, haptic } from './sound';
 import { getProfile, update, type Profile } from './store';
+import { clearForm } from './tax';
 import { openTell } from './tell';
 import { showToast, type Toast } from './toast';
 
@@ -42,9 +43,25 @@ export function putInPlan(id: EventId, a: Answers): void {
   haptic(2);
 }
 
+/** 放进过手机日历、还没到的那几条：我们删不了别的 app 里的东西，得说一声 */
+export function leftInCalendar(p: Profile, mine: (id: string, key: string) => boolean, today: string): string | undefined {
+  const n = (p.calendar ?? '').split('|').filter((x) => {
+    const [name, date] = x.split(':'), dot = name.indexOf('.');
+    return !!date && dot > 0 && mine(name.slice(0, dot), name.slice(dot + 1)) && toUTC(date) > toUTC(today);
+  }).length;
+  return n ? `手机日历里还有它的 ${n} 个日子，要去日历里自己删。` : undefined;
+}
+
+/** 整件事都不办了 */
 export function takeOut(id: EventId, place: Place = 'bottom'): void {
-  const p = getProfile();
-  commit(removeEvent(p, id, todayLocal()), `拿掉了：${titleOf(id, p)}`, undefined, place, SFX.untick);
+  const p = getProfile(), today = todayLocal(), n = id === 'apply' ? (p.grad ?? []).filter((x) => !isBlank(x)).length : 0;
+  const note = [n > 0 && `选的 ${n} 个项目也一起删了。`, leftInCalendar(p, (x) => x === id, today)].filter(Boolean).join('\n') || undefined;
+  const title = `删掉了：${titleOf(id, p)}`, undo = change(removeEvent(p, id, today));
+  // 报税：填过的 8843（名字、地址）也一起删，撤销时一起放回来
+  const back = id === 'tax' ? clearForm() : undefined;
+  SFX.untick();
+  haptic();
+  showToast({ title, note: note ?? (back ? '填过的 8843 也一起删了。' : undefined), place, undo: () => { undo(); back?.(); } });
 }
 
 /** brief：读研申请那一页上有图，接下来是什么一眼就看得到，只说这一件 */
@@ -132,7 +149,7 @@ export function askAgain(r: Row, place: Place): void {
 
 // ---------- 读研申请：加、删、改一个项目 ----------
 
-/** 点一下加进来，再点一下拿掉。已经交过、有结果的，拿掉时给一次撤销的机会 */
+/** 点一下加进来，再点一下去掉。已经交过、有结果的，去掉时给一次撤销的机会 */
 export function toggleProgram(pid: string, place: Place): void {
   const p = getProfile(), had = p.grad?.find((x) => x.pid === pid);
   if (had && had.status !== 'todo') { dropProgram(had, place); return; }
@@ -143,7 +160,8 @@ export function toggleProgram(pid: string, place: Place): void {
 export function dropProgram(x: GradItem, place: Place): void {
   const p = getProfile(), m = mineOf(p, todayLocal()).find((y) => y.x.id === x.id);
   if (isBlank(x)) { update(dropItems(p, (y) => y.id === x.id)); return; }
-  commit(dropItems(p, (y) => y.id === x.id), `拿掉了：${m?.short ?? x.school}`, undefined, place, SFX.untick);
+  const note = leftInCalendar(p, (id, key) => id === 'apply' && parseKey(key)?.n === x.id && parseKey(key)?.t !== 'l', todayLocal());
+  commit(dropItems(p, (y) => y.id === x.id), `删掉了：${m?.short ?? x.school}`, note, place, SFX.untick);
 }
 export function newBlank(): void { update(addBlank(getProfile(), Date.now(), todayLocal())); SFX.tick(); haptic(); }
 /** 点了“自己加一个”又什么都没写的，离开时收掉 */

@@ -7,6 +7,7 @@ import { SFX, setSoundOn } from '../lib/sound';
 import { useState } from 'react';
 import { stopShare } from '../lib/sharing';
 import { update, useProfile, wipeAll } from '../lib/store';
+import { clearForm } from '../lib/tax';
 import { Chevron } from '../components/Icons';
 import { useNav } from '../nav';
 import { useInstallSheet } from '../components/Install';
@@ -28,6 +29,7 @@ export function Me() {
     // 先在这台手机上退出账号，不然清空以后又会从账号里取回来
     forget();
     wipeAll();
+    clearForm();
   };
   return (
     <div className="screen">

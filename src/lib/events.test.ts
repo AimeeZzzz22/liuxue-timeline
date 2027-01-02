@@ -383,7 +383,7 @@ describe('列表的顺序', () => {
     expect(eventList(kid, 'study', T)[0]).toBe('grad');
     expect(eventList({ ...kid, programEnd: '2030-05-15' }, 'study', T)[0]).toBe('trip');
     expect(eventList({ ...kid, path: { level: 'ug', after: 'study', next: 'ms' } }, 'study', T)[0]).toBe('study');
-    expect(eventList(work, 'work', W)).toEqual(['change', 'lost', 'trip', 'stem', 'move']);
+    expect(eventList(work, 'work', W)).toEqual(['change', 'lost', 'trip', 'stem', 'move', 'tax']);
     expect(eventList({ ...work, stem: false }, 'work', W)).not.toContain('stem');
   });
 });

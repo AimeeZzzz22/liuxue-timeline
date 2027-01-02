@@ -9,6 +9,7 @@ import { Header, Section, Source } from '../components/Parts';
 import { Phrases } from '../components/Phrases';
 import { Checks } from '../components/Result';
 import { useSheet } from '../components/Sheet';
+import { Swipe, SwipeHint } from '../components/Swipe';
 import { TERM, UIUC_SURE, type Program } from '../content/programs';
 import { STATUS_VERIFIED_ON } from '../content/status';
 import { useWhere } from '../lib/account';
@@ -17,7 +18,7 @@ import { dueRows, planRows } from '../lib/events';
 import { flowOf } from '../lib/flow';
 import { STATUS, STATUS_LABEL, firstDay, hasSure, headOf, isBlank, mineOf, needsOf, resultWhen, type Mine } from '../lib/grad';
 import { REDUCED, clamp, mix, revealIn, spring } from '../lib/motion';
-import { changeItem, changeStatus, dropProgram, markRow, sawDates, sweepBlank } from '../lib/plan';
+import { changeItem, changeStatus, dropProgram, markRow, sawDates, sweepBlank, takeOut } from '../lib/plan';
 import { useProfile } from '../lib/store';
 import { useBelow, useNav } from '../nav';
 import { PickPage } from './GradPick';
@@ -63,6 +64,8 @@ function Plan() {
   if (kept.current.length !== sorted.length || sorted.some((m) => !kept.current.includes(m.x.id))) kept.current = sorted.map((m) => m.x.id);
   const cards = kept.current.map((id) => all.find((m) => m.x.id === id)).filter((m): m is Mine => !!m);
   const flow = flowOf(p, today);
+  // 一个都不剩了，这件事也就不办了：退回去，不留在一张空的页上
+  const all0 = (): void => { takeOut('apply'); nav.back(); }, gone = (m: Mine): void => { if (all.length === 1 && !isBlank(m.x)) all0(); else dropProgram(m.x, 'top'); };
   flow.lanes.sort((a, b) => kept.current.indexOf(a.id) - kept.current.indexOf(b.id));
 
   return (
@@ -84,8 +87,9 @@ function Plan() {
 
         <Section title="选了的项目">
           <div className="grad-cards" ref={cardsAt}>
-            {cards.map((m) => <div key={m.x.id} data-card={m.x.id} ref={m.x.id === blank ? fresh : undefined}><ProjectCard m={m} today={today} open={open === m.x.id} onToggle={() => setOpen(open === m.x.id ? null : m.x.id)} /></div>)}
+            {cards.map((m, i) => <div key={m.x.id} data-card={m.x.id} ref={m.x.id === blank ? fresh : undefined}><Swipe name={m.school || '这一个'} gap={10} peek={i === 0} onDelete={() => gone(m)}><ProjectCard m={m} today={today} open={open === m.x.id} onToggle={() => setOpen(open === m.x.id ? null : m.x.id)} onDrop={() => gone(m)} /></Swipe></div>)}
           </div>
+          <SwipeHint text="不想申请哪个，把它往左滑，就能删掉。" />
         </Section>
         <div className="pair">
           <button className="outline pressable" onClick={() => { setOpen(null); nav.push({ name: 'gradpick' }); }}>再加几个</button>
@@ -98,6 +102,7 @@ function Plan() {
           <Source name="USCIS 政策手册 · Practical Training" url="https://uscis.gov/node/92821" on={STATUS_VERIFIED_ON} />
         </div>
         <p className="footnote">这里的内容{where}。学校会改日期和要求，交之前再看一眼官网。</p>
+        <button className="text-btn pressable danger-text" onClick={all0}>不申请了，全部删掉</button>
       </div>
       {(due.length > 0 || now.act) && (
         <div className="footer dock">
@@ -144,7 +149,7 @@ function Sure() {
   );
 }
 
-function ProjectCard({ m, today, open, onToggle }: { m: Mine; today: string; open: boolean; onToggle: () => void }) {
+function ProjectCard({ m, today, open, onToggle, onDrop }: { m: Mine; today: string; open: boolean; onToggle: () => void; onDrop: () => void }) {
   const { x, g } = m, nav = useNav(), left = m.due ? daysBetween(today, m.due) : null;
   const when = x.status === 'todo' && m.due ? `${fmtShortCN(m.due)}截止，${left! < 0 ? '已经过了' : left === 0 ? '就是今天' : `还有 ${left} 天`}` : x.res ? `${fmtShortCN(x.res)}出的结果` : x.sent ? `${fmtShortCN(x.sent)}交的` : '';
   // 在等的，直接写学校说的大概什么时候出结果，不用点开找
@@ -172,7 +177,7 @@ function ProjectCard({ m, today, open, onToggle }: { m: Mine; today: string; ope
               <div className="opts wrap" role="radiogroup" aria-label="办到哪了">{STATUS.map(([k, v]) => <button key={k} role="radio" aria-checked={x.status === k} className={'pressable' + (x.status === k ? ' is-on' : '')} onClick={() => changeStatus(x.id, k)}>{v}</button>)}</div>
               <div className="grad-foot">
                 {g && <button className="text-btn pressable" onClick={() => nav.push({ name: 'report', place: `${g.school} ${g.name}` })}>日子或要求不对</button>}
-                <button className="text-btn pressable danger-text" onClick={() => dropProgram(x, 'top')}>拿掉这个</button>
+                <button className="text-btn pressable danger-text" onClick={onDrop}>删掉这个</button>
               </div>
             </>
           )}

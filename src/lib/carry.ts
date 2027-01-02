@@ -90,7 +90,7 @@ export function keepIconFresh(signed: () => boolean): () => void {
 // ---------- 复制、粘贴 ----------
 
 /** 先用新的办法复制；有的 app 里不让用，就退回老办法 */
-async function copy(text: string): Promise<boolean> {
+export async function copy(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* 往下试老办法 */ }
   const el = document.createElement('textarea');
   el.value = text;

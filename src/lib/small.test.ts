@@ -28,7 +28,8 @@ describe('每一站都有小路线', () => {
   it('每个好消息都接得上爸妈那边的卡片；每一站原来能盖的章都还盖得到', () => {
     for (const [id, xs] of Object.entries(SMALL)) for (const x of xs) if (x.seal) expect(MILESTONES[Number(id)].map((m) => m.key), `${id}.${x.key}`).toContain(x.seal);
     for (const [id, ms] of Object.entries(MILESTONES)) {
-      const have = id === '3' ? ['semester'] : SMALL[Number(id)].map((x) => x.seal);
+      // 报税那个章是从“报 2026 年的税”里盖的
+      const have = id === '3' ? ['semester', 'tax'] : SMALL[Number(id)].map((x) => x.seal);
       for (const m of ms) expect(have, `${id}.${m.key}`).toContain(m.key);
     }
   });

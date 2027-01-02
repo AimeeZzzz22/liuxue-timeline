@@ -385,7 +385,8 @@ function startJob(d: Draft, on: string, today: string): void {
 /** 盖一个章。每学期都有的那个，新的一学期再盖一次 */
 function stamp(d: Draft, station: number, key: string, on: string): boolean {
   const xs = d.p.stamps, mine = xs.filter((x) => x.station === station && x.key === key), last = mine[mine.length - 1];
-  if (last && key !== 'semester') return !last.told;
+  // 每学期、每年都有的，可以一次次盖
+  if (last && key !== 'semester' && key !== 'tax') return !last.told;
   if (last && !last.told) d.put({ stamps: [...xs.filter((x) => x !== last), { station, key, date: on }] });
   else d.put({ stamps: [...xs, { station, key, date: on }] });
   return true;
@@ -487,7 +488,8 @@ const SEALS: Partial<Record<EventId, { station: number; keys: Record<string, str
   grad: { station: 5, keys: { filed: 'filed', approved: 'approved', card: 'ead' } },
   stem: { station: 7, keys: { filed: 'filed', approved: 'approved' } },
   intern: { station: 4, keys: { i20: 'approved' } },
-  study: { station: 9, keys: { new: 'newi20' } }
+  study: { station: 9, keys: { new: 'newi20' } },
+  tax: { station: 3, keys: { sent: 'tax', fed: 'tax' } }
 };
 export function sealPlan(p: Profile, id: EventId, key: string, on: string): { patch: Partial<Profile>; good?: { station: number; key: string } } {
   const m = SEALS[id], k = m?.keys[key];
