@@ -14,6 +14,10 @@ import { useBelow, useNav } from '../nav';
 
 const Phone = () => <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6.500 3.500h3l1.600 4.200-2 1.600a11.500 11.500 0 0 0 5.600 5.600l1.600-2 4.200 1.600v3a2 2 0 0 1-2.200 2A16.800 16.800 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z" /></svg>;
 
+/** 讲规则的几件，最下面说一声。联系不上、有人来要钱，是急事，不放 */
+const LAW = '按官方页面整理的，不是法律意见。拿不准，请孩子问学校的国际学生办公室。';
+const NOTE: Partial<Record<HelpId, string>> = { go: LAW, visit: LAW, grade: LAW, home: LAW, fee: '按学校官网整理的，以学校发给孩子的账单为准。' };
+
 export function ParentHelp({ id }: { id: HelpId }) {
   const nav = useNav(), below = useBelow(), preview = useIsPreview(), { ctx } = useParentNow(), { todo, keep, drop } = useTodo();
   const def = HELP[id], mine = keptIds(todo, ctx).includes(id) ? todo.items[id] : undefined;
@@ -54,6 +58,7 @@ export function ParentHelp({ id }: { id: HelpId }) {
         {out.english && <English {...out.english} />}
         {out.tip && <div className="ph-tip">{out.tip}</div>}
         <div className="sources">{out.from && <span className="source-plain">{out.from}</span>}{out.links?.map((x) => <Source key={x.url} name={x.name} url={x.url} on={HELP_ON} />)}</div>
+        {NOTE[id] && <p className="footnote">{NOTE[id]}</p>}
       </div></div>
       {def.keep && (
         <div className="footer">

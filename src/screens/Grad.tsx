@@ -104,7 +104,7 @@ function Plan() {
           <span>换到更高的学位层级要办新的 I-20，新项目要在 5 个月内开学。开始新项目时，没用完的 OPT 会自动终止；读完之后，可以再有 12 个月 OPT。换学校的话，由现在的学校把 SEVIS 记录转过去。</span>
           <Source name="USCIS 政策手册 · Practical Training" url="https://uscis.gov/node/92821" on={STATUS_VERIFIED_ON} />
         </div>
-        <p className="footnote">这里的内容{where}。学校会改日期和要求，交之前再看一眼官网。</p>
+        <p className="footnote">这里的内容{where}。学校会改日期和要求，交之前再看一眼官网。身份那几句不是法律意见。</p>
         <button className="text-btn pressable danger-text" onClick={all0}>不申请了，全部删掉</button>
       </div>
       {(due.length > 0 || now.act) && (

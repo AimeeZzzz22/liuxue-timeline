@@ -61,7 +61,7 @@ export function Rumors() {
           </div>
         ))}
         {list.length === 0 && <div className="card pad rise"><span className="card-title">没有找到</span><span>换一个关键词试试。这份列表由我们整理和更新，没有收录的说法不代表是真的或假的。</span></div>}
-        <p className="footnote rise">列表里没有的说法，不代表是真的或假的。拿不准时，以学校国际学生办公室和官方页面为准。</p>
+        <p className="footnote rise">这里写的不是法律意见。列表里没有的说法，不代表是真的或假的。拿不准时，以学校国际学生办公室和官方页面为准。</p>
       </div>
     </div>
   );

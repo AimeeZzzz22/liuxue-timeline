@@ -71,7 +71,7 @@ export function Unemployed() {
           <span>从 OPT 开始日期数到昨天，不在任何一段工作里的日子都算一天。每周不到 20 小时、或者和专业无关的工作，不算就业。两段工作之间的空档这里全部计入，是偏保守的算法。{limit === 150 ? ' 你有 STEM 延期，所以是 OPT 的 90 天加延期新给的 60 天，一共 150 天。' : ''}</span>
           <Source name="Study in the States · 失业天数" url={SRC} on={GUIDES_VERIFIED_ON} />
         </div>
-        <p className="footnote">这里是帮你自己估算，官方的计数以 SEVIS 里的记录为准。开始工作后 10 天内要向学校或在 SEVP Portal 报告雇主，否则系统会继续计天数。</p>
+        <p className="footnote">这里是帮你自己估算，不是法律意见，官方的计数以 SEVIS 里的记录为准。开始工作后 10 天内要向学校或在 SEVP Portal 报告雇主，否则系统会继续计天数。</p>
       </div>
     </div>
   );

@@ -34,7 +34,7 @@ export function Form8843() {
             );
           })}
         </div>
-        <p className="footnote">5 到 8 格是给老师的，14 到 18 格是给特殊情况的，都空着。这里填的只存在这台手机上：登录了账号也不会上传，爸妈也看不到。</p>
+        <p className="footnote">5 到 8 格是给老师的，14 到 18 格是给特殊情况的，都空着。按国税局的填表说明排的，不是税务意见。这里填的只存在这台手机上：登录了账号也不会上传，爸妈也看不到。</p>
       </div>
       <div className="footer">
         {todo.length ? <button className="primary pressable" onClick={() => go(todo[0], true)}>{todo.length === need.length ? '开始填' : '填下一格'}</button> : <button className="primary pressable" onClick={() => nav.push({ name: 'f8843send' })}>去打印、寄出</button>}
