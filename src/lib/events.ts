@@ -263,6 +263,7 @@ const grad: Def = {
       const steps: Step[] = [
         past(asked, s.asked), past(i20, s.i20), past(filed, s.filed),
         { key: 'receipt', date: addDays(f, 21), title: '收到收据', note: '递交后两三周，USCIS 会发 Notice of Action', ask: 'USCIS 的收据收到了吗？', yes: '收到了', again: 7, done: doneOf(s, 'receipt') ?? skipped(p, 5, 'receipt') },
+        ...(ok === undefined ? [{ key: 'bio', tag: '收到通知后', title: '去拍照、按指纹', note: '第一次申请的人，多半都会收到这张通知' }] : []),
         { key: 'approved', date: addDays(f, fast ? 45 : 120), from: addDays(f, fast ? 30 : 90), title: '批准', note: fast ? '加急，30 个工作日内出结果' : '按平均最长 120 天算，最近常常更久', ask: 'OPT 批了吗？', yes: '批了', when: '哪天批的？', again: fast ? 7 : 14, done: ok },
         { key: 'card', date: s.approved ? addDays(s.approved, 10) : undefined, tag: s.approved ? undefined : '批准后', title: '收到 EAD 卡', note: '寄到申请里填的美国地址', ask: 'EAD 卡到了吗？', yes: '到了', again: 7, kind: 'card', done: doneOf(s, 'card') },
         graduation
@@ -430,15 +431,17 @@ const intern: Def = {
     };
     const by = start ? later(today, addDays(start, -14)) : undefined, tight = !!start && toUTC(addDays(start, -14)) < toUTC(today);
     const steps: Step[] = [
-      { key: 'adv', date: today, title: '先找学业导师谈', note: '实习要和专业直接相关', ask: '和学业导师谈过了吗？', yes: '谈过了', done: did('adv') },
+      { key: 'letter', date: today, now: true, title: '让公司把 offer 信写全', note: '地址、起止日期、每周几小时，一样不能少', ask: 'offer 信写全了吗？', yes: '写全了', again: 2, done: did('letter') ?? (['adv', 'cpt', 'i20'].some((k) => did(k) !== undefined) ? '' : undefined) },
+      { key: 'adv', date: today, now: true, title: '找学业导师谈', note: '实习要和专业直接相关', ask: '和学业导师谈过了吗？', yes: '谈过了', again: 2, done: did('adv') },
       { key: 'cpt', date: by, tag: by ? undefined : '开工前两周', title: u ? '在 iSTART 交 CPT 申请' : '向学校交 CPT 申请', note: u ? '附上 offer。大约 10 个工作日' : '附上 offer，留够学校处理的时间', hot: tight, ask: 'CPT 申请交了吗？', yes: '交了', done: did('cpt') },
       { key: 'i20', date: start, from: start ? later(today, addDays(start, -4)) : undefined, tag: start ? undefined : '开工前', title: '新 I-20 到手，才能上班', note: '早一天也不行', hot: true, ask: '带 CPT 的新 I-20 到了吗？', yes: '到了', again: 1, done: did('i20') },
+      { key: 'day1', date: start, tag: start ? undefined : '第一天', title: '第一天上班，带三样证件', note: '护照、I-94、带 CPT 的 I-20', ask: '开始上班了吗？', yes: '开始了', again: 2, done: did('day1') ?? p.small?.['4.work'] },
       ...(u ? [{ key: 'year', tag: '前提', title: '读满秋、春两个学期', note: '没读满一学年的，先问 ISSS' }] : [{ key: 'year', tag: '前提', title: '先读满一学年' }]),
       { key: 'h20', tag: '学期中', title: '每周最多 20 小时', note: '和校内打工加在一起算' },
       { key: 'full', tag: '全职的', title: '累计别满 12 个月', note: '满了，毕业后就不能再申请 OPT' }
     ];
-    if (tight && did('cpt') === undefined) return { warn: true, head: '有点赶，\n今天就去办', sub: `学校大约要 10 个工作日，${fmtDay(start!, today)}可能赶不上。`, steps, finish: 'i20' };
-    return { head: '先拿 I-20，\n再开工', sub: start ? '学校处理大约 10 个工作日。' : '日子定了，回来改一下，这里就会倒推。', steps, finish: 'i20' };
+    if (tight && did('cpt') === undefined) return { warn: true, head: '有点赶，\n今天就去办', sub: `学校大约要 10 个工作日，${fmtDay(start!, today)}可能赶不上。`, steps, finish: 'day1' };
+    return { head: '先拿 I-20，\n再开工', sub: start ? '学校处理大约 10 个工作日。' : '日子定了，回来改一下，这里就会倒推。', steps, finish: 'day1' };
   }
 };
 
@@ -880,6 +883,13 @@ export function unmarkStep(p: Profile, id: EventId, key: string): Partial<Profil
   const done = { ...s.done };
   delete done[key];
   return { events: { ...p.events, [id]: { ...s, done } } };
+}
+
+/** 计划里还在用的那个日子：实习和新工作哪天开始，旧工作做到哪天。已经办过的、没有的，是空的 */
+export function planDay(s: SavedEvent, id: EventId, which: 'from' | 'last'): string | undefined {
+  const iso = (x?: string): string | undefined => (x && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : undefined);
+  if (which === 'from') return id === 'intern' ? (s.done?.day1 === undefined ? iso(s.a.start) : undefined) : id === 'change' ? (s.done?.start === undefined ? iso(s.a.start) : undefined) : undefined;
+  return (id === 'change' && s.done?.report0 === undefined) || (id === 'lost' && s.done?.report === undefined) ? iso(s.a.last) : undefined;
 }
 
 /** 说“还没”：过几天再问。离最后期限近的，隔得短一点 */

@@ -22,7 +22,9 @@ import { AccountScreen } from './screens/AccountScreen';
 import { startAccount, useAccount } from './lib/account';
 import { useNav } from './nav';
 import { Apply } from './screens/Apply';
+import { Blank } from './screens/Blank';
 import { Detail } from './screens/Detail';
+import { DoScreen } from './screens/DoScreen';
 import { Grad } from './screens/Grad';
 import { GradPick } from './screens/GradPick';
 import { EventScreen } from './screens/EventScreen';
@@ -53,6 +55,7 @@ import { RouteScreen } from './screens/RouteScreen';
 import { Rumors } from './screens/Rumors';
 import { Setup } from './screens/Setup';
 import { Share } from './screens/Share';
+import { Shelf } from './screens/Shelf';
 import { Welcome } from './screens/Welcome';
 
 type Tab = 'route' | 'tools' | 'family' | 'me';
@@ -126,6 +129,9 @@ function render(r: Route) {
   if (r.name === 'grad') return <Grad />;
   if (r.name === 'gradpick') return <GradPick focus={r.focus} />;
   if (r.name === 'status') return <Status parent={r.parent} />;
+  if (r.name === 'do') return <DoScreen id={r.id} k={r.key} a={r.a} />;
+  if (r.name === 'blank') return <Blank id={r.id} k={r.key} run={r.run} fresh={r.fresh} a={r.a} />;
+  if (r.name === 'shelf') return <Shelf />;
   return <Detail id={r.id} />;
 }
 

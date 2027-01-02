@@ -7,6 +7,7 @@ import { SFX, setSoundOn } from '../lib/sound';
 import { useState } from 'react';
 import { stopShare } from '../lib/sharing';
 import { update, useProfile, wipeAll } from '../lib/store';
+import { clearDraft } from '../lib/draft';
 import { clearForm } from '../lib/tax';
 import { Chevron } from '../components/Icons';
 import { useNav } from '../nav';
@@ -30,6 +31,7 @@ export function Me() {
     forget();
     wipeAll();
     clearForm();
+    clearDraft();
   };
   return (
     <div className="screen">

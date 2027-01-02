@@ -12,6 +12,7 @@ import { TAX_ON, TAX_SOURCES } from '../content/tax';
 import { schoolById } from '../content/schools';
 import { stationById } from '../content/stations';
 import { todayLocal } from '../lib/dates';
+import { ctxOf, doOf, perkOf } from '../lib/doit';
 import { EVENTS, activeEvents, addEvent, dueRows, factsOf, planRows, refill, titleOf, type Answers, type EventId, type Outcome, type Pack, type Question } from '../lib/events';
 import { markRow, putInPlan, takeOut } from '../lib/plan';
 import { SFX, haptic } from '../lib/sound';
@@ -68,7 +69,7 @@ export function EventScreen({ id: first, fill }: { id: EventId; fill?: boolean }
       <div className="scroll ev-in" key="result">
         <Result out={out} />
         {id === 'tax' && ans.inc === 'yes' && out.steps.length > 0 && <FicaRow />}
-        {out.steps.length > 0 && <StepList steps={out.steps} />}
+        {out.steps.length > 0 && <StepList steps={out.steps} id={out.saveAs ?? id} a={ans} />}
         <Foot id={id} />
       </div>
       <div className="footer">
@@ -87,14 +88,17 @@ function Running({ id, out, onEdit }: { id: EventId; out: Outcome; onEdit: () =>
   // 有日子的能打勾，没日子的（提醒、前提）照样写出来，顺序不变
   const list = out.steps.map((x) => rows.find((r) => r.key === x.key) ?? { ...x, id: undefined });
   const app = id === 'grad' || id === 'stem', work = id === 'change' || id === 'lost';
+  // 最先要办、又有现成东西可以照着办的那一步
+  const todo = list.find((x) => x.ask && x.done === undefined && !('hold' in x && x.hold) && perkOf(id, x.key, p, undefined, today)), name = todo && doOf(id, todo.key, ctxOf(p, today, id, todo.key))?.name;
+  const plan = (): void => (below === 'myplan' ? nav.back() : nav.push({ name: 'myplan' }));
   return (
     <div className="screen">
       <Header title={titleOf(id, p)} sub="在我的计划里" />
       <div className="scroll">
         <Result out={out} />
-        {due && <AskCard row={due} place="bottom" />}
+        {due && <AskCard row={due} place="bottom" how={!todo} />}
         {id === 'tax' && <TaxCard />}
-        <RowList rows={list} place="bottom" />
+        <RowList rows={list} place="bottom" ev={id} />
         {out.pack && <PackList pack={out.pack} />}
         {id !== 'tax' && <div className="card list">
           <button className="nav-row pressable" onClick={() => nav.push({ name: 'detail', id: def.station })}><span><b>具体怎么办</b><small>一步步的做法、材料、费用，在“{stationById(def.station).name}”里</small></span><Chevron /></button>
@@ -104,8 +108,8 @@ function Running({ id, out, onEdit }: { id: EventId; out: Outcome; onEdit: () =>
         <Foot id={id} />
       </div>
       <div className="footer">
-        <button className="primary pressable" onClick={() => (below === 'myplan' ? nav.back() : nav.push({ name: 'myplan' }))}>看我的计划</button>
-        <div className="ev-foot-btns"><button className="text-btn pressable" onClick={onEdit}>重新回答</button><button className="text-btn pressable" onClick={() => { takeOut(id); nav.back(); }}>删掉这件事</button></div>
+        {todo ? <button className="primary pressable" onClick={() => nav.push({ name: 'do', id, key: todo.key })}>照着办：{name}</button> : <button className="primary pressable" onClick={plan}>看我的计划</button>}
+        <div className="ev-foot-btns">{todo && <button className="text-btn pressable" onClick={plan}>看我的计划</button>}<button className="text-btn pressable" onClick={onEdit}>重新回答</button><button className="text-btn pressable" onClick={() => { takeOut(id); nav.back(); }}>删掉这件事</button></div>
       </div>
     </div>
   );

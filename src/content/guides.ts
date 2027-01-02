@@ -18,6 +18,7 @@ export interface Guide {
 
 const SDH = 'https://studyinthestates.dhs.gov/';
 const ISSS = 'https://isss.illinois.edu/students/';
+const PHOTO = 'https://www.uscis.gov/sites/default/files/document/policy-manual-updates/20251212-PhotographReuse.pdf';
 const FEE_NOTE = '金额以 USCIS 页面为准';
 
 export const GUIDES: Record<number, Guide> = {
@@ -117,12 +118,13 @@ export const GUIDES: Record<number, Guide> = {
       { t: '收到新 I-20，核对后签字' },
       { t: '备齐 I-765 的材料', d: '清单在下面“要准备的材料”里。' },
       { t: '30 天内递交 I-765', d: '从新 I-20 签发那天算起，30 天内 USCIS 必须收到。网上递交或邮寄，只选一种。' },
-      { t: '等收据和审批', d: '递交后两三周会收到收据（Notice of Action）。' },
+      { t: '收到收据，再等一张拍照的通知', d: '递交后两三周会收到收据（Notice of Action）。USCIS 还会约你去拍照、按指纹，带上护照和那张通知。' },
+      { t: '等审批' },
       { t: '收到 EAD 卡，并且到了卡上的开始日期，才能上班' }
     ],
     docs: [
       'I-765 表（纸质要填全 7 页）',
-      '两张 2×2 英寸护照照片，30 天内拍的',
+      '照片：2025 年 12 月起，USCIS 不再用自己交的，会约你去拍。表上还留着交照片那一项的，照样附两张 2×2 英寸的',
       '新 I-20 的第 1、2 页，学校和你都签过字',
       'I-94 入境记录',
       '护照信息页，和最近一次的 F-1 签证页',
@@ -146,6 +148,7 @@ export const GUIDES: Record<number, Guide> = {
       { name: 'USCIS · I-765', url: 'https://www.uscis.gov/i-765' },
       { name: 'USCIS · 处理时间查询', url: 'https://egov.uscis.gov/processing-times/' },
       { name: '联邦公报 · 加急费调整', url: 'https://www.govinfo.gov/content/pkg/FR-2026-01-12/html/2026-00321.htm' },
+      { name: 'USCIS · 照片的新规定 PA-2025-29', url: PHOTO },
       { name: 'ISSS 官网 · OPT', url: ISSS + 'employment/f1-opt/' }
     ]
   },
@@ -179,12 +182,12 @@ export const GUIDES: Record<number, Guide> = {
       { t: '和雇主一起填 I-983 培训计划', d: '学校填的那几栏先空着。' },
       { t: '向学校申请 STEM OPT 的新 I-20', school: { uiuc: '在 iSTART 提交 OPT STEM I-20 申请，附上填好的 I-983。比可以递交的日子早几周开始。' } },
       { t: '递交 I-765', d: '最早在现有 EAD 到期前 90 天；要在新 I-20 签发后 60 天内、并且现有 EAD 到期之前被 USCIS 收到。' },
-      { t: '等审批的时候可以继续上班', d: '只要是在 EAD 到期前递交的，可以继续工作最多 180 天，或者到出结果为止。' },
+      { t: '等审批的时候可以继续上班', d: '只要是在 EAD 到期前递交的，可以继续工作最多 180 天，或者到出结果为止。收到拍照、按指纹的通知，要按时去。' },
       { t: '批下来之后按时报告', d: '每 6 个月报告一次；满 12 个月和 24 个月各交一次自我评估。', school: { uiuc: '都在 iSTART 里提交。' } }
     ],
     docs: [
       'I-765 表',
-      '两张 2×2 英寸护照照片，30 天内拍的',
+      '照片：2025 年 12 月起，USCIS 不再用自己交的，会约你去拍。表上还留着交照片那一项的，照样附两张 2×2 英寸的',
       '带 STEM OPT 推荐的新 I-20，签过字',
       '以前的 EAD 卡复印件',
       'I-94 入境记录',
@@ -206,6 +209,7 @@ export const GUIDES: Record<number, Guide> = {
     ],
     sources: [
       { name: 'USCIS · STEM OPT', url: 'https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-extension-for-stem-students-stem-opt' },
+      { name: 'USCIS · 照片的新规定 PA-2025-29', url: PHOTO },
       { name: 'ISSS 官网 · STEM OPT', url: ISSS + 'employment/f1-opt-stem/' }
     ]
   },

@@ -3,7 +3,8 @@ import { FACTS, FINISH, SEAL_OUT } from '../content/small';
 import { stationById } from '../content/stations';
 import { playEnd, setArrival } from './arrive';
 import { addDays, daysBetween, todayLocal, toUTC } from './dates';
-import { addEvent, askFrom, askLater, didOf, fmtDay, lineOf, markStep, nextRow, planRows, removeEvent, titleOf, unmarkStep, type Answers, type EventId, type Row } from './events';
+import { dropDraft } from './draft';
+import { activeEvents, addEvent, askFrom, askLater, didOf, fmtDay, jobsOf, lineOf, markStep, nextRow, planDay, planRows, removeEvent, titleOf, unmarkStep, type Answers, type EventId, type Row } from './events';
 import { showAdmit } from './admit';
 import { STATUS_LABEL, addBlank, addProgram, dropItems, isBlank, mineOf, parseKey, patchItem, resultWhen, seenDates, setStatus, type GradItem } from './grad';
 import type { CalEvent } from './ics';
@@ -37,10 +38,24 @@ function commit(patch: Partial<Profile>, title: string, note: string | undefined
   showToast({ title, ...tellOf(good, note), place, undo });
 }
 
+/** 上一回已经办完了，这是新的一回：勾过的材料从头来 */
+const startOver = (id: EventId): void => { if (activeEvents(getProfile(), todayLocal()).find((x) => x.id === id)?.over !== undefined) dropDraft(id); };
+
 export function putInPlan(id: EventId, a: Answers): void {
+  startOver(id);
   update(addEvent(getProfile(), id, a, todayLocal()));
   SFX.chime();
   haptic(2);
+}
+
+/** 信里改的是计划里也有的日子（哪天开始、旧工作最后一天）：直接改计划，两边永远是同一个日子。计划里没有的，回 false，由信自己记着 */
+export function moveDay(id: EventId, which: 'from' | 'last', to: string): boolean {
+  const p = getProfile(), s = p.events?.[id], today = todayLocal(), day = s && planDay(s, id, which);
+  if (!s || !day) return false;
+  if (day === to) return true;
+  const jobs = jobsOf(p).map((j) => (j.end === day ? { ...j, end: to } : j)), put = (a: Answers): Partial<Profile> => ({ events: { ...p.events, [id]: { ...s, a: { ...s.a, ...a } } } });
+  commit(which === 'last' ? { jobs, ...put({ last: to }) } : id === 'change' ? markStep(p, id, 'start', '', today, { start: to }) : put({ start: to }), '计划里的日子也改了', `${titleOf(id, p)}：${which === 'last' ? `做到 ${fmtDay(to, today)}` : `从 ${fmtDay(to, today)}开始`}。`, 'top');
+  return true;
 }
 
 /** 放进过手机日历、还没到的那几条：我们删不了别的 app 里的东西，得说一声 */
@@ -58,10 +73,10 @@ export function takeOut(id: EventId, place: Place = 'bottom'): void {
   const note = [n > 0 && `选的 ${n} 个项目也一起删了。`, leftInCalendar(p, (x) => x === id, today)].filter(Boolean).join('\n') || undefined;
   const title = `删掉了：${titleOf(id, p)}`, undo = change(removeEvent(p, id, today));
   // 报税：填过的 8843（名字、地址）也一起删，撤销时一起放回来
-  const back = id === 'tax' ? clearForm() : undefined;
+  const back = id === 'tax' ? clearForm() : undefined, back2 = dropDraft(id);
   SFX.untick();
   haptic();
-  showToast({ title, note: note ?? (back ? '填过的 8843 也一起删了。' : undefined), place, undo: () => { undo(); back?.(); } });
+  showToast({ title, note: note ?? (back ? '填过的 8843 也一起删了。' : undefined), place, undo: () => { undo(); back?.(); back2(); } });
 }
 
 /** brief：读研申请那一页上有图，接下来是什么一眼就看得到，只说这一件 */
@@ -103,7 +118,7 @@ function finish(d: SmallDone): void {
   setArrival({ seal: SEAL_OUT[from] ?? FACTS[d.to].seal, say: { title: `到第 ${pos + 1} 站了：${stationById(d.to).name}`, ...more, place: 'top', undo } });
 }
 export const tapSmall = (key: string, on: string, extra?: Answers): void => finish(doSmall(getProfile(), key, on, todayLocal(), extra));
-export const gotIntern = (start: string): void => finish(startIntern(getProfile(), start, todayLocal()));
+export const gotIntern = (start: string): void => { startOver('intern'); finish(startIntern(getProfile(), start, todayLocal())); };
 
 /** 一次跳过几步 */
 export function jumpTo(key: string): void {

@@ -908,6 +908,85 @@ button.p-now { text-align: left; }
 .tx-pay > div small { font-size: 14px; color: var(--muted); }
 .tx-pay > div b { font-size: 46px; font-weight: 900; line-height: 1.15; color: var(--primary); font-variant-numeric: tabular-nums; }
 
+/* ---------- 照着办：写好的信、表上一格一格写什么、要备的材料 ---------- */
+.do-page .tx-steps > li { padding-bottom: 24px; }
+.do-page .tx-steps > li > b, .do-page .tx-steps > li > span, .do-page .check b, .do-page .check small, .do-page .do-why { text-wrap: pretty; }
+.do-letter, .do-rows, .do-wide, .do-sum, .do-copy { position: relative; z-index: 1; align-self: stretch; margin: 6px 0 0 -38px; }
+.do-ticks { align-self: stretch; margin-top: 2px; }
+.do-ticks .check { min-height: 52px; align-items: flex-start; }
+.do-ticks .check b { font-size: 15px; font-weight: 700; line-height: 1.5; }
+/* 信：和纸一样一整块，空着的地方是橙色的格子，填过的是蓝字 */
+.do-letter { border-radius: 16px; background: var(--soft); }
+.do-top { margin: 0 14px; padding: 12px 0 10px; border-bottom: 1px solid color-mix(in srgb, var(--primary) 16%, transparent); display: flex; flex-direction: column; gap: 4px; }
+.do-top > span { display: flex; gap: 10px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.do-top i { flex: none; width: 52px; font-style: normal; color: var(--muted); }
+.do-top b { font-weight: 700; min-width: 0; }
+.do-text { padding: 12px 14px; font-size: 15px; line-height: 1.68; white-space: pre-line; overflow-wrap: break-word; -webkit-user-select: text; user-select: text; }
+.do-gap { padding: 2px 7px; border-radius: 7px; background: #FFE0CA; color: #8A2F00; font-size: 14px; font-weight: 700; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; -webkit-user-select: none; user-select: none; }
+.do-gap:not(.is-on) { white-space: nowrap; }
+.do-gap.is-on { padding: 0; background: none; color: #1D4E9E; font-size: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, #1D4E9E 40%, transparent); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.do-gap:active { opacity: 0.6; }
+.do-note { margin: 0 14px; padding: 9px 0 10px; border-top: 1px solid color-mix(in srgb, var(--primary) 16%, transparent); font-size: 13px; line-height: 1.55; color: #33413E; }
+.do-act { padding: 2px 14px 6px; display: flex; flex-direction: column; }
+.do-act .primary { min-height: 48px; border-radius: 14px; font-size: 15px; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.do-act .primary:last-child { margin-bottom: 8px; }
+/* 表：左边是表上印的字，下面是要写的 */
+.do-rows { border-top: 1px solid var(--line); background: #FFFFFF; }
+.do-rows > div { padding: 11px 0; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.do-rows > div > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.do-rows small { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.do-rows b { font-size: 16px; font-weight: 800; line-height: 1.5; color: #1D4E9E; overflow-wrap: anywhere; }
+.do-rows .do-why { font-size: 13px; line-height: 1.55; color: #33413E; }
+.do-rows a.mini-btn { display: inline-flex; align-items: center; text-decoration: none; }
+.do-fill { margin: 12px 0 4px; }
+.do-copy { padding: 12px 14px; border-radius: 16px; background: var(--soft); display: flex; align-items: center; gap: 12px; }
+.do-copy > span { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.55; overflow-wrap: anywhere; }
+.do-copy .mini-btn, .do-rows .mini-btn { flex: none; }
+.do-sum { padding: 12px 14px 6px; border-radius: 16px; background: var(--soft); display: flex; flex-direction: column; align-items: flex-start; }
+.do-sum > b { font-size: 24px; font-weight: 900; line-height: 1.35; color: var(--primary); }
+.do-sum > span { font-size: 14px; line-height: 1.6; }
+.do-to { display: inline-flex; align-items: center; gap: 2px; margin-top: 3px; padding-right: 8px !important; }
+.do-to svg { width: 18px; height: 18px; }
+.do-shelf small { font-size: 13px; }
+/* 办完了没有：左边是问题，右边一点就记下 */
+.footer.do-foot { flex-direction: row; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.do-foot b { flex: 1; min-width: 0; font-size: 16px; font-weight: 800; line-height: 1.4; }
+.do-foot button { width: auto; flex: none; min-width: 124px; max-width: 46%; min-height: 50px; padding: 0 18px; }
+/* OPT 从哪天开始 */
+.ob { padding: 14px 14px 12px; border-radius: 16px; background: var(--soft); display: flex; flex-direction: column; gap: 8px; }
+.ob-day { min-height: 62px; display: flex; flex-direction: column; justify-content: center; }
+.ob-day b { font-size: 28px; font-weight: 900; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.ob-day small { font-size: 13px; color: var(--muted); }
+.ob-bar { position: relative; height: 46px; touch-action: pan-y; cursor: pointer; outline-offset: 2px; }
+.ob-bar > i { position: absolute; left: 14px; right: 14px; top: 50%; height: 8px; margin-top: -4px; border-radius: 4px; background: #C3CFCB; overflow: hidden; }
+.ob-bar u { display: block; height: 100%; background: var(--primary); }
+.ob-bar > b { position: absolute; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #FFFFFF; border: 4px solid var(--primary); box-shadow: 0 3px 8px -2px rgba(22, 33, 31, 0.4); }
+.ob-bar > b.is-wait { border-color: var(--accent); }
+.ob-ends { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ob-fine { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ob-fine .mini-btn { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+.ob-so { list-style: none; margin: 4px 0 0; padding: 0; }
+.ob-so li { padding: 9px 0; border-top: 1px solid color-mix(in srgb, var(--primary) 14%, transparent); display: flex; flex-direction: column; }
+.ob-so b { font-size: 16px; font-weight: 900; line-height: 1.45; }
+.ob-so span { font-size: 13px; line-height: 1.55; color: #33413E; }
+.ob-so .is-bad b { color: #A3231A; }
+.ob-tip { font-size: 14px; line-height: 1.6; }
+/* 一次填一个空 */
+.do-blank-page h1 { white-space: pre-line; }
+.do-blank-page textarea { resize: none; }
+.do-blank-page textarea.is-one { min-height: 56px; height: 56px; padding-top: 14px; overflow: hidden; white-space: nowrap; }
+.do-opts { display: flex; flex-direction: column; gap: 10px; }
+.do-opts.is-two { display: grid; grid-template-columns: 1fr 1fr; }
+.do-opts .ev-opt[aria-pressed='true'] { background: var(--primary); color: #FFFFFF; }
+.do-cal .cal { padding: 0; box-shadow: none; }
+/* 步骤列表里，有现成东西的那一行整行能点 */
+.ev-row { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; text-align: left; color: inherit; }
+.ev-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.ev-step em.is-perk { margin-top: 4px; padding: 0; background: none; font-size: 13px; line-height: 1.5; display: inline-flex; align-items: center; }
+.ev-step em.is-perk svg { width: 16px; height: 16px; }
+.ask-how { min-height: 44px; margin: -4px 0 -6px; display: flex; align-items: center; justify-content: center; }
+.ask-how svg { width: 16px; height: 16px; }
+
 /* ---------- 每一步是哪天、读研申请、身份说明 ---------- */
 .alert.is-info { background: var(--soft); color: var(--ink); }
 .alert small { font-size: 13px; line-height: 1.6; }

@@ -4,7 +4,7 @@ import { Header } from '../components/Parts';
 import { SAFE_TTL_DAYS } from '../lib/safe';
 import { useNav } from '../nav';
 
-export const ABOUT_UPDATED = '2027 年 1 月 1 日';
+export const ABOUT_UPDATED = '2027 年 1 月 2 日';
 
 export function About({ parent = false }: { parent?: boolean }) {
   const nav = useNav();
@@ -14,7 +14,7 @@ export function About({ parent = false }: { parent?: boolean }) {
       <div className="scroll about">
         <div className="card pad">
           <span className="card-title">留学路线 SeaSync · 先说最要紧的</span>
-          <span>不注册也能用。我们收不到你的真实姓名、手机号和证件号码，也不记录你的位置。不登录时，大部分内容只存在你自己的手机上；只有你主动把链接发给爸妈时，你选的那几项才会存到服务器；在 iPhone 上点“放进手机日历”时，那几个日子会在服务器上停几分钟，然后删掉。你可以选择登录账号，登录后你填的内容会存一份到账号里，只有你能看；填 8843 报税表时写的名字和地址除外，登录了也不上传。</span>
+          <span>不注册也能用。我们收不到你的真实姓名、手机号和证件号码，也不记录你的位置。不登录时，大部分内容只存在你自己的手机上；只有你主动把链接发给爸妈时，你选的那几项才会存到服务器；在 iPhone 上点“放进手机日历”时，那几个日子会在服务器上停几分钟，然后删掉。你可以选择登录账号，登录后你填的内容会存一份到账号里，只有你能看；填 8843 报税表和写邮件时填的名字、地址、公司除外，登录了也不上传。</span>
         </div>
 
         <section>
@@ -34,6 +34,7 @@ export function About({ parent = false }: { parent?: boolean }) {
           <div className="card pad">
             <ul className="plain-list">
               <li><b>8843 报税表：</b>名字、国内和美国的地址、出入境的日子。用来替你把表排好，不上传，不进账号，爸妈看不到。护照号和 SSN 我们不问，打印以后自己手写。算“工资里多扣了一笔”时写的工资，不会存下来。</li>
+              <li><b>现成的邮件里填的几个空：</b>你和爸妈的名字、专业、公司、职位、老师的名字、新地址，和勾过的材料。用来替你把邮件写好，不上传，不进账号，爸妈看不到。点“用邮件打开”，是在你自己的邮件 app 里打开，由你自己发。</li>
               <li><b>爸妈的清单：</b>爸妈放进清单的事、勾了哪几样，只在爸妈自己的手机上。孩子看不到，我们也看不到。</li>
             </ul>
           </div>
@@ -69,6 +70,7 @@ export function About({ parent = false }: { parent?: boolean }) {
               <li>“家人”里点“让这个链接失效”：服务器上那一份立刻清空，链接再也打不开。</li>
               <li>报平安的时间、照片和那句话：超过 {SAFE_TTL_DAYS} 天后，爸妈那边不再显示；下一次有人打开链接时，服务器上的也一并删掉。</li>
               <li>8843 报税表：在“工具”里删掉“报税”这件事，填过的表一起删。</li>
+              <li>邮件里填的几个空：点那个空就能改。想全部清掉，用下面的“删除我的数据”。</li>
               <li>爸妈的清单：在清单里往左滑，就删掉。</li>
               <li>放进手机日历时经过服务器的那几个日子：最多 10 分钟就自动删掉，不用你管。手机日历里的那几条，要在日历里自己删。</li>
               <li>“我的”里点“删除我的数据”：先让链接失效，再清空这台手机上的全部内容。从浏览器放到主屏幕的图标，自己还带着放上去那天的票（不会再显示出来），把图标也删掉，它就没了。</li>

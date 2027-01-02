@@ -11,7 +11,13 @@ function put(bar: HTMLElement, place: Toast['place']): void {
 
 export function ToastBar() {
   const t = useToast(), bar = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { if (t && bar.current) put(bar.current, t.place); }, [t]);
+  // 记完一笔马上回到上一页的：等那一页换上来，再按它底下的按钮有多高放一次，不然会盖住按钮
+  useLayoutEffect(() => {
+    if (!t || !bar.current) return;
+    put(bar.current, t.place);
+    const again = setTimeout(() => { if (bar.current) put(bar.current, t.place); }, 60);
+    return () => clearTimeout(again);
+  }, [t]);
   // 收起的时候还要留着原来的字，不然会先变空再滑下去
   const last = useRef<Toast | null>(null);
   if (t) last.current = t;

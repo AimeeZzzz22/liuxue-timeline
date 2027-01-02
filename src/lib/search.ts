@@ -10,10 +10,13 @@ import { RUMORS } from '../content/rumors';
 import { schoolById } from '../content/schools';
 import { STATIONS } from '../content/stations';
 import { F1_BASICS, PATHS } from '../content/status';
+import { PAGES, TWINS } from '../content/doit';
+import { ctxOf, doOf, type DoId } from './doit';
 import { EVENTS, routeOf, type EventId } from './events';
+import { DEMO, type Profile } from './store';
 import type { Route } from '../nav';
 
-export type Kind = '身份说明' | '站点' | '怎么办' | '材料' | '费用' | '常见的坑' | '学校要求' | '名词' | '家长常问' | '流传的说法' | '工具' | '学校项目';
+export type Kind = '照着办' | '身份说明' | '站点' | '怎么办' | '材料' | '费用' | '常见的坑' | '学校要求' | '名词' | '家长常问' | '流传的说法' | '工具' | '学校项目';
 
 export interface Entry {
   id: string;
@@ -43,6 +46,15 @@ const EVENT_KEYS: Record<EventId, string> = {
   tax: '报税 税表 退税 tax 8843 W-2 W2 1040-NR 1042-S GLACIER Sprintax 国税局 IRS 没有收入也要报税吗'
 };
 
+/** 邮件和表格那几页：他可能会搜的别的说法 */
+const DO_KEYS: Record<string, string> = {
+  'x.say': 'sponsorship 担保 面试 authorized to work 投简历 网申', 'x.invite': '邀请函 邀请信 B2 B-2 签证 父母 爸妈 来美国 毕业典礼 旅游签', 'x.drop': '退课 学分 full-time RCL drop 挂科', 'x.scam': '诈骗 骗子 电话 大使馆 警察',
+  'move.addr': '改地址 address W-2', 'intern.letter': 'offer letter HR', 'intern.adv': '教授 导师 advisor adviser', 'intern.cpt': 'iSTART 全职 兼职 12 个月', 'intern.day1': 'I-9 SSN 入职', 'grad.asked': '开始日期 哪天开始 start date', 'grad.filed': 'I-765 填表 怎么填 照片 c03B', 'grad.receipt': 'biometrics 按指纹 拍照 收据 I-797', 'grad.approved': '加急 I-907 processing time', 'grad.card': 'C03B EAD 印错',
+  'change.report': '报告雇主 relate major 专业相关', 'change.report0': '离职', 'lost.found': '失业 志愿者 volunteer 无薪', 'stem.ev': 'E-Verify HR', 'stem.asked': 'I-983 training plan', 'stem.filed': 'I-765 c03C', 'stem.approved': '180 天 卡过期 I-9', 'stem.card': '自我评估 validation 报到',
+  'trip.sig': 'travel signature', 'trip.visa': 'DS-160 面谈 续签', 'trip.renew': '护照 换发 中国领事', 'trip.pack': '在职证明 employment verification letter', 'trip.back': 'I-94', 'apply.l': '推荐信 recommendation letter 教授', 'apply.ask': '催结果 application status incomplete 面试', 'apply.reply': '接受 offer 拒绝 decline accept 押金 延期回复', 'study.new': 'change of level 新 I-20', 'study.out': 'transfer out SEVIS', 'study.stop': '辞职 离职 last day'
+};
+const NO_DRAFT = { f: {}, t: {} };
+
 export interface Hit extends Entry { score: number }
 
 /** 比较时忽略大小写、空格和连字符，这样 i765、I-765、I 765 都能搜到 */
@@ -50,7 +62,8 @@ export function norm(s: string): string {
   return s.toLowerCase().replace(/[\s\-‐‑–—_·]/g, '');
 }
 
-export function buildIndex(schoolId: string): Entry[] {
+/** me：搜的人自己的资料。邮件和表格那几页要按他的情况算；没有的就按一般的本科生算 */
+export function buildIndex(schoolId: string, me?: Profile): Entry[] {
   const school = schoolById(schoolId);
   const out: Entry[] = [];
   for (const s of STATIONS) {
@@ -77,6 +90,12 @@ export function buildIndex(schoolId: string): Entry[] {
   for (const [id, keys] of Object.entries(EVENT_KEYS) as [EventId, string][]) out.push({ id: 'ev-' + id, kind: '工具', title: EVENTS[id].title, text: EVENTS[id].hint, keys, go: routeOf(id), boost: 3 });
   out.push({ id: 'tool-fica', kind: '工具', title: '工资里多扣了一笔？', text: 'F-1 前五个日历年不用交的 7.65%，看有没有扣，扣了怎么要回来。', keys: 'FICA Social Security Medicare OASDI 7.65 工资单 pay stub 退税 843 8316 HR 邮件', go: { name: 'fica' }, boost: 3 });
   out.push({ id: 'tool-plan', kind: '工具', title: '我的计划', text: '几件事合在一起，按日子排好，能放进手机日历。', keys: '计划 时间表 提醒 日历 calendar', go: { name: 'myplan' }, boost: 2 });
+  const who = me ?? { ...DEMO, school: schoolId, events: undefined, app: undefined, i20Issued: undefined };
+  for (const at of Object.keys(PAGES).filter((x) => !TWINS.includes(x))) {
+    const [id, key] = at.split('.') as [DoId, string], page = doOf(id, key, ctxOf(who, todayLocal(), id, key, undefined, NO_DRAFT));
+    if (page) out.push({ id: `do-${id}-${key}`, kind: '照着办', title: page.name, text: `${page.perk}。${[page.sub, ...page.items.map((x) => x.t)].filter(Boolean).join('；').replace(/。；/g, '。')}`, keys: `邮件 模板 怎么写 怎么填 英文 email template ${DO_KEYS[`${id}.${key}`] ?? ''}`, go: { name: 'do', id, key }, boost: 2 });
+  }
+  out.push({ id: 'tool-shelf', kind: '工具', title: '现成的邮件和表格', text: '写给公司、导师、学校的邮件，和几张表的填法。填几个空就能用。', keys: '模板 英文邮件 怎么写 HR 教授 email', go: { name: 'shelf' }, boost: 3 });
   // 已经截止的不出现
   for (const x of PROGRAMS.filter((y) => y.due >= todayLocal())) out.push({ id: 'pg-' + x.id, kind: '学校项目', title: `${x.school} · ${x.name}`, text: `${fmtShortCN(x.due)}截止。${tagsOf(x)}。`, keys: `${x.full} ${x.fields.map((f) => FIELDS.find(([k]) => k === f)![1]).join(' ')} 硕士 研究生 master 申请 截止`, names: [x.school], go: { name: 'gradpick', focus: x.id }, boost: 1 });
   for (const x of [...F1_BASICS, ...PATHS]) out.push({ id: 'st' + x.id, kind: '身份说明', title: x.title, text: x.kid, go: { name: 'status' }, boost: 1 });

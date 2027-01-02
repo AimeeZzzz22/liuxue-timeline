@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AskBody, AskSheet } from '../components/AskCard';
 import { DateRow } from '../components/Fields';
 import { Flow } from '../components/Flow';
+import { Chevron } from '../components/Icons';
 import { Grow } from '../components/Motion';
 import { Header, Section, Source } from '../components/Parts';
 import { Phrases } from '../components/Phrases';
@@ -14,6 +15,7 @@ import { TERM, UIUC_SURE, type Program } from '../content/programs';
 import { STATUS_VERIFIED_ON } from '../content/status';
 import { useWhere } from '../lib/account';
 import { daysBetween, fmtCN, fmtShortCN, todayLocal, toUTC } from '../lib/dates';
+import { ctxOf, doOf } from '../lib/doit';
 import { dueRows, planRows } from '../lib/events';
 import { flowOf } from '../lib/flow';
 import { STATUS, STATUS_LABEL, firstDay, hasSure, headOf, isBlank, mineOf, needsOf, resultWhen, type Mine } from '../lib/grad';
@@ -84,6 +86,7 @@ function Plan() {
         {flow.lanes.length > 0 && <Flow data={flow} count={now.count} free={now.free} today={today} onSend={(id) => mark('p' + id)} onOpen={jump} />}
         {needs.length > 0 && <Section title={all.length > 1 ? '合起来要准备什么' : '要准备什么'}><Checks xs={needs} /></Section>}
         {hasSure(p) && <Sure />}
+        <Mails all={all} />
 
         <Section title="选了的项目">
           <div className="grad-cards" ref={cardsAt}>
@@ -126,6 +129,20 @@ function Say({ head, sub }: { head: string; sub: string }) {
     if (!REDUCED) spring(el.current, (q) => ({ transform: `translateY(${mix(10, 0, q)}px)`, opacity: clamp(q * 1.6, 0, 1) }), { stiffness: 280, damping: 24 });
   }, [head]);
   return <div className="say" ref={el} aria-live="polite"><h2>{head}</h2><span><Phrases text={sub} /></span></div>;
+}
+
+/** 现成的邮件：还没交的找老师，在等的问招生办，录取了的回信。对不上的不放 */
+function Mails({ all }: { all: Mine[] }) {
+  const p = useProfile(), nav = useNav(), has = (...xs: string[]): boolean => all.some((m) => xs.includes(m.x.status) && !isBlank(m.x));
+  const keys = [has('todo') && 'l', has('sent', 'interview', 'wait') && 'ask', has('admit') && 'reply'].filter((x): x is string => !!x);
+  if (!keys.length) return null;
+  return (
+    <Section title="现成的邮件">
+      <div className="card list">
+        {keys.map((key) => { const page = doOf('apply', key, ctxOf(p, todayLocal(), 'apply', key))!; return <button key={key} className="nav-row tool-row pressable" onClick={() => nav.push({ name: 'do', id: 'apply', key })}><span><b>{page.name}</b><small>{key === 'l' ? '学校和截止日都填进去了' : page.perk}</small></span><Chevron /></button>; })}
+      </div>
+    </Section>
+  );
 }
 
 /** 先只说一句，想看条件再点开：两条都要对着成绩单看，不用一上来就占一大块 */

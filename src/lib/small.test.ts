@@ -209,7 +209,7 @@ describe('第 4 站 实习', () => {
     expect(p.events?.intern?.a.start).toBe('2027-01-19');
     const q = run(p, 'adv');
     expect(at(q).note).toContain('1 月 19 日上班，最晚 1 月 5 日交');
-    expect(planRows(q, T).filter((r) => r.id === 'intern' && r.done === undefined && r.ask).map((r) => r.key)).toEqual(['cpt', 'i20']);
+    expect(planRows(q, T).filter((r) => r.id === 'intern' && r.done === undefined && r.ask).map((r) => r.key)).toEqual(['cpt', 'i20', 'day1']);
   });
   it('在计划里办的，小路线上也算；开工前不能点“结束了”；结束了去办 OPT', () => {
     let p: Profile = { ...kid, current: 3, ...startIntern({ ...kid, current: 3 }, '2027-01-19', T).patch };

@@ -17,7 +17,7 @@ export function Search({ q0 = '' }: { q0?: string }) {
   const nav = useNav();
   const [q, setQ] = useState(q0);
   const input = useRef<HTMLInputElement>(null);
-  const index = useMemo(() => buildIndex(p.school), [p.school]);
+  const index = useMemo(() => buildIndex(p.school, p), [p]);
   const hits = useMemo(() => search(q, index), [q, index]);
   // 等页面滑进来再把光标放进去，不然键盘弹出会和滑动抢
   useEffect(() => { const t = setTimeout(() => { if (!q0) input.current?.focus(); }, 380); return () => clearTimeout(t); }, [q0]);

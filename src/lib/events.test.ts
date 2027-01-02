@@ -360,7 +360,7 @@ describe('到日子来问', () => {
   });
   it('最近的一件：今天能做的优先；没有要办的就没有', () => {
     const p = add(add(kid, 'grad', { want: 'none' }, T), 'intern', { start: '2027-01-19' }, T);
-    expect(nextRow(planRows(p, T), T)!.key).toBe('adv');
+    expect(nextRow(planRows(p, T), T)!.key).toBe('letter');
     expect(nextRow([], T)).toBeUndefined();
     expect(askFrom(planRows(p, T).find((r) => r.key === 'adv')!)).toBe('2026-12-31');
   });
@@ -370,7 +370,7 @@ describe('到日子来问', () => {
     expect(lineOf(r, '2027-03-02')).toBe('到日子了：向学校要带 OPT 的新 I-20');
     expect(didOf(r)).toBe('新 I-20 的申请交了');
     // 今天刚放进计划、现在就能做的，不当成在催
-    expect(lineOf(planRows(add(kid, 'intern', { start: 'tbd' }, T), T)[0], T)).toBe('现在就能做：先找学业导师谈');
+    expect(lineOf(planRows(add(kid, 'intern', { start: 'tbd' }, T), T)[0], T)).toBe('现在就能做：让公司把 offer 信写全');
   });
   it('写日子：近的不写年份，远的写', () => {
     expect(fmtDay('2027-01-31', T)).toBe('1 月 31 日');

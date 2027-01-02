@@ -1,6 +1,7 @@
 // 首页上的小路线：这一站里一步一步办什么。办完一步点一下，线往下走一截；走完最后一步，线流进下一大站。
 // 点圆圈走到那一步，点名字看说明，和“完整路线”那一页一样。
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { SMALL_DO } from '../content/doit';
 import { schoolById } from '../content/schools';
 import { fmtShortCN, todayLocal, toUTC } from '../lib/dates';
 import type { Answers, Row } from '../lib/events';
@@ -122,7 +123,7 @@ export function SmallRoute({ p, today, asking, fresh, onJump }: Props) {
               <div className="sr-text">
                 {st === 'now' ? (
                   <>
-                    <div className="sr-name"><b><Phrases text={name} /></b><button className="sr-how pressable" onClick={() => nav.push({ name: 'detail', id: r.id })}>怎么办<Chevron /></button></div>
+                    <div className="sr-name"><b><Phrases text={name} /></b><button className="sr-how pressable" onClick={() => { const to = SMALL_DO[`${r.id}.${x.key}`]; nav.push(to ? { name: 'do', id: to[0], key: to[1] } : { name: 'detail', id: r.id }); }}>怎么办<Chevron /></button></div>
                     <div className="sr-more">
                       <p className={x.hot ? 'is-hot' : undefined}><Phrases text={x.note} /></p>
                       {more ? (

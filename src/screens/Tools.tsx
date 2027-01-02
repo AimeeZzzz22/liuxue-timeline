@@ -5,8 +5,10 @@ import { AskCard } from '../components/AskCard';
 import { Chevron, Search } from '../components/Icons';
 import { Phrases } from '../components/Phrases';
 import { Swipe, SwipeHint } from '../components/Swipe';
+import { QUICK } from '../content/doit';
 import { useWhere } from '../lib/account';
 import { addDays, fmtShortCN, todayLocal } from '../lib/dates';
+import { ctxOf, doOf, shelfOf } from '../lib/doit';
 import { EVENTS, activeEvents, addEvent, dueRows, eventList, groupOf, lineOf, nextRow, planRows, relationOf, routeOf, titleOf, type EventId } from '../lib/events';
 import { headOf, mineOf } from '../lib/grad';
 import { takeOut } from '../lib/plan';
@@ -94,6 +96,12 @@ export function Tools() {
           {rest.map((id) => <EventRow key={id} title={titleOf(id, p)} text={hint(id).text} on={false} onTap={() => nav.push(routeOf(id))} />)}
         </div>
         <button className="text-btn left pressable" onClick={() => setOther(!other)}>{group === 'study' ? '看上班以后会遇到的事' : '看在读时会遇到的事'}</button>
+
+        <span className="label">现成的邮件和表格</span>
+        <div className="card list">
+          {QUICK[mine].map(([id, key]) => { const page = doOf(id, key, ctxOf(p, today, id, key))!; return <button key={id + key} className="nav-row tool-row pressable" onClick={() => nav.push({ name: 'do', id, key })}><span><b>{page.name}</b><small>{page.perk}</small></span><Chevron /></button>; })}
+          <button className="nav-row tool-row pressable" onClick={() => nav.push({ name: 'shelf' })}><span><b>看全部 {shelfOf(p, today).reduce((n, g) => n + g.xs.length, 0)} 份</b><small>写给公司、导师、学校的，还有几张表的填法</small></span><Chevron /></button>
+        </div>
 
         <span className="label">随时能查</span>
         <button className="search-btn pressable" onClick={() => nav.push({ name: 'search' })}><Search /><span>搜一搜：I-765、旅行签字、加急…</span></button>
